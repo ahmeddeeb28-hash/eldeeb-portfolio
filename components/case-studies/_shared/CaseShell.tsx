@@ -2,7 +2,7 @@ import { motion, useMotionValueEvent, useScroll } from 'motion/react';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, ReactNode } from 'react';
 import { FloatingNav } from '../../FloatingNav';
-import { SECTION_IDS } from '../../../lib/scrollToSection';
+import { LINKS_URL, SECTION_IDS } from '../../../lib/scrollToSection';
 import Lenis from 'lenis';
 import type { Chapter } from './types';
 import { useChapterScrollSpy } from './useChapterScrollSpy';
@@ -153,6 +153,7 @@ export function CaseShell({
             ),
             { label: 'Speaking', href: `/#${SECTION_IDS.speaking}`, onSelect: () => siteNav.onNavigate(SECTION_IDS.speaking) },
             { label: 'Articles', href: `/#${SECTION_IDS.articles}`, onSelect: () => siteNav.onNavigate(SECTION_IDS.articles) },
+            { label: 'Connect', href: LINKS_URL, onSelect: () => { window.location.href = LINKS_URL; } },
           ]}
         />
       )}

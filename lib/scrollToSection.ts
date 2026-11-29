@@ -21,3 +21,7 @@ export function scrollToSection(id: string) {
 export function scrollToTop() {
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
+
+/* The links hub (public/links.html). On the site it lives at /links;
+   in a relative-base build (the shared preview) it sits next to the page. */
+export const LINKS_URL = import.meta.env.BASE_URL === './' ? 'links.html' : '/links';
