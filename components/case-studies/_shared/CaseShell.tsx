@@ -2,7 +2,7 @@ import { motion, useMotionValueEvent, useScroll } from 'motion/react';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, ReactNode } from 'react';
 import { FloatingNav } from '../../FloatingNav';
-import { LINKS_URL, SECTION_IDS } from '../../../lib/scrollToSection';
+import { SECTION_IDS } from '../../../lib/scrollToSection';
 import Lenis from 'lenis';
 import type { Chapter } from './types';
 import { useChapterScrollSpy } from './useChapterScrollSpy';
@@ -43,7 +43,7 @@ export function CaseShell({
   pillId?: string;
   /* My Story: show the site's floating navigation instead of the
      Back row; it gets the landing section to go to, or null for top */
-  siteNav?: { onNavigate: (sectionId: string | null) => void; current: string; onPage?: (page: 'about' | 'podcast') => void };
+  siteNav?: { onNavigate: (sectionId: string | null) => void; current: string; onPage?: (page: 'about' | 'podcast' | 'connect') => void };
   /* a single-part page (Podcast) has no chapters to jump between */
   hideTabs?: boolean;
 }) {
@@ -118,6 +118,16 @@ export function CaseShell({
     };
   }, []);
 
+  const pageItem = (label: string, href: string, page: 'about' | 'podcast' | 'connect') =>
+    siteNav && label === siteNav.current
+      ? {
+          label,
+          href,
+          active: true,
+          onSelect: () => (lenisRef.current ? lenisRef.current.scrollTo(0) : containerRef.current?.scrollTo({ top: 0, behavior: 'smooth' })),
+        }
+      : { label, href, onSelect: () => (siteNav?.onPage ? siteNav.onPage(page) : siteNav?.onNavigate(null)) };
+
   return (
     <motion.div
       ref={containerRef}
@@ -141,19 +151,10 @@ export function CaseShell({
                 ['My Story', '/about', 'about'],
                 ['Podcast', '/podcast', 'podcast'],
               ] as const
-            ).map(([label, href, page]) =>
-              label === siteNav.current
-                ? {
-                    label,
-                    href,
-                    active: true,
-                    onSelect: () => (lenisRef.current ? lenisRef.current.scrollTo(0) : containerRef.current?.scrollTo({ top: 0, behavior: 'smooth' })),
-                  }
-                : { label, href, onSelect: () => (siteNav.onPage ? siteNav.onPage(page) : siteNav.onNavigate(null)) },
-            ),
+            ).map(([label, href, page]) => pageItem(label, href, page)),
             { label: 'Speaking', href: `/#${SECTION_IDS.speaking}`, onSelect: () => siteNav.onNavigate(SECTION_IDS.speaking) },
             { label: 'Articles', href: `/#${SECTION_IDS.articles}`, onSelect: () => siteNav.onNavigate(SECTION_IDS.articles) },
-            { label: 'Connect', href: LINKS_URL, onSelect: () => { window.location.href = LINKS_URL; } },
+            pageItem('Connect', '/connect', 'connect'),
           ]}
         />
       )}

@@ -1,7 +1,7 @@
 import { Linkedin, Mail, ArrowUpRight, PenLine, Users } from 'lucide-react';
 import { motion, useInView } from 'motion/react';
 import { useRef, useState, useEffect } from 'react';
-import { LINKS_URL, SECTION_IDS, scrollToSection } from '../lib/scrollToSection';
+import { SECTION_IDS, scrollToSection } from '../lib/scrollToSection';
 import { useLang } from '../lib/i18n';
 
 const CONTACT_EMAIL = 'mailto:ahmeddeeb28@gmail.com';
@@ -116,9 +116,10 @@ function PulsingDot() {
 interface FooterProps {
   onOpenAboutPage?: () => void;
   onOpenPodcastPage?: () => void;
+  onOpenConnectPage?: () => void;
 }
 
-export function Footer({ onOpenAboutPage, onOpenPodcastPage }: FooterProps) {
+export function Footer({ onOpenAboutPage, onOpenPodcastPage, onOpenConnectPage }: FooterProps) {
   const { tr, isAr } = useLang();
   const sectionRef = useRef<HTMLDivElement>(null);
   const isInView = useInView(sectionRef, { once: true, margin: '-60px' });
@@ -143,7 +144,7 @@ export function Footer({ onOpenAboutPage, onOpenPodcastPage }: FooterProps) {
     // { label: 'Mentorship', href: `#${SECTION_IDS.mentorship}`, onClick: () => scrollToSection(SECTION_IDS.mentorship) },
     { label: tr('Speaking', 'محاضرات'), href: `#${SECTION_IDS.speaking}`, onClick: () => scrollToSection(SECTION_IDS.speaking) },
     { label: tr('Articles', 'مقالات'), href: `#${SECTION_IDS.articles}`, onClick: () => scrollToSection(SECTION_IDS.articles) },
-    { label: tr('Connect', 'روابطي'), href: LINKS_URL },
+    { label: tr('Connect', 'روابطي'), href: '/connect', onClick: onOpenConnectPage },
     { label: tr('Contact', 'تواصل'), href: CONTACT_EMAIL },
   ];
 
