@@ -66,6 +66,22 @@ const SpotifyIcon = () => (
   </Round>
 );
 
+const FacebookIcon = () => (
+  <Round>
+    <defs>
+      <linearGradient id="cn-fb" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stopColor="#2D8CFF" />
+        <stop offset="1" stopColor="#0866FF" />
+      </linearGradient>
+    </defs>
+    <circle cx="24" cy="24" r="24" fill="url(#cn-fb)" />
+    <path
+      fill="#fff"
+      d="M26.6 48V31.4h5.2l.8-6.1h-6v-3.9c0-1.8.5-3 3-3h3.2v-5.4c-.6-.1-2.5-.2-4.6-.2-4.6 0-7.7 2.8-7.7 7.9v4.6h-5.2v6.1h5.2V48z"
+    />
+  </Round>
+);
+
 type Channel = { label: string; sub: string; href: string; icon: ReactNode };
 
 const CHANNELS: Channel[] = [
@@ -87,6 +103,7 @@ const CHANNELS: Channel[] = [
   { label: 'Apple Music', sub: 'Deeb Talks on Apple', href: '', icon: <Round src={`${ICON}/apple-music.webp`} /> },
   { label: 'SoundCloud', sub: 'Audio episodes', href: '', icon: <Round src={`${ICON}/soundcloud.webp`} /> },
   { label: 'X', sub: 'Short notes on design', href: '', icon: <Round src={`${ICON}/x.webp`} /> },
+  { label: 'Facebook', sub: 'Updates and new episodes', href: '', icon: <FacebookIcon /> },
 ].filter((c) => c.href);
 
 export function ConnectPage({
