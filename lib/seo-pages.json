@@ -22,6 +22,13 @@
       "imageAlt": "Ahmad Eldeeb — Lead Product Designer",
       "type": "website"
     },
+    "/connect": {
+      "title": "Connect · Ahmad Eldeeb",
+      "description": "Where to find me: Deeb Talks on YouTube and Spotify, weekly product breakdowns on Instagram, and the latest episode.",
+      "image": "/og-image.png",
+      "imageAlt": "Ahmad Eldeeb — Lead Product Designer",
+      "type": "website"
+    },
     "/work/sary-repeat-customers": {
       "title": "Sary Buy Again: Restock in 3 taps, not 39 · Ahmad Eldeeb",
       "description": "Restocking 18 usual items went from 39 taps to 3. A Buy Again hub for grocery stores lifted repeat purchases 28% and order value 27%.",

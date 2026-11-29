@@ -20,7 +20,7 @@ export function PodcastPage({
 }: {
   onBack: () => void;
   onNavigate?: (sectionId: string | null) => void;
-  onPage?: (page: 'about' | 'podcast') => void;
+  onPage?: (page: 'about' | 'podcast' | 'connect') => void;
 }) {
   return (
     <CaseShell

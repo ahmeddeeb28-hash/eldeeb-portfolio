@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useScroll } from 'motion/react';
 import { FloatingNav } from './FloatingNav';
 import { ARABIC_ENABLED, useLang } from '../lib/i18n';
-import { LINKS_URL, SECTION_IDS, scrollToSection, scrollToTop } from '../lib/scrollToSection';
+import { SECTION_IDS, scrollToSection, scrollToTop } from '../lib/scrollToSection';
 
 /* ── Landing-page navigation ─────────────────────────
    The floating pill (FloatingNav) wired to the window: progress
@@ -12,9 +12,10 @@ import { LINKS_URL, SECTION_IDS, scrollToSection, scrollToTop } from '../lib/scr
 interface NavigationProps {
   onOpenAboutPage?: () => void;
   onOpenPodcastPage?: () => void;
+  onOpenConnectPage?: () => void;
 }
 
-export function Navigation({ onOpenAboutPage, onOpenPodcastPage }: NavigationProps) {
+export function Navigation({ onOpenAboutPage, onOpenPodcastPage, onOpenConnectPage }: NavigationProps) {
   const { scrollYProgress } = useScroll();
   const [activeId, setActiveId] = useState<string | null>(null);
 
@@ -27,7 +28,7 @@ export function Navigation({ onOpenAboutPage, onOpenPodcastPage }: NavigationPro
     // { label: 'Mentorship', targetId: SECTION_IDS.mentorship },
     { label: tr('Speaking', 'محاضرات'), targetId: SECTION_IDS.speaking },
     { label: tr('Articles', 'مقالات'), targetId: SECTION_IDS.articles },
-    { label: tr('Connect', 'روابطي'), onClick: () => { window.location.href = LINKS_URL; }, href: LINKS_URL },
+    { label: tr('Connect', 'روابطي'), onClick: onOpenConnectPage, href: '/connect' },
   ];
 
   // Highlight the section in view inside the menu

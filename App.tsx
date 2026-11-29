@@ -24,6 +24,7 @@ import { ConsentBanner } from './components/ConsentBanner';
    on demand, so it ships as its own chunk. */
 const AboutPage = lazy(() => import('./components/AboutPage').then((m) => ({ default: m.AboutPage })));
 const PodcastPage = lazy(() => import('./components/PodcastPage').then((m) => ({ default: m.PodcastPage })));
+const ConnectPage = lazy(() => import('./components/ConnectPage').then((m) => ({ default: m.ConnectPage })));
 
 /* ── Routing ──────────────────────────────────────────
    The overlays used to be pure state, and every pushState call
@@ -34,6 +35,7 @@ const PodcastPage = lazy(() => import('./components/PodcastPage').then((m) => ({
      /                      home
      /about                 the Director's Cut
      /podcast               the podcast player and every episode
+     /connect               where to find me (/links lands here too)
      /work/<case-study-id>  a single case study
 
    vercel.json already rewrites every path to index.html, so
@@ -42,12 +44,14 @@ type Route =
   | { view: 'home' }
   | { view: 'about' }
   | { view: 'podcast' }
+  | { view: 'connect' }
   | { view: 'case'; id: string };
 
 function parseRoute(pathname: string): Route {
   const path = pathname.replace(/\/+$/, '') || '/';
   if (path === '/about') return { view: 'about' };
   if (path === '/podcast') return { view: 'podcast' };
+  if (path === '/connect' || path === '/links') return { view: 'connect' };
   const match = path.match(/^\/work\/([A-Za-z0-9._-]+)$/);
   /* An unknown slug resolves to home rather than rendering an
      empty overlay; the mount effect then corrects the URL. */
@@ -58,6 +62,7 @@ function parseRoute(pathname: string): Route {
 function routeToPath(route: Route): string {
   if (route.view === 'about') return '/about';
   if (route.view === 'podcast') return '/podcast';
+  if (route.view === 'connect') return '/connect';
   if (route.view === 'case') return `/work/${route.id}`;
   return '/';
 }
@@ -74,7 +79,8 @@ export default function App() {
   const activeProjectId = route.view === 'case' ? route.id : null;
   const aboutPageOpen = route.view === 'about';
   const podcastPageOpen = route.view === 'podcast';
-  const overlayOpen = Boolean(activeProjectId) || aboutPageOpen || podcastPageOpen;
+  const connectPageOpen = route.view === 'connect';
+  const overlayOpen = Boolean(activeProjectId) || aboutPageOpen || podcastPageOpen || connectPageOpen;
 
 
   /* Normalise the address bar once on load, so a trailing slash or
@@ -137,7 +143,12 @@ export default function App() {
     navigate({ view: 'podcast' });
   };
   /* from one page's floating nav straight to the other page */
-  const openPage = (page: 'about' | 'podcast') => (page === 'about' ? openAboutPage() : openPodcastPage());
+  const openConnectPage = () => {
+    track('connect_open');
+    navigate({ view: 'connect' });
+  };
+  const openPage = (page: 'about' | 'podcast' | 'connect') =>
+    page === 'about' ? openAboutPage() : page === 'podcast' ? openPodcastPage() : openConnectPage();
   /* From the About page's floating nav: back home, then to a section
      (or the top) once the homepage has faded back in. */
   const leaveAboutTo = (sectionId: string | null) => {
@@ -174,6 +185,7 @@ export default function App() {
         <AnimatePresence>
           {aboutPageOpen && <AboutPage key="about-page" onBack={closeAboutPage} onNavigate={leaveAboutTo} onPage={openPage} />}
           {podcastPageOpen && <PodcastPage key="podcast-page" onBack={goHome} onNavigate={leaveAboutTo} onPage={openPage} />}
+          {connectPageOpen && <ConnectPage key="connect-page" onBack={goHome} onNavigate={leaveAboutTo} onPage={openPage} />}
         </AnimatePresence>
       </Suspense>
 
@@ -198,7 +210,7 @@ export default function App() {
           overlayOpen ? 'opacity-0 invisible pointer-events-none' : 'opacity-100 visible'
         }`}
       >
-        <Navigation onOpenAboutPage={openAboutPage} onOpenPodcastPage={openPodcastPage} />
+        <Navigation onOpenAboutPage={openAboutPage} onOpenPodcastPage={openPodcastPage} onOpenConnectPage={openConnectPage} />
         <PremiumHero />
         <BrandsStats />
         <Projects onProjectClick={openProject} paused={overlayOpen} />
@@ -214,7 +226,7 @@ export default function App() {
         {false && <Features />}
         <Results />
         <Articles />
-        <Footer onOpenAboutPage={openAboutPage} onOpenPodcastPage={openPodcastPage} />
+        <Footer onOpenAboutPage={openAboutPage} onOpenPodcastPage={openPodcastPage} onOpenConnectPage={openConnectPage} />
       </main>
       <ConsentBanner />
     </div>
