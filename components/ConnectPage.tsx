@@ -133,21 +133,21 @@ export function ConnectPage({
             transition={{ duration: 0.6, ease }}
             className="flex flex-col items-center text-center"
           >
-            <div className="relative mb-6">
+            <div className="relative mb-7">
               <img
-                src={`${IMG}/avatar.webp`}
+                src={`${IMG}/portrait.webp`}
                 alt="Ahmed Eldeeb"
-                width={128}
-                height={128}
-                className="w-32 h-32 rounded-full object-cover"
-                style={{ boxShadow: '0 0 0 4px #000, 0 0 0 5px rgba(255,255,255,.14)' }}
+                width={224}
+                height={280}
+                className="w-[200px] md:w-[224px] aspect-[4/5] rounded-[28px] object-cover"
+                style={{ boxShadow: '0 0 0 1px rgba(255,255,255,.12)' }}
               />
               {/* the show, worn like a badge */}
-              <span className="absolute -bottom-1 -right-1 rounded-full bg-white text-black text-[11px] font-semibold px-2.5 py-1 shadow-[0_0_0_3px_#000]">
-                Deeb Talks
+              <span className="absolute -bottom-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-white text-black text-xs font-semibold px-3 py-1.5 shadow-[0_0_0_4px_#000]">
+                Host of Deeb Talks
               </span>
             </div>
-            <p className="text-white/50 text-sm mb-3">Product designer · Host of Deeb Talks</p>
+            <p className="text-white/50 text-sm mb-3">Ahmed Eldeeb · Product designer</p>
             <h1 className="text-white text-[44px] md:text-6xl font-semibold tracking-[-0.045em] leading-[1.02]">
               Let’s <span className="text-white/40">connect.</span>
             </h1>
