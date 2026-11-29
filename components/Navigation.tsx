@@ -27,6 +27,7 @@ export function Navigation({ onOpenAboutPage, onOpenPodcastPage }: NavigationPro
     // { label: 'Mentorship', targetId: SECTION_IDS.mentorship },
     { label: tr('Speaking', 'محاضرات'), targetId: SECTION_IDS.speaking },
     { label: tr('Articles', 'مقالات'), targetId: SECTION_IDS.articles },
+    { label: tr('Links', 'روابط'), onClick: () => { window.location.href = '/links'; }, href: '/links' },
   ];
 
   // Highlight the section in view inside the menu

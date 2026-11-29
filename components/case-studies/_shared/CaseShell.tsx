@@ -153,6 +153,7 @@ export function CaseShell({
             ),
             { label: 'Speaking', href: `/#${SECTION_IDS.speaking}`, onSelect: () => siteNav.onNavigate(SECTION_IDS.speaking) },
             { label: 'Articles', href: `/#${SECTION_IDS.articles}`, onSelect: () => siteNav.onNavigate(SECTION_IDS.articles) },
+            { label: 'Links', href: '/links', onSelect: () => { window.location.href = '/links'; } },
           ]}
         />
       )}

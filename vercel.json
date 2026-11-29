@@ -6,6 +6,10 @@
   "installCommand": "npm install",
   "rewrites": [
     {
+      "source": "/links",
+      "destination": "/links.html"
+    },
+    {
       "source": "/((?!api/).*)",
       "destination": "/index.html"
     }

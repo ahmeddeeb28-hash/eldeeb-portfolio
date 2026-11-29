@@ -143,6 +143,7 @@ export function Footer({ onOpenAboutPage, onOpenPodcastPage }: FooterProps) {
     // { label: 'Mentorship', href: `#${SECTION_IDS.mentorship}`, onClick: () => scrollToSection(SECTION_IDS.mentorship) },
     { label: tr('Speaking', 'محاضرات'), href: `#${SECTION_IDS.speaking}`, onClick: () => scrollToSection(SECTION_IDS.speaking) },
     { label: tr('Articles', 'مقالات'), href: `#${SECTION_IDS.articles}`, onClick: () => scrollToSection(SECTION_IDS.articles) },
+    { label: tr('Links', 'روابط'), href: '/links' },
     { label: tr('Contact', 'تواصل'), href: CONTACT_EMAIL },
   ];
 
