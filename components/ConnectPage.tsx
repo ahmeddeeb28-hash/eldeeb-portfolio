@@ -103,7 +103,7 @@ const CHANNELS: Channel[] = [
   { label: 'Apple Music', sub: 'Deeb Talks on Apple', href: '', icon: <Round src={`${ICON}/apple-music.webp`} /> },
   { label: 'SoundCloud', sub: 'Audio episodes', href: '', icon: <Round src={`${ICON}/soundcloud.webp`} /> },
   { label: 'X', sub: 'Short notes on design', href: 'https://x.com/eldeeb422', icon: <Round src={`${ICON}/x.webp`} /> },
-  { label: 'Facebook', sub: 'Updates and new episodes', href: '', icon: <FacebookIcon /> },
+  { label: 'Facebook', sub: 'Updates and new episodes', href: 'https://www.facebook.com/ahmed.eldeeb.7587/', icon: <FacebookIcon /> },
 ].filter((c) => c.href);
 
 export function ConnectPage({
