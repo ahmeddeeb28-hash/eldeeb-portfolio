@@ -45,6 +45,12 @@ const TALL: Record<string, number> = {
   [F + 'hm-dine']: 0.3852,
 };
 
+/* each project's accent: the filter pills, the card's items and its button */
+const BRAND: Record<Project, { surface: string; accent: string; onAccent: string }> = {
+  fresh: { surface: '#0F3B2A', accent: '#9BE3B5', onAccent: '#0B2A1E' },
+  Sary: { surface: '#10175A', accent: '#F5B800', onAccent: '#141A33' },
+};
+
 const PROJECTS: Record<Project, { kind: [string, string]; platform: string }> = {
   fresh: { kind: ['Food and grocery app', 'تطبيق طعام وبقالة'], platform: 'iOS' },
   Sary: { kind: ['Driver app', 'تطبيق السائق'], platform: 'Android' },
@@ -207,7 +213,7 @@ const WIDGETS: Record<string, Widget> = {
     measured: ['Notes per bad rating', 'الملاحظات لكل تقييم سيئ'],
   },
   homes: {
-    name: ['Food, Grocery and Dine out tabs', 'تبويبات الطعام والبقالة والمطاعم'],
+    name: ['Home tabs', 'تبويبات الرئيسية'],
     what: ['Three homes behind one row of tabs, each with its own sections.', 'ثلاث رئيسيات خلف صف تبويبات واحد، لكل منها أقسامها.'],
     why: ['Tonight’s dinner and the weekly shop are different trips, so they don’t share a feed.', 'عشاء الليلة وتسوّق الأسبوع رحلتان مختلفتان، فلا يتشاركان صفحة واحدة.'],
   },
@@ -463,22 +469,44 @@ function Card({ shot, onOpen, paused }: { shot: Shot; onOpen: () => void; paused
     if (inView) setSeen(true);
   }, [inView]);
   const meta = PROJECTS[shot.project];
-  const count = new Set([...shot.screens, ...shot.cycle]).size;
+  const brand = BRAND[shot.project];
+  const names = shot.widgets.map((k) => tr(WIDGETS[k].name[0], WIDGETS[k].name[1]));
   const live = seen && !reduce;
   return (
     <div
       ref={ref}
       onClick={onOpen}
-      className="group block w-[86vw] max-w-[600px] shrink-0 cursor-pointer rounded-[26px] p-3 text-start transition-transform duration-500 hover:-translate-y-1 focus-within:ring-2 focus-within:ring-white/70 sm:w-[480px] lg:w-[580px]"
-      style={{ background: '#121214', border: '1px solid rgba(255,255,255,0.09)', fontFamily: 'Inter, system-ui, sans-serif' }}
+      className="group block w-[86vw] max-w-[600px] shrink-0 cursor-pointer rounded-[28px] p-3 text-start transition-transform duration-500 hover:-translate-y-1 focus-within:ring-2 focus-within:ring-white/70 sm:w-[480px] lg:w-[580px]"
+      style={{ background: '#121214', border: '1px solid rgba(255,255,255,0.09)', fontFamily: 'Inter, system-ui, sans-serif', ['--acc' as string]: brand.accent }}
     >
-      <div className="flex items-center gap-3 px-2 pb-3 pt-1.5">
-        <Logo project={shot.project} size={38} />
-        <div className="min-w-0 flex-1">
-          <div className="text-[17px] font-semibold leading-tight tracking-[-0.015em] text-white">{shot.project}</div>
-          <div className="truncate text-[12.5px] text-white/50">{tr(meta.kind[0], meta.kind[1])}</div>
+      <div className="relative flex h-[58px] items-center justify-center px-2 pb-3 pt-1.5">
+        {shot.live && (
+          <span className="absolute start-2 top-[calc(50%-6px)] inline-flex -translate-y-1/2 items-center gap-1.5 text-[11.5px] font-medium" style={{ color: brand.accent }}>
+            <span className="relative grid h-2 w-2 place-items-center">
+              {live && <span className="absolute h-2 w-2 animate-ping rounded-full opacity-60" style={{ background: brand.accent, animationDuration: '1.8s' }} />}
+              <span className="h-2 w-2 rounded-full" style={{ background: brand.accent }} />
+            </span>
+            <span className="hidden sm:inline">{tr('Interactive', 'تفاعلية')}</span>
+          </span>
+        )}
+        <div className="flex items-center gap-2.5">
+          <span className="relative">
+            <span
+              className={`absolute -inset-[5px] scale-90 opacity-0 transition-all duration-500 group-hover:scale-100 group-hover:opacity-100 ${shot.project === 'fresh' ? 'rounded-full' : 'rounded-[15px]'}`}
+              style={{ boxShadow: `0 0 0 1.5px ${brand.accent}` }}
+            />
+            <span className="block transition-transform duration-500 group-hover:rotate-[-6deg]">
+              <Logo project={shot.project} size={38} />
+            </span>
+          </span>
+          <span className="text-start">
+            <span className="block text-[17px] font-semibold leading-tight tracking-[-0.015em] text-white">{shot.project}</span>
+            <span className="block whitespace-nowrap text-[12.5px] text-white/50">{tr(meta.kind[0], meta.kind[1])}</span>
+          </span>
         </div>
-        <span className="rounded-full border border-white/12 px-3 py-1 text-[11.5px] text-white/65">{meta.platform}</span>
+        <span className="absolute end-2 top-[calc(50%-6px)] hidden -translate-y-1/2 rounded-full border border-white/12 px-3 py-1 text-[11.5px] text-white/65 sm:inline">
+          {meta.platform}
+        </span>
       </div>
 
       <div className={`relative w-full overflow-hidden rounded-[18px] ${shot.live ? 'aspect-[4/5] sm:aspect-[4/3]' : 'aspect-[4/3]'}`}>
@@ -491,15 +519,22 @@ function Card({ shot, onOpen, paused }: { shot: Shot; onOpen: () => void; paused
         )}
       </div>
 
-      <div className="flex items-center gap-3 px-2 pb-1.5 pt-3.5">
+      <div className="flex items-end gap-3 px-2 pb-1.5 pt-4">
         <div className="min-w-0 flex-1">
-          <div className="truncate text-[16px] font-medium tracking-[-0.01em] text-white">{tr(shot.title[0], shot.title[1])}</div>
-          <div className="text-[12.5px] text-white/50">
-            {shot.live
-              ? tr(shot.live === 'route' ? 'Interactive · slide, tap the tabs or drag the map' : 'Interactive · tap + or switch homes', shot.live === 'route' ? 'تفاعلية · اسحب أو اضغط التبويبات أو حرّك الخريطة' : 'تفاعلية · اضغط + أو بدّل الرئيسية')
-              : shot.screens.some((x) => TALL[x])
-              ? tr(count > 1 ? `${count} full scrolls` : 'Full scroll', count > 1 ? `${count} صفحات كاملة` : 'صفحة كاملة')
-              : `${count} ${tr('screens', 'شاشات')}`}
+          <div className="truncate text-[19px] font-semibold tracking-[-0.02em] text-white">{tr(shot.title[0], shot.title[1])}</div>
+          <div className="mt-2 flex gap-1.5 overflow-hidden">
+            {[...names.slice(0, 3), ...(names.length > 3 ? [`+${names.length - 3}`] : [])].map((n, i) => (
+              <motion.span
+                key={n}
+                initial={reduce ? false : { opacity: 0, y: 8 }}
+                animate={seen ? { opacity: 1, y: 0 } : undefined}
+                transition={{ duration: 0.5, delay: 0.25 + i * 0.08, ease: EASE }}
+                className="shrink-0 whitespace-nowrap rounded-full border border-white/10 bg-white/[0.05] px-2.5 py-[3px] text-[12px] text-white/75 transition-colors duration-300 group-hover:border-[var(--acc)] group-hover:text-white"
+                style={{ transitionDelay: `${i * 60}ms` }}
+              >
+                {n}
+              </motion.span>
+            ))}
           </div>
         </div>
         <button
@@ -509,9 +544,10 @@ function Card({ shot, onOpen, paused }: { shot: Shot; onOpen: () => void; paused
             onOpen();
           }}
           aria-label={`${tr('View shot', 'شاهد اللقطة')}: ${shot.project}, ${tr(shot.title[0], shot.title[1])}`}
-          className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full bg-white px-3.5 text-[13px] font-medium text-black outline-none transition-transform group-hover:scale-105 sm:px-4"
+          className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full px-3.5 text-[13px] font-semibold outline-none transition-transform group-hover:scale-105 sm:px-4"
+          style={{ background: brand.accent, color: brand.onAccent }}
         >
-          <Play size={13} fill="currentColor" />
+          <Play size={13} fill="currentColor" className="transition-transform duration-300 group-hover:translate-x-0.5" />
           <span className="hidden sm:inline">{tr('View shot', 'شاهد اللقطة')}</span>
         </button>
       </div>
@@ -736,6 +772,7 @@ export function VisualHooks() {
   const reduce = useReducedMotion();
   const row = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState<number | null>(null);
+  const [only, setOnly] = useState<Project | null>(null);
   const [hold, setHold] = useState(false);
   const inView = useInView(row, { margin: '-10% 0px -10% 0px' });
   const nudge = useRef(0);
@@ -772,7 +809,12 @@ export function VisualHooks() {
     el.scrollBy({ left: d * Math.min(el.clientWidth * 0.7, 600), behavior: 'smooth' });
   };
 
-  const list = reduce ? SHOTS : [...SHOTS, ...SHOTS];
+  const shown = only ? SHOTS.filter((x) => x.project === only) : SHOTS;
+  const list = reduce ? shown : [...shown, ...shown];
+  const pick = (p: Project | null) => {
+    setOnly(p);
+    if (row.current) row.current.scrollLeft = 0;
+  };
 
   return (
     <div className="relative w-full" style={{ marginBottom: 104 }}>
@@ -798,12 +840,39 @@ export function VisualHooks() {
         >
           {tr('Real screens from two products I designed. Open any shot to watch the flow play out.', 'شاشات حقيقية من منتجين صمّمتهما. افتح أي لقطة لتشاهد التجربة تتحرك.')}
         </motion.p>
-        <div className="mt-6 flex items-center gap-2" style={{ fontFamily: 'Inter, system-ui, sans-serif' }}>
-          {(['fresh', 'Sary'] as const).map((p) => (
-            <span key={p} className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] py-1.5 pe-3.5 ps-1.5 text-[13.5px] font-medium text-white/85">
-              <Logo project={p} size={24} /> {p}
-            </span>
-          ))}
+        <div className="mt-7 flex flex-wrap items-center justify-center gap-2" role="group" aria-label={tr('Filter shots by project', 'تصفية اللقطات حسب المشروع')} style={{ fontFamily: 'Inter, system-ui, sans-serif' }}>
+          {([null, 'fresh', 'Sary'] as const).map((p) => {
+            const on = only === p;
+            const n = p ? SHOTS.filter((x) => x.project === p).length : SHOTS.length;
+            const b = p ? BRAND[p] : null;
+            return (
+              <button
+                key={p ?? 'all'}
+                type="button"
+                onClick={() => pick(p)}
+                aria-pressed={on}
+                className="inline-flex h-11 items-center gap-2.5 rounded-full pe-2 text-[14px] font-medium transition-colors"
+                style={{
+                  paddingInlineStart: p ? 6 : 18,
+                  background: on ? (b ? b.surface : '#fff') : 'rgba(255,255,255,0.04)',
+                  color: on ? (b ? '#fff' : '#0D0C22') : 'rgba(255,255,255,0.8)',
+                  boxShadow: `inset 0 0 0 1px ${on && b ? b.accent : 'rgba(255,255,255,0.1)'}`,
+                }}
+              >
+                {p && <Logo project={p} size={32} />}
+                <span>
+                  {p ?? tr('All', 'الكل')}
+                  {p && <span className="ms-1.5 hidden text-[12.5px] opacity-60 sm:inline">{tr(PROJECTS[p].kind[0], PROJECTS[p].kind[1])}</span>}
+                </span>
+                <span
+                  className="grid h-7 min-w-7 place-items-center rounded-full px-1.5 text-[12px] font-semibold tabular-nums"
+                  style={{ background: on ? (b ? b.accent : '#0D0C22') : 'rgba(255,255,255,0.08)', color: on ? (b ? b.onAccent : '#fff') : 'rgba(255,255,255,0.7)' }}
+                >
+                  {n}
+                </span>
+              </button>
+            );
+          })}
         </div>
       </div>
 
@@ -817,7 +886,7 @@ export function VisualHooks() {
         className="flex gap-5 overflow-x-auto px-4 pb-3 [scrollbar-width:none] md:px-8 [&::-webkit-scrollbar]:hidden"
       >
         {list.map((s, k) => (
-          <Card key={s.id + k} shot={s} paused={open !== null} onOpen={() => setOpen(k % SHOTS.length)} />
+          <Card key={s.id + k} shot={s} paused={open !== null} onOpen={() => setOpen(SHOTS.indexOf(s))} />
         ))}
       </div>
 
