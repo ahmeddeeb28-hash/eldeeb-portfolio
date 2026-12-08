@@ -1,4 +1,4 @@
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, motion, useInView, useReducedMotion } from 'motion/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowLeft, ArrowRight, Leaf, Pause, Play, Rocket, RotateCcw, X } from 'lucide-react';
@@ -315,48 +315,52 @@ function AnimatedScene({ shot, ring, playing, runKey }: { shot: Shot; ring: numb
 }
 
 /* ── widget card ───────────────────────────────────── */
-function Card({ shot, onOpen }: { shot: Shot; onOpen: () => void }) {
+function Card({ shot, onOpen, paused }: { shot: Shot; onOpen: () => void; paused: boolean }) {
   const { tr } = useLang();
-  const [hover, setHover] = useState(false);
+  const reduce = useReducedMotion();
+  const ref = useRef<HTMLButtonElement>(null);
+  const inView = useInView(ref, { margin: '0px -4% 0px -4%' });
+  const [seen, setSeen] = useState(false);
+  useEffect(() => {
+    if (inView) setSeen(true);
+  }, [inView]);
   const meta = PROJECTS[shot.project];
   const count = new Set([...shot.screens, ...shot.cycle]).size;
+  const live = seen && !reduce;
   return (
     <button
+      ref={ref}
       type="button"
       onClick={onOpen}
-      onPointerEnter={() => setHover(true)}
-      onPointerLeave={() => setHover(false)}
-      onFocus={() => setHover(true)}
-      onBlur={() => setHover(false)}
       aria-label={`${shot.project}: ${tr(shot.title[0], shot.title[1])}`}
-      className="group block w-[82vw] max-w-[420px] shrink-0 snap-start rounded-[22px] p-2.5 text-start outline-none transition-colors focus-visible:ring-2 focus-visible:ring-white/70 sm:w-[380px] lg:w-[420px]"
-      style={{ background: '#121214', border: '1px solid rgba(255,255,255,0.08)', fontFamily: 'Inter, system-ui, sans-serif' }}
+      className="group block w-[86vw] max-w-[600px] shrink-0 rounded-[26px] p-3 text-start outline-none transition-transform duration-500 hover:-translate-y-1 focus-visible:ring-2 focus-visible:ring-white/70 sm:w-[480px] lg:w-[580px]"
+      style={{ background: '#121214', border: '1px solid rgba(255,255,255,0.09)', fontFamily: 'Inter, system-ui, sans-serif' }}
     >
-      {/* project */}
-      <div className="flex items-center gap-2.5 px-1.5 pb-2.5 pt-1">
-        <Logo project={shot.project} size={30} />
+      <div className="flex items-center gap-3 px-2 pb-3 pt-1.5">
+        <Logo project={shot.project} size={38} />
         <div className="min-w-0 flex-1">
-          <div className="text-[15px] font-semibold leading-tight tracking-[-0.01em] text-white">{shot.project}</div>
-          <div className="truncate text-[12px] text-white/45">{tr(meta.kind[0], meta.kind[1])}</div>
+          <div className="text-[17px] font-semibold leading-tight tracking-[-0.015em] text-white">{shot.project}</div>
+          <div className="truncate text-[12.5px] text-white/50">{tr(meta.kind[0], meta.kind[1])}</div>
         </div>
-        <span className="rounded-full border border-white/10 px-2.5 py-1 text-[11px] text-white/60">{meta.platform}</span>
+        <span className="rounded-full border border-white/12 px-3 py-1 text-[11.5px] text-white/65">{meta.platform}</span>
       </div>
 
-      {/* shot */}
-      <div className="relative w-full overflow-hidden rounded-[14px]" style={{ aspectRatio: '4 / 3' }}>
-        <Scene shot={shot} open={hover} ring={3} />
+      <div className="relative w-full overflow-hidden rounded-[18px]" style={{ aspectRatio: '4 / 3' }}>
+        {live ? <AnimatedScene shot={shot} ring={4} playing={inView && !paused} runKey={0} /> : <Scene shot={shot} ring={4} />}
       </div>
 
-      {/* shot name */}
-      <div className="flex items-center gap-3 px-1.5 pb-1 pt-3">
+      <div className="flex items-center gap-3 px-2 pb-1.5 pt-3.5">
         <div className="min-w-0 flex-1">
-          <div className="truncate text-[14px] font-medium text-white">{tr(shot.title[0], shot.title[1])}</div>
-          <div className="text-[12px] text-white/45">
-            {count} {tr('screens', 'شاشات')} · {tr('Animation', 'حركة')}
+          <div className="truncate text-[16px] font-medium tracking-[-0.01em] text-white">{tr(shot.title[0], shot.title[1])}</div>
+          <div className="text-[12.5px] text-white/50">
+            {shot.screens.some((x) => TALL[x])
+              ? tr(count > 1 ? `${count} full scrolls` : 'Full scroll', count > 1 ? `${count} صفحات كاملة` : 'صفحة كاملة')
+              : `${count} ${tr('screens', 'شاشات')}`}
           </div>
         </div>
-        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white/10 text-white transition-colors group-hover:bg-white group-hover:text-black">
-          <Play size={14} fill="currentColor" />
+        <span className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full bg-white px-3.5 sm:px-4 text-[13px] font-medium text-black transition-transform group-hover:scale-105">
+          <Play size={13} fill="currentColor" />
+          <span className="hidden sm:inline">{tr('View shot', 'شاهد اللقطة')}</span>
         </span>
       </div>
     </button>
@@ -537,57 +541,110 @@ function Viewer({ index, onClose, onGo }: { index: number; onClose: () => void; 
 /* ── section ───────────────────────────────────────── */
 export function VisualHooks() {
   const { tr } = useLang();
+  const reduce = useReducedMotion();
   const row = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState<number | null>(null);
+  const [hold, setHold] = useState(false);
+  const inView = useInView(row, { margin: '-10% 0px -10% 0px' });
+  const nudge = useRef(0);
+
+  /* the row drifts on its own; the list is doubled so it can loop */
+  const drifting = inView && !hold && open === null && !reduce;
+  useEffect(() => {
+    const el = row.current;
+    if (!el || !drifting) return;
+    let raf = 0;
+    let last = performance.now();
+    let acc = el.scrollLeft;
+    const tick = (now: number) => {
+      const dt = Math.min(now - last, 50);
+      last = now;
+      if (performance.now() > nudge.current) {
+        acc += dt * 0.045;
+        const half = el.scrollWidth / 2;
+        if (acc >= half) acc -= half;
+        el.scrollLeft = acc;
+      } else acc = el.scrollLeft;
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [drifting]);
 
   const scroll = (d: number) => {
     const el = row.current;
     if (!el) return;
-    el.scrollBy({ left: d * Math.min(el.clientWidth * 0.8, 880), behavior: 'smooth' });
+    nudge.current = performance.now() + 900;
+    const half = el.scrollWidth / 2;
+    if (d < 0 && el.scrollLeft < 700) el.scrollLeft += half;
+    el.scrollBy({ left: d * Math.min(el.clientWidth * 0.7, 600), behavior: 'smooth' });
   };
 
+  const list = reduce ? SHOTS : [...SHOTS, ...SHOTS];
+
   return (
-    <div className="relative mx-auto w-full max-w-[1320px]" style={{ marginBottom: 96 }}>
-      <div className="mb-6 flex items-end justify-between gap-4 px-4 md:px-8">
-        <div style={{ fontFamily: 'Inter, system-ui, sans-serif' }}>
-          <h3
-            className="m-0 text-white"
-            style={{ fontFamily: "'Inter Tight', Inter, system-ui, sans-serif", fontSize: 'clamp(24px, 2.4vw, 32px)', fontWeight: 600, letterSpacing: '-0.035em', lineHeight: 1.1 }}
-          >
-            {tr('Shots', 'لقطات')}
-          </h3>
-          <div className="mt-1.5 flex items-center gap-3 text-[14px] text-white/50">
-            <span className="inline-flex items-center gap-1.5"><Logo project="fresh" size={18} /> fresh</span>
-            <span className="inline-flex items-center gap-1.5"><Logo project="Launchpad" size={18} /> Launchpad</span>
-          </div>
-        </div>
-        <div className="hidden gap-2 sm:flex">
-          {[-1, 1].map((d) => (
-            <button
-              key={d}
-              onClick={() => scroll(d)}
-              aria-label={d < 0 ? tr('Scroll back', 'رجوع') : tr('Scroll forward', 'التالي')}
-              className="grid h-10 w-10 place-items-center rounded-full text-white/80 transition-colors hover:bg-white/15"
-              style={{ background: 'rgba(255,255,255,0.06)' }}
-            >
-              {d < 0 ? <ArrowLeft size={17} /> : <ArrowRight size={17} />}
-            </button>
+    <div className="relative w-full" style={{ marginBottom: 104 }}>
+      <div className="mx-auto mb-10 flex max-w-[1320px] flex-col items-center px-4 text-center md:px-8">
+        <motion.h2
+          initial={{ opacity: 0, y: 26 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, margin: '-60px' }}
+          transition={{ duration: 1.0, ease: EASE }}
+          className="m-0"
+          style={{ fontSize: 'clamp(40px, 5.6vw, 80px)', fontFamily: "'Inter Tight', Inter, system-ui, sans-serif", fontWeight: 600, letterSpacing: '-0.045em', lineHeight: 1 }}
+        >
+          <span style={{ color: '#fff' }}>{tr('Shots', 'لقطات')}</span>{' '}
+          <span style={{ color: 'rgba(255,255,255,0.42)' }}>{tr('that move.', 'تتحرك.')}</span>
+        </motion.h2>
+        <motion.p
+          initial={{ opacity: 0, y: 14 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, margin: '-60px' }}
+          transition={{ duration: 0.9, delay: 0.15, ease: EASE }}
+          className="mx-auto mt-5 max-w-[560px] text-[16px] leading-[1.6] text-white/60"
+          style={{ fontFamily: 'Inter, system-ui, sans-serif' }}
+        >
+          {tr('Real screens from two products I designed. Open any shot to watch the flow play out.', 'شاشات حقيقية من منتجين صمّمتهما. افتح أي لقطة لتشاهد التجربة تتحرك.')}
+        </motion.p>
+        <div className="mt-6 flex items-center gap-2" style={{ fontFamily: 'Inter, system-ui, sans-serif' }}>
+          {(['fresh', 'Launchpad'] as const).map((p) => (
+            <span key={p} className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] py-1.5 pe-3.5 ps-1.5 text-[13.5px] font-medium text-white/85">
+              <Logo project={p} size={24} /> {p}
+            </span>
           ))}
         </div>
       </div>
 
       <div
         ref={row}
-        className="flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 [scrollbar-width:none] md:px-8 [&::-webkit-scrollbar]:hidden"
-        style={{ scrollPaddingInline: 16 }}
+        dir="ltr"
+        onPointerEnter={(e) => e.pointerType === 'mouse' && setHold(true)}
+        onPointerLeave={() => setHold(false)}
+        onTouchStart={() => (nudge.current = performance.now() + 2500)}
+        onWheel={() => (nudge.current = performance.now() + 1200)}
+        className="flex gap-5 overflow-x-auto px-4 pb-3 [scrollbar-width:none] md:px-8 [&::-webkit-scrollbar]:hidden"
       >
-        {SHOTS.map((s, k) => (
-          <Card key={s.id} shot={s} onOpen={() => setOpen(k)} />
+        {list.map((s, k) => (
+          <Card key={s.id + k} shot={s} paused={open !== null} onOpen={() => setOpen(k % SHOTS.length)} />
+        ))}
+      </div>
+
+      <div className="mx-auto mt-5 flex max-w-[1320px] justify-center gap-2 px-4 md:px-8">
+        {[-1, 1].map((d) => (
+          <button
+            key={d}
+            onClick={() => scroll(d)}
+            aria-label={d < 0 ? tr('Scroll back', 'رجوع') : tr('Scroll forward', 'التالي')}
+            className="grid h-11 w-11 place-items-center rounded-full text-white/80 transition-colors hover:bg-white/15"
+            style={{ background: 'rgba(255,255,255,0.06)' }}
+          >
+            {d < 0 ? <ArrowLeft size={18} /> : <ArrowRight size={18} />}
+          </button>
         ))}
       </div>
 
       {/* separator before the case studies */}
-      <div className="mx-4 mt-20 md:mx-8" role="separator" aria-hidden>
+      <div className="mx-auto mt-20 max-w-[1320px] px-4 md:px-8" role="separator" aria-hidden>
         <div className="h-px w-full" style={{ background: 'rgba(255,255,255,0.1)' }} />
       </div>
 
