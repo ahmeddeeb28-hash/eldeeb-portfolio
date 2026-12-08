@@ -46,8 +46,8 @@ export function PremiumHero() {
               style={{ color: BUY, backgroundImage: `linear-gradient(${BUY}, ${BUY})`, backgroundRepeat: 'no-repeat', backgroundPosition: '0 94%' }}
               initial={{ backgroundSize: '0% 0.09em' }}
               animate={{ backgroundSize: '100% 0.09em' }}
-              whileHover={{ backgroundSize: '100% 100%', color: '#fff' }}
-              whileFocus={{ backgroundSize: '100% 100%', color: '#fff' }}
+              whileHover={{ color: '#fff' }}
+              whileFocus={{ color: '#fff' }}
               transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
             >
               {tr('what makes people buy.', 'ولا أترك القلم حين تصعب المهمة.')}
