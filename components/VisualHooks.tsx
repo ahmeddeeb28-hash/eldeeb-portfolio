@@ -46,9 +46,9 @@ const TALL: Record<string, number> = {
 };
 
 /* each project's accent: the filter pills, the card's items and its button */
-const BRAND: Record<Project, { surface: string; accent: string; onAccent: string }> = {
-  fresh: { surface: '#0F3B2A', accent: '#9BE3B5', onAccent: '#0B2A1E' },
-  Sary: { surface: '#10175A', accent: '#F5B800', onAccent: '#141A33' },
+const BRAND: Record<Project, { surface: string; accent: string; onAccent: string; glow: string }> = {
+  fresh: { surface: '#0F3B2A', accent: '#9BE3B5', onAccent: '#0B2A1E', glow: 'rgba(15,125,83,0.7)' },
+  Sary: { surface: '#10175A', accent: '#F5B800', onAccent: '#141A33', glow: 'rgba(0,204,188,0.6)' },
 };
 
 const PROJECTS: Record<Project, { kind: [string, string]; platform: string }> = {
@@ -274,7 +274,7 @@ const WIDGETS: Record<string, Widget> = {
 const EASE = [0.22, 1, 0.36, 1] as const;
 
 /* ── project logos ─────────────────────────────────── */
-function Logo({ project, size = 32 }: { project: Project; size?: number }) {
+function Logo({ project, size = 32, round }: { project: Project; size?: number; round?: boolean }) {
   if (project === 'fresh')
     return (
       <span className="grid shrink-0 place-items-center rounded-full" style={{ width: size, height: size, background: '#0F7D53' }} aria-hidden>
@@ -282,7 +282,7 @@ function Logo({ project, size = 32 }: { project: Project; size?: number }) {
       </span>
     );
   return (
-    <span className="grid shrink-0 place-items-center" style={{ width: size, height: size, borderRadius: size * 0.28, background: '#00CCBC' }} aria-hidden>
+    <span className="grid shrink-0 place-items-center" style={{ width: size, height: size, borderRadius: round ? '50%' : size * 0.28, background: '#00CCBC' }} aria-hidden>
       <img src={C + 'sary-word.webp'} alt="" style={{ width: size * 0.72 }} />
     </span>
   );
@@ -475,39 +475,20 @@ function Card({ shot, onOpen, paused }: { shot: Shot; onOpen: () => void; paused
     <div
       ref={ref}
       onClick={onOpen}
-      className="group block w-[86vw] max-w-[600px] shrink-0 cursor-pointer rounded-[28px] p-3 text-start transition-transform duration-500 hover:-translate-y-1 focus-within:ring-2 focus-within:ring-white/70 sm:w-[480px] lg:w-[580px]"
+      className="group block w-[86vw] max-w-[600px] shrink-0 cursor-pointer rounded-[28px] p-3 pt-[38px] text-start transition-transform duration-500 hover:-translate-y-1 focus-within:ring-2 focus-within:ring-white/70 sm:w-[480px] lg:w-[580px]"
       style={{ background: '#121214', border: '1px solid rgba(255,255,255,0.09)', fontFamily: 'Inter, system-ui, sans-serif' }}
     >
-      <div className="relative flex h-[58px] items-center justify-center px-2 pb-3 pt-1.5">
-        {shot.live && (
-          <span className="absolute start-2 top-[calc(50%-6px)] inline-flex -translate-y-1/2 items-center gap-1.5 text-[11.5px] font-medium" style={{ color: brand.accent }}>
-            <span className="relative grid h-2 w-2 place-items-center">
-              {live && <span className="absolute h-2 w-2 animate-ping rounded-full opacity-60" style={{ background: brand.accent, animationDuration: '1.8s' }} />}
-              <span className="h-2 w-2 rounded-full" style={{ background: brand.accent }} />
-            </span>
-            <span className="hidden sm:inline">{tr('Interactive', 'تفاعلية')}</span>
+      <div className="relative">
+        {/* the project, as a circle set into the top of the shot */}
+        <span
+          className="absolute left-1/2 top-0 z-10 -translate-x-1/2 -translate-y-1/2 rounded-full transition-transform duration-500 group-hover:-translate-y-[58%]"
+          style={{ boxShadow: `0 0 0 6px #121214, 0 14px 34px -6px ${brand.glow}` }}
+          title={`${shot.project} · ${tr(meta.kind[0], meta.kind[1])}`}
+        >
+          <span className="block transition-transform duration-700 group-hover:rotate-[-8deg]">
+            <Logo project={shot.project} size={52} round />
           </span>
-        )}
-        <div className="flex items-center gap-2.5">
-          <span className="relative">
-            <span
-              className={`absolute -inset-[5px] scale-90 opacity-0 transition-all duration-500 group-hover:scale-100 group-hover:opacity-100 ${shot.project === 'fresh' ? 'rounded-full' : 'rounded-[15px]'}`}
-              style={{ boxShadow: `0 0 0 1.5px ${brand.accent}` }}
-            />
-            <span className="block transition-transform duration-500 group-hover:rotate-[-6deg]">
-              <Logo project={shot.project} size={38} />
-            </span>
-          </span>
-          <span className="text-start">
-            <span className="block text-[17px] font-semibold leading-tight tracking-[-0.015em] text-white">{shot.project}</span>
-            <span className="block whitespace-nowrap text-[12.5px] text-white/50">{tr(meta.kind[0], meta.kind[1])}</span>
-          </span>
-        </div>
-        <span className="absolute end-2 top-[calc(50%-6px)] hidden -translate-y-1/2 rounded-full border border-white/12 px-3 py-1 text-[11.5px] text-white/65 sm:inline">
-          {meta.platform}
         </span>
-      </div>
-
       <div className={`relative w-full overflow-hidden rounded-[18px] ${shot.live ? 'aspect-[4/5] sm:aspect-[4/3]' : 'aspect-[4/3]'}`}>
         <div className="absolute inset-0 transition-transform duration-[1200ms] ease-[cubic-bezier(.22,1,.36,1)] group-hover:scale-[1.025]">
         {shot.live ? (
@@ -518,6 +499,7 @@ function Card({ shot, onOpen, paused }: { shot: Shot; onOpen: () => void; paused
           <Scene shot={shot} ring={4} />
         )}
         </div>
+      </div>
       </div>
 
       <div className="flex items-center gap-3 px-2 pb-2 pt-4">
@@ -855,7 +837,7 @@ export function VisualHooks() {
                   boxShadow: `inset 0 0 0 1px ${on && b ? b.accent : 'rgba(255,255,255,0.1)'}`,
                 }}
               >
-                {p && <Logo project={p} size={32} />}
+                {p && <Logo project={p} size={32} round />}
                 <span>
                   {p ?? tr('All', 'الكل')}
                   {p && <span className="ms-1.5 hidden text-[12.5px] opacity-60 sm:inline">{tr(PROJECTS[p].kind[0], PROJECTS[p].kind[1])}</span>}
