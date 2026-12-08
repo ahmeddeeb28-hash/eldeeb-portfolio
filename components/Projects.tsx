@@ -375,7 +375,7 @@ export function Projects({ onProjectClick, paused = false }: ProjectsProps) {
          The case reel: large panels set left and right in turn, each
          playing its own story as it scrolls in. The earlier timeline
          rows (ProjectRow below) are kept for reference but not shown. */}
-      <VisualHooks onOpen={onProjectClick} />
+      <VisualHooks />
       <CaseReel projects={projects} onOpen={onProjectClick} />
     </section>
   );
