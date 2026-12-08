@@ -475,20 +475,10 @@ function Card({ shot, onOpen, paused }: { shot: Shot; onOpen: () => void; paused
     <div
       ref={ref}
       onClick={onOpen}
-      className="group block w-[86vw] max-w-[600px] shrink-0 cursor-pointer rounded-[28px] p-3 pt-[38px] text-start transition-transform duration-500 hover:-translate-y-1 focus-within:ring-2 focus-within:ring-white/70 sm:w-[480px] lg:w-[580px]"
+      className="group block w-[86vw] max-w-[600px] shrink-0 cursor-pointer rounded-[28px] p-3 text-start transition-transform duration-500 hover:-translate-y-1 focus-within:ring-2 focus-within:ring-white/70 sm:w-[480px] lg:w-[580px]"
       style={{ background: '#121214', border: '1px solid rgba(255,255,255,0.09)', fontFamily: 'Inter, system-ui, sans-serif' }}
     >
       <div className="relative">
-        {/* the project, as a circle set into the top of the shot */}
-        <span
-          className="absolute left-1/2 top-0 z-10 -translate-x-1/2 -translate-y-1/2 rounded-full transition-transform duration-500 group-hover:-translate-y-[58%]"
-          style={{ boxShadow: `0 0 0 6px #121214, 0 14px 34px -6px ${brand.glow}` }}
-          title={`${shot.project} · ${tr(meta.kind[0], meta.kind[1])}`}
-        >
-          <span className="block transition-transform duration-700 group-hover:rotate-[-8deg]">
-            <Logo project={shot.project} size={52} round />
-          </span>
-        </span>
       <div className={`relative w-full overflow-hidden rounded-[18px] ${shot.live ? 'aspect-[4/5] sm:aspect-[4/3]' : 'aspect-[4/3]'}`}>
         <div className="absolute inset-0 transition-transform duration-[1200ms] ease-[cubic-bezier(.22,1,.36,1)] group-hover:scale-[1.025]">
         {shot.live ? (
@@ -499,6 +489,16 @@ function Card({ shot, onOpen, paused }: { shot: Shot; onOpen: () => void; paused
           <Scene shot={shot} ring={4} />
         )}
         </div>
+        {/* the project, as a circle that sits in the shot and glows into it */}
+        <span className="pointer-events-none absolute left-1/2 top-2.5 z-10 -translate-x-1/2" title={`${shot.project} · ${tr(meta.kind[0], meta.kind[1])}`}>
+          <span aria-hidden className="absolute left-1/2 top-1/2 h-20 w-20 -translate-x-1/2 -translate-y-1/2 rounded-full opacity-70 blur-2xl transition-opacity duration-700 group-hover:opacity-100" style={{ background: brand.glow }} />
+          <span
+            className="relative block rounded-full transition-transform duration-700 group-hover:-translate-y-0.5 group-hover:rotate-[-8deg]"
+            style={{ boxShadow: `0 0 0 3px rgba(255,255,255,0.18), 0 8px 20px -6px ${brand.glow}` }}
+          >
+            <Logo project={shot.project} size={34} round />
+          </span>
+        </span>
       </div>
       </div>
 
