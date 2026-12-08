@@ -16,7 +16,7 @@ import { LiveRoute } from './live/LiveRoute';
    never read as the same thing. */
 
 type Project = 'fresh' | 'Sary';
-type Layout = 'single' | 'pair' | 'trio';
+type Layout = 'single' | 'pair' | 'trio' | 'wall';
 type Shot = {
   id: string;
   project: Project;
@@ -100,10 +100,10 @@ const SHOTS: Shot[] = [
     widgets: ['st-a', 'st-b', 'st-c', 'st-d', 'st-e', 'st-f'],
     project: 'fresh',
     title: ['Store card, six ways', 'بطاقة المتجر بست طرق'],
-    layout: 'trio',
+    layout: 'wall',
     bg: '#EFE9DC',
-    screens: [F + 'st-c', F + 'st-a', F + 'st-e'],
-    cycle: [F + 'st-c', F + 'st-a', F + 'st-b', F + 'st-d', F + 'st-e', F + 'st-f'],
+    screens: [F + 'st-a', F + 'st-b', F + 'st-c', F + 'st-d', F + 'st-e', F + 'st-f'],
+    cycle: [F + 'st-a', F + 'st-b', F + 'st-c', F + 'st-d', F + 'st-e', F + 'st-f'],
     palette: ['#1E5B3C', '#E0483E', '#C9A24A', '#EFE9DC', '#121614'],
     tags: ['Grocery', 'Iterations', 'Cards'],
   },
@@ -336,16 +336,44 @@ const SPOTS: Record<Layout, Spot[]> = {
     { x: 21, y: 21, w: 26, r: 0, z: 2 },
     { x: 79, y: 21, w: 26, r: 0, z: 2 },
   ],
+  wall: [],
 };
 const OPEN: Record<Layout, Partial<Spot>[]> = {
   single: [{ y: 7 }],
   pair: [{ x: 33, y: 8, r: -2 }, { x: 69, y: 20, r: 2 }],
   trio: [{ y: 7 }, { x: 18, y: 19, r: -3 }, { x: 82, y: 19, r: 3 }],
+  wall: [],
 };
+
+/* a wall of one component: the part of each screen that changes, cropped
+   out and laid in a 3 by 2 grid. The active one lifts; the rest step back. */
+function Wall({ shot, active, playing, rise }: { shot: Shot; active: number | null; playing?: boolean; rise?: boolean }) {
+  const reduce = useReducedMotion();
+  return (
+    <div className="absolute inset-0 grid grid-cols-3 content-center gap-[3%] px-[6%]" style={{ background: shot.bg }}>
+      {shot.screens.map((src, k) => {
+        const on = active === null || active === k;
+        return (
+          <motion.div
+            key={src}
+            className="relative overflow-hidden rounded-[10%] bg-white"
+            style={{ aspectRatio: '320 / 330', boxShadow: on && active !== null ? '0 0 0 2px #0F7D53, 0 22px 40px -18px rgba(15,60,40,0.55)' : '0 10px 26px -16px rgba(0,0,0,0.35)' }}
+            initial={rise && !reduce ? { opacity: 0, y: 40, scale: 0.94 } : false}
+            animate={{ opacity: on ? 1 : 0.55, y: 0, scale: on && active !== null && playing ? 1.05 : 1 }}
+            transition={{ duration: 0.7, delay: rise ? 0.1 + k * 0.08 : 0, ease: EASE }}
+          >
+            <img src={src + '.webp'} alt="" draggable={false} className="block w-full select-none" style={{ marginTop: '-21.7%' }} />
+          </motion.div>
+        );
+      })}
+    </div>
+  );
+}
 
 /* the still / hover scene used on cards and in "Shot" view */
 function Scene({ shot, open, ring, eager }: { shot: Shot; open?: boolean; ring: number; eager?: boolean }) {
   const reduce = useReducedMotion();
+  if (shot.layout === 'wall') return <Wall shot={shot} active={null} />;
   return (
     <div className="absolute inset-0 overflow-hidden" style={{ background: shot.bg }}>
       {shot.screens.map((src, k) => {
@@ -390,6 +418,12 @@ function SteppedScene({ shot, ring, playing, runKey, onFocus }: SceneProps) {
     return () => window.clearInterval(id);
   }, [playing, shot.id, shot.cycle.length, runKey]);
 
+  if (shot.layout === 'wall')
+    return (
+      <div key={shot.id + runKey} className="absolute inset-0 overflow-hidden">
+        <Wall shot={shot} active={step} playing={playing} rise />
+      </div>
+    );
   return (
     <div key={shot.id + runKey} className="absolute inset-0 overflow-hidden" style={{ background: shot.bg }}>
       {shot.screens.map((src, k) => {
