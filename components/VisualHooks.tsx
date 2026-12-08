@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowLeft, ArrowRight, Leaf, Pause, Play, Rocket, RotateCcw, X } from 'lucide-react';
 import { useLang } from '../lib/i18n';
+import { LiveBasket, LiveRoute } from './LiveShots';
 
 /* ── Shots ────────────────────────────────────────────
    Project shots from the fresh and Launchpad Figma files, shown as
@@ -28,6 +29,8 @@ type Shot = {
   cycle: string[];
   palette: string[];
   tags: string[];
+  /** a coded, playable scene instead of the stepped screens */
+  live?: 'route' | 'basket';
 };
 
 const F = '/images/case-studies/hooks/fresh/';
@@ -46,6 +49,38 @@ const PROJECTS: Record<Project, { kind: [string, string]; platform: string }> = 
 };
 
 const SHOTS: Shot[] = [
+  {
+    id: 'lp-route',
+    project: 'Launchpad',
+    title: ['On the road to the next stop', 'في الطريق إلى المحطة التالية'],
+    about: [
+      'The van drives the real map while the ETA counts down and the stop chain fills in. Inside the store zone the sheet flips to arrived, and one slide starts the drop off. Drag the map to move the van yourself.',
+      'الشاحنة تسير على الخريطة الحقيقية والوقت المتبقي يتناقص وسلسلة المحطات تمتلئ. داخل نطاق المتجر تتحول الورقة إلى وصلت، وسحبة واحدة تبدأ التسليم. اسحب الخريطة لتحرّك الشاحنة بنفسك.',
+    ],
+    layout: 'pair',
+    bg: '#1B2A8C',
+    screens: [C + 'customer', C + 'arrived'],
+    cycle: [],
+    palette: ['#1B2A8C', '#F5B800', '#2DA562', '#E8ECF7', '#0B1024'],
+    tags: ['Live map', 'Route', 'Interactive'],
+    live: 'route',
+  },
+  {
+    id: 'fresh-basket',
+    project: 'fresh',
+    title: ['Fill the basket', 'املأ السلة'],
+    about: [
+      'The store card at work. Tap + and the item drops into the basket, the counter steps up, and the free delivery goal fills until the fee goes away. Tap + or − to try it.',
+      'بطاقة المتجر وهي تعمل. اضغط + فينزل المنتج في السلة ويرتفع العداد ويمتلئ هدف التوصيل المجاني حتى تختفي الرسوم. جرّب + أو −.',
+    ],
+    layout: 'pair',
+    bg: '#EFE9DC',
+    screens: [F + 'st-d', F + 'st-a'],
+    cycle: [],
+    palette: ['#1E5B3C', '#0F7D53', '#E0483E', '#EFE9DC', '#121614'],
+    tags: ['Basket', 'Delivery goal', 'Interactive'],
+    live: 'basket',
+  },
   {
     id: 'fresh-homes',
     project: 'fresh',
@@ -250,6 +285,12 @@ function Scene({ shot, open, ring, eager }: { shot: Shot; open?: boolean; ring: 
 
 /* the animation: phones rise in; full scrolls scroll, flows step */
 function AnimatedScene({ shot, ring, playing, runKey }: { shot: Shot; ring: number; playing: boolean; runKey: number }) {
+  if (shot.live === 'route') return <LiveRoute key={runKey} playing={playing} />;
+  if (shot.live === 'basket') return <LiveBasket key={runKey} playing={playing} />;
+  return <SteppedScene shot={shot} ring={ring} playing={playing} runKey={runKey} />;
+}
+
+function SteppedScene({ shot, ring, playing, runKey }: { shot: Shot; ring: number; playing: boolean; runKey: number }) {
   const [step, setStep] = useState(0);
   useEffect(() => setStep(0), [shot.id, runKey]);
   useEffect(() => {
@@ -318,7 +359,7 @@ function AnimatedScene({ shot, ring, playing, runKey }: { shot: Shot; ring: numb
 function Card({ shot, onOpen, paused }: { shot: Shot; onOpen: () => void; paused: boolean }) {
   const { tr } = useLang();
   const reduce = useReducedMotion();
-  const ref = useRef<HTMLButtonElement>(null);
+  const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { margin: '0px -4% 0px -4%' });
   const [seen, setSeen] = useState(false);
   useEffect(() => {
@@ -328,12 +369,10 @@ function Card({ shot, onOpen, paused }: { shot: Shot; onOpen: () => void; paused
   const count = new Set([...shot.screens, ...shot.cycle]).size;
   const live = seen && !reduce;
   return (
-    <button
+    <div
       ref={ref}
-      type="button"
       onClick={onOpen}
-      aria-label={`${shot.project}: ${tr(shot.title[0], shot.title[1])}`}
-      className="group block w-[86vw] max-w-[600px] shrink-0 rounded-[26px] p-3 text-start outline-none transition-transform duration-500 hover:-translate-y-1 focus-visible:ring-2 focus-visible:ring-white/70 sm:w-[480px] lg:w-[580px]"
+      className="group block w-[86vw] max-w-[600px] shrink-0 cursor-pointer rounded-[26px] p-3 text-start transition-transform duration-500 hover:-translate-y-1 focus-within:ring-2 focus-within:ring-white/70 sm:w-[480px] lg:w-[580px]"
       style={{ background: '#121214', border: '1px solid rgba(255,255,255,0.09)', fontFamily: 'Inter, system-ui, sans-serif' }}
     >
       <div className="flex items-center gap-3 px-2 pb-3 pt-1.5">
@@ -346,24 +385,40 @@ function Card({ shot, onOpen, paused }: { shot: Shot; onOpen: () => void; paused
       </div>
 
       <div className="relative w-full overflow-hidden rounded-[18px]" style={{ aspectRatio: '4 / 3' }}>
-        {live ? <AnimatedScene shot={shot} ring={4} playing={inView && !paused} runKey={0} /> : <Scene shot={shot} ring={4} />}
+        {shot.live ? (
+          shot.live === 'route' ? <LiveRoute playing={live && inView && !paused} still={!!reduce} /> : <LiveBasket playing={live && inView && !paused} still={!!reduce} />
+        ) : live ? (
+          <AnimatedScene shot={shot} ring={4} playing={inView && !paused} runKey={0} />
+        ) : (
+          <Scene shot={shot} ring={4} />
+        )}
       </div>
 
       <div className="flex items-center gap-3 px-2 pb-1.5 pt-3.5">
         <div className="min-w-0 flex-1">
           <div className="truncate text-[16px] font-medium tracking-[-0.01em] text-white">{tr(shot.title[0], shot.title[1])}</div>
           <div className="text-[12.5px] text-white/50">
-            {shot.screens.some((x) => TALL[x])
+            {shot.live
+              ? tr('Interactive · try it in the card', 'تفاعلية · جرّبها في البطاقة')
+              : shot.screens.some((x) => TALL[x])
               ? tr(count > 1 ? `${count} full scrolls` : 'Full scroll', count > 1 ? `${count} صفحات كاملة` : 'صفحة كاملة')
               : `${count} ${tr('screens', 'شاشات')}`}
           </div>
         </div>
-        <span className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full bg-white px-3.5 sm:px-4 text-[13px] font-medium text-black transition-transform group-hover:scale-105">
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onOpen();
+          }}
+          aria-label={`${tr('View shot', 'شاهد اللقطة')}: ${shot.project}, ${tr(shot.title[0], shot.title[1])}`}
+          className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full bg-white px-3.5 text-[13px] font-medium text-black outline-none transition-transform group-hover:scale-105 sm:px-4"
+        >
           <Play size={13} fill="currentColor" />
           <span className="hidden sm:inline">{tr('View shot', 'شاهد اللقطة')}</span>
-        </span>
+        </button>
       </div>
-    </button>
+    </div>
   );
 }
 
