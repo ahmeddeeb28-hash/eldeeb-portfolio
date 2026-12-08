@@ -3,7 +3,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowLeft, ArrowRight, Leaf, Pause, Play, Rocket, RotateCcw, X } from 'lucide-react';
 import { useLang } from '../lib/i18n';
-import { LiveBasket, LiveRoute } from './LiveShots';
+import { LiveBasket } from './live/LiveBasket';
+import { LiveRoute } from './live/LiveRoute';
 
 /* ── Shots ────────────────────────────────────────────
    Project shots from the fresh and Launchpad Figma files, shown as
@@ -54,8 +55,8 @@ const SHOTS: Shot[] = [
     project: 'Launchpad',
     title: ['On the road to the next stop', 'في الطريق إلى المحطة التالية'],
     about: [
-      'The van drives the real map while the ETA counts down and the stop chain fills in. Inside the store zone the sheet flips to arrived, and one slide starts the drop off. Drag the map to move the van yourself.',
-      'الشاحنة تسير على الخريطة الحقيقية والوقت المتبقي يتناقص وسلسلة المحطات تمتلئ. داخل نطاق المتجر تتحول الورقة إلى وصلت، وسحبة واحدة تبدأ التسليم. اسحب الخريطة لتحرّك الشاحنة بنفسك.',
+      'Driving mode, built in code. The map follows the van heading up and turns with it, the banner counts down to each turn, and the sheet holds the stop chain. At the store you slide to start the drop off, tick the bags, and the next leg draws in. Drag the map to look around, or pull the sheet up.',
+      'وضع القيادة مبني بالكود. الخريطة تتبع الشاحنة وتدور معها، واللافتة تعدّ المسافة لكل منعطف، والورقة تحمل سلسلة المحطات. عند المتجر تسحب لبدء التسليم وتؤكد الأكياس ثم يظهر المسار التالي. اسحب الخريطة أو ارفع الورقة.',
     ],
     layout: 'pair',
     bg: '#1B2A8C',
@@ -68,10 +69,10 @@ const SHOTS: Shot[] = [
   {
     id: 'fresh-basket',
     project: 'fresh',
-    title: ['Fill the basket', 'املأ السلة'],
+    title: ['From home to order placed', 'من الرئيسية حتى تأكيد الطلب'],
     about: [
-      'The store card at work. Tap + and the item drops into the basket, the counter steps up, and the free delivery goal fills until the fee goes away. Tap + or − to try it.',
-      'بطاقة المتجر وهي تعمل. اضغط + فينزل المنتج في السلة ويرتفع العداد ويمتلئ هدف التوصيل المجاني حتى تختفي الرسوم. جرّب + أو −.',
+      'The real Food and Grocery homes, working. Add the pasta from what’s on fire, switch to Grocery, pick a few things, and watch each one land in the basket while the free delivery goal fills. Then open the basket, change an amount and place the order. Every tap works by hand too.',
+      'رئيسيتا الطعام والبقالة الحقيقيتان وهما تعملان. أضف الباستا، انتقل للبقالة، اختر بعض المنتجات وشاهد كل منها يدخل السلة بينما يمتلئ هدف التوصيل المجاني. ثم افتح السلة وغيّر كمية وأكد الطلب. كل لمسة تعمل يدوياً أيضاً.',
     ],
     layout: 'pair',
     bg: '#EFE9DC',
@@ -286,7 +287,7 @@ function Scene({ shot, open, ring, eager }: { shot: Shot; open?: boolean; ring: 
 /* the animation: phones rise in; full scrolls scroll, flows step */
 function AnimatedScene({ shot, ring, playing, runKey }: { shot: Shot; ring: number; playing: boolean; runKey: number }) {
   if (shot.live === 'route') return <LiveRoute key={runKey} playing={playing} />;
-  if (shot.live === 'basket') return <LiveBasket key={runKey} playing={playing} />;
+  if (shot.live === 'basket') return <LiveBasket key={runKey} playing={playing} full={ring > 4} />;
   return <SteppedScene shot={shot} ring={ring} playing={playing} runKey={runKey} />;
 }
 
@@ -399,7 +400,7 @@ function Card({ shot, onOpen, paused }: { shot: Shot; onOpen: () => void; paused
           <div className="truncate text-[16px] font-medium tracking-[-0.01em] text-white">{tr(shot.title[0], shot.title[1])}</div>
           <div className="text-[12.5px] text-white/50">
             {shot.live
-              ? tr('Interactive · try it in the card', 'تفاعلية · جرّبها في البطاقة')
+              ? tr(shot.live === 'route' ? 'Interactive · drag the map or the stop sheet' : 'Interactive · tap + or switch homes', shot.live === 'route' ? 'تفاعلية · اسحب الخريطة أو قائمة المحطات' : 'تفاعلية · اضغط + أو بدّل الرئيسية')
               : shot.screens.some((x) => TALL[x])
               ? tr(count > 1 ? `${count} full scrolls` : 'Full scroll', count > 1 ? `${count} صفحات كاملة` : 'صفحة كاملة')
               : `${count} ${tr('screens', 'شاشات')}`}
