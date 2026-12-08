@@ -4,7 +4,7 @@ import { useLang } from '../lib/i18n';
 
 /* the line's point, in one colour: it underlines itself on load and
    fills in when you point at it, and leads to the work */
-const BUY = '#6EE7A0';
+const BUY = '#6B6B6B';
 
 export function PremiumHero() {
   const { tr } = useLang();
@@ -46,8 +46,8 @@ export function PremiumHero() {
               style={{ color: BUY, backgroundImage: `linear-gradient(${BUY}, ${BUY})`, backgroundRepeat: 'no-repeat', backgroundPosition: '0 94%' }}
               initial={{ backgroundSize: '0% 0.09em' }}
               animate={{ backgroundSize: '100% 0.09em' }}
-              whileHover={{ backgroundSize: '100% 100%', color: '#000' }}
-              whileFocus={{ backgroundSize: '100% 100%', color: '#000' }}
+              whileHover={{ backgroundSize: '100% 100%', color: '#fff' }}
+              whileFocus={{ backgroundSize: '100% 100%', color: '#fff' }}
               transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
             >
               {tr('what makes people buy.', 'ولا أترك القلم حين تصعب المهمة.')}
