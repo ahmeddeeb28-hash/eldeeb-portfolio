@@ -470,14 +470,13 @@ function Card({ shot, onOpen, paused }: { shot: Shot; onOpen: () => void; paused
   }, [inView]);
   const meta = PROJECTS[shot.project];
   const brand = BRAND[shot.project];
-  const names = shot.widgets.map((k) => tr(WIDGETS[k].name[0], WIDGETS[k].name[1]));
   const live = seen && !reduce;
   return (
     <div
       ref={ref}
       onClick={onOpen}
       className="group block w-[86vw] max-w-[600px] shrink-0 cursor-pointer rounded-[28px] p-3 text-start transition-transform duration-500 hover:-translate-y-1 focus-within:ring-2 focus-within:ring-white/70 sm:w-[480px] lg:w-[580px]"
-      style={{ background: '#121214', border: '1px solid rgba(255,255,255,0.09)', fontFamily: 'Inter, system-ui, sans-serif', ['--acc' as string]: brand.accent }}
+      style={{ background: '#121214', border: '1px solid rgba(255,255,255,0.09)', fontFamily: 'Inter, system-ui, sans-serif' }}
     >
       <div className="relative flex h-[58px] items-center justify-center px-2 pb-3 pt-1.5">
         {shot.live && (
@@ -510,6 +509,7 @@ function Card({ shot, onOpen, paused }: { shot: Shot; onOpen: () => void; paused
       </div>
 
       <div className={`relative w-full overflow-hidden rounded-[18px] ${shot.live ? 'aspect-[4/5] sm:aspect-[4/3]' : 'aspect-[4/3]'}`}>
+        <div className="absolute inset-0 transition-transform duration-[1200ms] ease-[cubic-bezier(.22,1,.36,1)] group-hover:scale-[1.025]">
         {shot.live ? (
           shot.live === 'route' ? <LiveRoute playing={live && inView && !paused} still={!!reduce} /> : <LiveBasket playing={live && inView && !paused} still={!!reduce} />
         ) : live ? (
@@ -517,24 +517,20 @@ function Card({ shot, onOpen, paused }: { shot: Shot; onOpen: () => void; paused
         ) : (
           <Scene shot={shot} ring={4} />
         )}
+        </div>
       </div>
 
-      <div className="flex items-end gap-3 px-2 pb-1.5 pt-4">
+      <div className="flex items-center gap-3 px-2 pb-2 pt-4">
         <div className="min-w-0 flex-1">
-          <div className="truncate text-[19px] font-semibold tracking-[-0.02em] text-white">{tr(shot.title[0], shot.title[1])}</div>
-          <div className="mt-2 flex gap-1.5 overflow-hidden">
-            {[...names.slice(0, 3), ...(names.length > 3 ? [`+${names.length - 3}`] : [])].map((n, i) => (
-              <motion.span
-                key={n}
-                initial={reduce ? false : { opacity: 0, y: 8 }}
-                animate={seen ? { opacity: 1, y: 0 } : undefined}
-                transition={{ duration: 0.5, delay: 0.25 + i * 0.08, ease: EASE }}
-                className="shrink-0 whitespace-nowrap rounded-full border border-white/10 bg-white/[0.05] px-2.5 py-[3px] text-[12px] text-white/75 transition-colors duration-300 group-hover:border-[var(--acc)] group-hover:text-white"
-                style={{ transitionDelay: `${i * 60}ms` }}
-              >
-                {n}
-              </motion.span>
-            ))}
+          <div className="overflow-hidden pb-1">
+            <motion.div
+              initial={reduce ? false : { y: '110%' }}
+              animate={seen ? { y: '0%' } : undefined}
+              transition={{ duration: 0.9, delay: 0.2, ease: EASE }}
+              className="truncate text-[22px] font-semibold leading-[1.15] tracking-[-0.03em] text-white sm:text-[24px]"
+            >
+              {tr(shot.title[0], shot.title[1])}
+            </motion.div>
           </div>
         </div>
         <button
