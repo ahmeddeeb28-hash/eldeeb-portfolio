@@ -1,13 +1,13 @@
 import { AnimatePresence, motion, useInView, useReducedMotion } from 'motion/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ArrowLeft, ArrowRight, Leaf, Pause, Play, Rocket, RotateCcw, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Leaf, Pause, Play, RotateCcw, X } from 'lucide-react';
 import { useLang } from '../lib/i18n';
 import { LiveBasket } from './live/LiveBasket';
 import { LiveRoute } from './live/LiveRoute';
 
 /* ── Shots ────────────────────────────────────────────
-   Project shots from the fresh and Launchpad Figma files, shown as
+   Project shots from the fresh and Sary Figma files, shown as
    widget cards: the project's logo and name on top, the shot in the
    middle, the shot's name underneath. Click one and it opens in a
    viewer with two views, Animation and Shot. The full scroll homes
@@ -15,7 +15,7 @@ import { LiveRoute } from './live/LiveRoute';
    It sits above the case studies with a rule between them, so the two
    never read as the same thing. */
 
-type Project = 'fresh' | 'Launchpad';
+type Project = 'fresh' | 'Sary';
 type Layout = 'single' | 'pair' | 'trio';
 type Shot = {
   id: string;
@@ -46,24 +46,24 @@ const TALL: Record<string, number> = {
 
 const PROJECTS: Record<Project, { kind: [string, string]; platform: string }> = {
   fresh: { kind: ['Food and grocery app', 'تطبيق طعام وبقالة'], platform: 'iOS' },
-  Launchpad: { kind: ['Courier app', 'تطبيق المندوب'], platform: 'Android' },
+  Sary: { kind: ['Driver app', 'تطبيق السائق'], platform: 'Android' },
 };
 
 const SHOTS: Shot[] = [
   {
     id: 'lp-route',
-    project: 'Launchpad',
-    title: ['On the road to the next stop', 'في الطريق إلى المحطة التالية'],
+    project: 'Sary',
+    title: ['Go to customer, then drop off', 'إلى العميل، ثم التسليم'],
     about: [
-      'Driving mode, built in code. The map follows the van heading up and turns with it, the banner counts down to each turn, and the sheet holds the stop chain. At the store you slide to start the drop off, tick the bags, and the next leg draws in. Drag the map to look around, or pull the sheet up.',
-      'وضع القيادة مبني بالكود. الخريطة تتبع الشاحنة وتدور معها، واللافتة تعدّ المسافة لكل منعطف، والورقة تحمل سلسلة المحطات. عند المتجر تسحب لبدء التسليم وتؤكد الأكياس ثم يظهر المسار التالي. اسحب الخريطة أو ارفع الورقة.',
+      'The driver intro, built in code. Slide to start the trip, peek at the cart on the way, and skip a stop with a reason if the day goes sideways. At the store you check each product with the owner before the slide to confirm unlocks. Drag the map to look around, or tap the tabs.',
+      'مقدمة السائق مبنية بالكود. اسحب لبدء الرحلة، وألقِ نظرة على السلة في الطريق، وتخطَّ المحطة مع السبب إن تغيّر اليوم. عند المتجر تراجع كل منتج مع المالك قبل أن يُفتح السحب لتأكيد التسليم. اسحب الخريطة أو اضغط التبويبات.',
     ],
     layout: 'pair',
     bg: '#1B2A8C',
     screens: [C + 'customer', C + 'arrived'],
     cycle: [],
     palette: ['#1B2A8C', '#F5B800', '#2DA562', '#E8ECF7', '#0B1024'],
-    tags: ['Live map', 'Route', 'Interactive'],
+    tags: ['Driver app', 'Live map', 'Interactive'],
     live: 'route',
   },
   {
@@ -129,7 +129,7 @@ const SHOTS: Shot[] = [
   },
   {
     id: 'lp-go',
-    project: 'Launchpad',
+    project: 'Sary',
     title: ['Go to customer', 'الطريق إلى العميل'],
     about: [
       'One order and everything the courier needs on the way: slide to start, the store on the map, the cart and payment tabs, and a clear moment when you’ve arrived.',
@@ -144,7 +144,7 @@ const SHOTS: Shot[] = [
   },
   {
     id: 'lp-late',
-    project: 'Launchpad',
+    project: 'Sary',
     title: ['Running late, or skip for now', 'متأخر، أو تخطَّ الآن'],
     about: [
       'When the day goes sideways. Running late tells the store the new time in one tap, and skipping moves the stop to the end of the route with a reason.',
@@ -159,7 +159,7 @@ const SHOTS: Shot[] = [
   },
   {
     id: 'lp-feedback',
-    project: 'Launchpad',
+    project: 'Sary',
     title: ['How was this stop?', 'كيف كانت هذه المحطة؟'],
     about: [
       'Two taps after every drop off. A bad answer turns red and asks what went wrong, with quick adds for the usual problems and room for a short note.',
@@ -185,8 +185,8 @@ function Logo({ project, size = 32 }: { project: Project; size?: number }) {
       </span>
     );
   return (
-    <span className="grid shrink-0 place-items-center" style={{ width: size, height: size, borderRadius: size * 0.28, background: '#1B2A8C' }} aria-hidden>
-      <Rocket size={size * 0.5} color="#F5B800" fill="#F5B800" strokeWidth={1.5} />
+    <span className="grid shrink-0 place-items-center" style={{ width: size, height: size, borderRadius: size * 0.28, background: '#00CCBC' }} aria-hidden>
+      <img src={C + 'sary-word.webp'} alt="" style={{ width: size * 0.72 }} />
     </span>
   );
 }
@@ -400,7 +400,7 @@ function Card({ shot, onOpen, paused }: { shot: Shot; onOpen: () => void; paused
           <div className="truncate text-[16px] font-medium tracking-[-0.01em] text-white">{tr(shot.title[0], shot.title[1])}</div>
           <div className="text-[12.5px] text-white/50">
             {shot.live
-              ? tr(shot.live === 'route' ? 'Interactive · drag the map or the stop sheet' : 'Interactive · tap + or switch homes', shot.live === 'route' ? 'تفاعلية · اسحب الخريطة أو قائمة المحطات' : 'تفاعلية · اضغط + أو بدّل الرئيسية')
+              ? tr(shot.live === 'route' ? 'Interactive · slide, tap the tabs or drag the map' : 'Interactive · tap + or switch homes', shot.live === 'route' ? 'تفاعلية · اسحب أو اضغط التبويبات أو حرّك الخريطة' : 'تفاعلية · اضغط + أو بدّل الرئيسية')
               : shot.screens.some((x) => TALL[x])
               ? tr(count > 1 ? `${count} full scrolls` : 'Full scroll', count > 1 ? `${count} صفحات كاملة` : 'صفحة كاملة')
               : `${count} ${tr('screens', 'شاشات')}`}
@@ -663,7 +663,7 @@ export function VisualHooks() {
           {tr('Real screens from two products I designed. Open any shot to watch the flow play out.', 'شاشات حقيقية من منتجين صمّمتهما. افتح أي لقطة لتشاهد التجربة تتحرك.')}
         </motion.p>
         <div className="mt-6 flex items-center gap-2" style={{ fontFamily: 'Inter, system-ui, sans-serif' }}>
-          {(['fresh', 'Launchpad'] as const).map((p) => (
+          {(['fresh', 'Sary'] as const).map((p) => (
             <span key={p} className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] py-1.5 pe-3.5 ps-1.5 text-[13.5px] font-medium text-white/85">
               <Logo project={p} size={24} /> {p}
             </span>
