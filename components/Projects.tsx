@@ -35,6 +35,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { HIDDEN_PROJECTS } from './case-studies/registry';
 import { track } from '../lib/analytics';
 import { CaseReel } from './CaseReel';
+import { VisualHooks } from './VisualHooks';
 
 /* Live animated thumbnails, fetched only when their row renders. */
 const FreshCardStage = lazy(() =>
@@ -374,6 +375,7 @@ export function Projects({ onProjectClick, paused = false }: ProjectsProps) {
          The case reel: large panels set left and right in turn, each
          playing its own story as it scrolls in. The earlier timeline
          rows (ProjectRow below) are kept for reference but not shown. */}
+      <VisualHooks onOpen={onProjectClick} />
       <CaseReel projects={projects} onOpen={onProjectClick} />
     </section>
   );
