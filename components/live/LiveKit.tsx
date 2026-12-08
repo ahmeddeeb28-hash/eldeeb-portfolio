@@ -26,10 +26,17 @@ export const approach = (cur: number, to: number, rate: number, dt: number) => c
 export function Stage({ bg, children }: { bg: string; children: (k: number) => React.ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   const [s, setS] = useState(0);
+  const [off, setOff] = useState(0);
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const set = () => setS(el.clientWidth / W);
+    /* fit the height when the box is taller than 4:3 (phones), so the
+       phone fills the card and the empty sides are cropped */
+    const set = () => {
+      const k = Math.max(el.clientWidth / W, el.clientHeight / H);
+      setS(k);
+      setOff((el.clientWidth - W * k) / 2);
+    };
     set();
     const ro = new ResizeObserver(set);
     ro.observe(el);
@@ -38,7 +45,7 @@ export function Stage({ bg, children }: { bg: string; children: (k: number) => R
   return (
     <div ref={ref} className="absolute inset-0 overflow-hidden" style={{ background: bg, fontFamily: FONT }}>
       {s > 0 && (
-        <div className="absolute left-0 top-0" style={{ width: W, height: H, transform: `scale(${s})`, transformOrigin: '0 0' }}>
+        <div className="absolute top-0" style={{ left: off, width: W, height: H, transform: `scale(${s})`, transformOrigin: '0 0' }}>
           <div
             className="absolute overflow-hidden bg-white"
             style={{

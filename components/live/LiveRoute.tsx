@@ -198,25 +198,28 @@ function Van() {
   );
 }
 
+const OPEN = (() => {
+  const dist = GEO[0].segs[0].len - 70;
+  const p = at(GEO[0], dist);
+  return { dist, x: p.x, y: p.y, head: p.head };
+})();
+
 type Phase = 'overview' | 'drive' | 'arrived' | 'handover' | 'delivered' | 'reset';
 const P = 900; // perspective
 const SHEET = { drive: 222, open: 640, arrived: 262, delivered: 240 };
 
 export function LiveRoute({ playing, still }: LiveProps) {
   const [, render] = useReducer((x: number) => x + 1, 0);
-  const g0 = GEO[0];
-  const startHead = g0.segs[0].head;
   const s = useRef({
     leg: 0,
-    phase: (still ? 'drive' : 'overview') as Phase,
-    t: 0,
-    dist: still ? g0.total * 0.42 : 0,
-    speed: 0,
-    head: startHead,
-    cam: still
-      ? { cx: 720, cy: 860, th: 0, zoom: 1.1, tilt: 52, ay: 640 }
-      : { cx: 640, cy: 880, th: 0, zoom: 0.5, tilt: 0, ay: 430 },
-    drawn: still ? 1 : 0,
+    /* open mid-drive, just before the first turn: the most telling frame */
+    phase: 'drive' as Phase,
+    t: 2,
+    dist: OPEN.dist,
+    speed: 220,
+    head: OPEN.head,
+    cam: { cx: OPEN.x, cy: OPEN.y, th: OPEN.head, zoom: 1.1, tilt: 54, ay: 650 },
+    drawn: 1,
     slider: 0,
     grab: false,
     bags: [] as boolean[],

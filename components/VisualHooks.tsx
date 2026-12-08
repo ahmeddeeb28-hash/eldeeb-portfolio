@@ -385,7 +385,7 @@ function Card({ shot, onOpen, paused }: { shot: Shot; onOpen: () => void; paused
         <span className="rounded-full border border-white/12 px-3 py-1 text-[11.5px] text-white/65">{meta.platform}</span>
       </div>
 
-      <div className="relative w-full overflow-hidden rounded-[18px]" style={{ aspectRatio: '4 / 3' }}>
+      <div className={`relative w-full overflow-hidden rounded-[18px] ${shot.live ? 'aspect-[4/5] sm:aspect-[4/3]' : 'aspect-[4/3]'}`}>
         {shot.live ? (
           shot.live === 'route' ? <LiveRoute playing={live && inView && !paused} still={!!reduce} /> : <LiveBasket playing={live && inView && !paused} still={!!reduce} />
         ) : live ? (
@@ -538,7 +538,7 @@ function Viewer({ index, onClose, onGo }: { index: number; onClose: () => void; 
             )}
           </div>
 
-          <div className="relative w-full overflow-hidden rounded-[12px]" style={{ aspectRatio: '4 / 3' }}>
+          <div className={`relative w-full overflow-hidden rounded-[12px] ${shot.live && view === 'anim' ? 'aspect-[3/4] sm:aspect-[4/3]' : 'aspect-[4/3]'}`}>
             {view === 'anim' ? <AnimatedScene shot={shot} ring={6} playing={playing} runKey={run} /> : <Scene shot={shot} ring={6} eager />}
           </div>
 
