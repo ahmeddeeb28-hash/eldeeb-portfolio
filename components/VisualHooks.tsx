@@ -1,29 +1,30 @@
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ArrowLeft, ArrowRight, Pause, Play, RotateCcw, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Leaf, Pause, Play, Rocket, RotateCcw, X } from 'lucide-react';
 import { useLang } from '../lib/i18n';
 
 /* ── Shots ────────────────────────────────────────────
-   A row of Dribbble-style shots made from the real app screens in the
-   Figma files. Each card is a composed scene on a flat colour. Hover
-   and the phones open up a little. Click and the shot opens in a viewer
-   with two views: Animation (the scene plays, the main phone steps
-   through its screens) and Shot (the still, with its details and
-   colours). No case study copy here, the case studies live below. */
+   Project shots from the fresh and Launchpad Figma files, shown as
+   widget cards: the project's logo and name on top, the shot in the
+   middle, the shot's name underneath. Click one and it opens in a
+   viewer with two views, Animation and Shot. The full scroll homes
+   scroll inside the phone; the flows step through their screens.
+   It sits above the case studies with a rule between them, so the two
+   never read as the same thing. */
 
+type Project = 'fresh' | 'Launchpad';
 type Layout = 'single' | 'pair' | 'trio';
 type Shot = {
   id: string;
-  app: 'fresh' | 'Launchpad';
+  project: Project;
   title: [string, string];
   about: [string, string];
   layout: Layout;
   bg: string;
-  dark?: boolean;
   /** screens in the scene, main one first */
   screens: string[];
-  /** screens the main phone steps through in the animation */
+  /** screens the main phone steps through in the animation (empty: none) */
   cycle: string[];
   palette: string[];
   tags: string[];
@@ -32,168 +33,170 @@ type Shot = {
 const F = '/images/case-studies/hooks/fresh/';
 const C = '/images/case-studies/hooks/courier/';
 
+/* full scroll screens: how much of the image one phone screen shows */
+const TALL: Record<string, number> = {
+  [F + 'hm-food']: 0.2151,
+  [F + 'hm-grocery']: 0.2653,
+  [F + 'hm-dine']: 0.3852,
+};
+
+const PROJECTS: Record<Project, { kind: [string, string]; platform: string }> = {
+  fresh: { kind: ['Food and grocery app', 'تطبيق طعام وبقالة'], platform: 'iOS' },
+  Launchpad: { kind: ['Courier app', 'تطبيق المندوب'], platform: 'Android' },
+};
+
 const SHOTS: Shot[] = [
   {
-    id: 'fresh-home',
-    app: 'fresh',
-    title: ['fresh: home for food, grocery and dine out', 'فريش: رئيسية للطعام والبقالة والمطاعم'],
+    id: 'fresh-homes',
+    project: 'fresh',
+    title: ['Three homes, one app', 'ثلاث رئيسيات في تطبيق واحد'],
     about: [
-      'One home for three ways to eat. The live order rides on top, the season’s offer gets the banner, and your usual order is a tap away.',
-      'رئيسية واحدة لثلاث طرق للأكل. الطلب الحالي في الأعلى، وعرض الموسم في البانر، وطلبك المعتاد بلمسة.',
+      'Food, Grocery and Dine out each get their own home and their own rhythm of sections. Offers and rewards up top, then cravings, stores, plans for tonight and the people behind the food.',
+      'الطعام والبقالة والمطاعم، لكل منها رئيسيته وإيقاع أقسامه. العروض والمكافآت في الأعلى، ثم الشهيات والمتاجر وخطط الليلة والناس خلف الأكل.',
     ],
     layout: 'trio',
-    bg: '#E4EFE7',
-    screens: [F + 'home', F + 'dish', F + 'tracking'],
-    cycle: [F + 'home', F + 'restaurant', F + 'product'],
-    palette: ['#1E5B3C', '#2E9E68', '#F2B33D', '#F4EDE4', '#121614'],
-    tags: ['Food delivery', 'Home', 'iOS'],
+    bg: '#E3EEE6',
+    screens: [F + 'hm-food', F + 'hm-grocery', F + 'hm-dine'],
+    cycle: [],
+    palette: ['#1E5B3C', '#E0583A', '#F2B33D', '#F4EDE4', '#121614'],
+    tags: ['Home', 'Full scroll', 'Food delivery'],
   },
   {
-    id: 'fresh-dish',
-    app: 'fresh',
-    title: ['Build your pizza', 'اصنع البيتزا على ذوقك'],
+    id: 'fresh-food',
+    project: 'fresh',
+    title: ['Food home, top to bottom', 'رئيسية الطعام من الأعلى للأسفل'],
     about: [
-      'The dish fills the screen. Take out what you don’t want, add what you do, and the price at the bottom follows every tap.',
-      'الطبق يملأ الشاشة. احذف ما لا تريده وأضف ما تريده، والسعر في الأسفل يتبع كل لمسة.',
+      'The whole Food home in one scroll: a welcome gift, the first six orders path, what you’re craving, eat by mood, what’s on fire this week, the makers, and dishes on offer.',
+      'رئيسية الطعام كاملة في تمريرة واحدة: هدية الترحيب، أول ست طلبات، ما تشتهيه، الأكل حسب المزاج، الأكثر طلباً هذا الأسبوع، الطهاة، والأطباق المخفّضة.',
     ],
     layout: 'single',
-    bg: '#F6E1D3',
-    screens: [F + 'dish'],
-    cycle: [F + 'dish', F + 'kit', F + 'chef'],
-    palette: ['#C8432B', '#1F7A4D', '#F6E1D3', '#FFFFFF', '#141414'],
-    tags: ['Product detail', 'Customise', 'iOS'],
+    bg: '#F4E3D7',
+    screens: [F + 'hm-food'],
+    cycle: [],
+    palette: ['#E0583A', '#1E5B3C', '#F4E3D7', '#FFFFFF', '#141414'],
+    tags: ['Home', 'Rewards', 'Merchandising'],
   },
   {
-    id: 'fresh-bundle',
-    app: 'fresh',
-    title: ['Recipe kit and pack picker', 'باقة الوصفة واختيار العبوة'],
+    id: 'fresh-store',
+    project: 'fresh',
+    title: ['Store card, six ways', 'بطاقة المتجر بست طرق'],
     about: [
-      'Two ways to buy more without feeling sold to. A recipe kit where you untick what’s already at home, and packs that show the saving before you choose.',
-      'طريقتان لشراء أكثر دون إحساس بالبيع. باقة وصفة تلغي منها ما عندك، وعبوات توضّح التوفير قبل أن تختار.',
+      'Six takes on how fresh Market shows up on the home: a product row, a featured deal, a brand header, aisle tabs with a delivery goal, a store switcher and a swipeable rail of stores.',
+      'ست محاولات لظهور فريش ماركت في الرئيسية: صف منتجات، وعرض مميز، وترويسة العلامة، وتبويبات الممرات مع هدف التوصيل، ومبدّل المتاجر، وشريط متاجر قابل للسحب.',
     ],
-    layout: 'pair',
-    bg: '#EFE8DA',
-    screens: [F + 'kit', F + 'product'],
-    cycle: [F + 'kit', F + 'product'],
-    palette: ['#1E5B3C', '#E0483E', '#EFE8DA', '#F7F3EC', '#121614'],
-    tags: ['Bundles', 'Upsell', 'iOS'],
+    layout: 'trio',
+    bg: '#EFE9DC',
+    screens: [F + 'st-c', F + 'st-a', F + 'st-e'],
+    cycle: [F + 'st-c', F + 'st-a', F + 'st-b', F + 'st-d', F + 'st-e', F + 'st-f'],
+    palette: ['#1E5B3C', '#E0483E', '#C9A24A', '#EFE9DC', '#121614'],
+    tags: ['Grocery', 'Iterations', 'Cards'],
   },
   {
-    id: 'fresh-chef',
-    app: 'fresh',
-    title: ['Meet the chef', 'تعرّف على الشيف'],
+    id: 'lp-go',
+    project: 'Launchpad',
+    title: ['Go to customer', 'الطريق إلى العميل'],
     about: [
-      'A face and a few honest words behind the food, then the dishes they’re proud of. The restaurant page carries the same warmth.',
-      'وجه وكلمات صادقة خلف الأكل، ثم الأطباق التي يفخر بها. وصفحة المطعم تحمل الدفء نفسه.',
-    ],
-    layout: 'pair',
-    bg: '#F3DCD6',
-    screens: [F + 'chef', F + 'restaurant'],
-    cycle: [F + 'chef', F + 'restaurant'],
-    palette: ['#B8392B', '#F3DCD6', '#1E5B3C', '#FFFFFF', '#141414'],
-    tags: ['Restaurant', 'Trust', 'iOS'],
-  },
-  {
-    id: 'fresh-tracking',
-    app: 'fresh',
-    title: ['Live order tracking', 'تتبّع الطلب مباشرة'],
-    about: [
-      'Who’s bringing it, the minutes left, the four steps and a tip in one tap. The map does the talking.',
-      'من يوصل طلبك، والدقائق المتبقية، والخطوات الأربع، والإكرامية بلمسة. والخريطة تتكلم.',
-    ],
-    layout: 'single',
-    bg: '#DCEBE1',
-    screens: [F + 'tracking'],
-    cycle: [F + 'tracking', F + 'home'],
-    palette: ['#14422C', '#2E9E68', '#DCEBE1', '#FFFFFF', '#121614'],
-    tags: ['Tracking', 'Map', 'iOS'],
-  },
-  {
-    id: 'lp-shift',
-    app: 'Launchpad',
-    title: ['Launchpad: a driver’s day', 'لانشباد: يوم السائق'],
-    about: [
-      'The shift, the route and the warehouse gate. Each screen tells the driver the one thing to do next.',
-      'الوردية والمسار وبوابة المستودع. كل شاشة تقول للسائق الخطوة التالية فقط.',
+      'One order and everything the courier needs on the way: slide to start, the store on the map, the cart and payment tabs, and a clear moment when you’ve arrived.',
+      'طلب واحد وكل ما يحتاجه المندوب في الطريق: اسحب للبدء، والمتجر على الخريطة، وتبويبات السلة والدفع، ولحظة واضحة عند الوصول.',
     ],
     layout: 'trio',
     bg: '#1B2A8C',
-    dark: true,
-    screens: [C + 'shift', C + 'route', C + 'gate'],
-    cycle: [C + 'shift', C + 'customer', C + 'cash'],
-    palette: ['#1B2A8C', '#2B3FA8', '#F5B800', '#EEF1FB', '#0B1024'],
-    tags: ['Logistics', 'Driver app', 'Android'],
+    screens: [C + 'ready', C + 'customer', C + 'arrived'],
+    cycle: [C + 'ready', C + 'customer', C + 'carttab', C + 'arrived'],
+    palette: ['#1B2A8C', '#2B3FA8', '#F5B800', '#E8ECF7', '#0B1024'],
+    tags: ['Navigation', 'Map', 'Delivery'],
   },
   {
-    id: 'lp-gate',
-    app: 'Launchpad',
-    title: ['Gate 5', 'البوابة ٥'],
+    id: 'lp-late',
+    project: 'Launchpad',
+    title: ['Running late, or skip for now', 'متأخر، أو تخطَّ الآن'],
     about: [
-      'At the warehouse it’s one big number you can read from the driver’s seat, and three short steps under it.',
-      'في المستودع رقم واحد كبير تقرؤه من مقعدك، وتحته ثلاث خطوات قصيرة.',
-    ],
-    layout: 'single',
-    bg: '#F5B800',
-    screens: [C + 'gate'],
-    cycle: [C + 'gate', C + 'customer'],
-    palette: ['#F5B800', '#141414', '#1B2A8C', '#FFFFFF', '#F7F7F2'],
-    tags: ['Wayfinding', 'Driver app', 'Android'],
-  },
-  {
-    id: 'lp-cash',
-    app: 'Launchpad',
-    title: ['Cash, change and done', 'النقد والباقي والتسليم'],
-    about: [
-      'Collect the cash, see the change worked out, confirm the drop. The next job is waiting before the door closes.',
-      'استلم النقد، والباقي محسوب، وأكّد التسليم. والمهمة التالية جاهزة قبل أن يُغلق الباب.',
+      'When the day goes sideways. Running late tells the store the new time in one tap, and skipping moves the stop to the end of the route with a reason.',
+      'حين يتغيّر اليوم. التأخير يخبر المتجر بالوقت الجديد بلمسة، والتخطي ينقل المحطة لآخر المسار مع السبب.',
     ],
     layout: 'pair',
-    bg: '#DDE5FA',
-    screens: [C + 'cash', C + 'delivered'],
-    cycle: [C + 'cash', C + 'delivered'],
-    palette: ['#1B2A8C', '#2DA562', '#DDE5FA', '#FFFFFF', '#0B1024'],
-    tags: ['Payments', 'Driver app', 'Android'],
+    bg: '#F6DDD8',
+    screens: [C + 'late', C + 'skip'],
+    cycle: [C + 'late', C + 'skip'],
+    palette: ['#D9483B', '#1B2A8C', '#F6DDD8', '#FFF6D6', '#0B1024'],
+    tags: ['Edge cases', 'Map', 'Delivery'],
   },
   {
-    id: 'lp-wallet',
-    app: 'Launchpad',
-    title: ['Driver wallet', 'محفظة السائق'],
+    id: 'lp-feedback',
+    project: 'Launchpad',
+    title: ['How was this stop?', 'كيف كانت هذه المحطة؟'],
     about: [
-      'What you’re carrying, what you owe and what you earned today, with every move listed underneath.',
-      'ما تحمله، وما عليك، وما كسبته اليوم، وكل حركة مسجّلة تحتها.',
+      'Two taps after every drop off. A bad answer turns red and asks what went wrong, with quick adds for the usual problems and room for a short note.',
+      'لمستان بعد كل تسليم. الإجابة السيئة تتحوّل للأحمر وتسأل عمّا حدث، مع اختيارات سريعة للمشاكل المعتادة ومساحة لملاحظة قصيرة.',
     ],
-    layout: 'pair',
-    bg: '#E9E4F7',
-    screens: [C + 'wallet', C + 'customer'],
-    cycle: [C + 'wallet', C + 'delivered'],
-    palette: ['#1B2A8C', '#2DA562', '#E0483E', '#E9E4F7', '#0B1024'],
-    tags: ['Wallet', 'Driver app', 'Android'],
+    layout: 'trio',
+    bg: '#E3F1E6',
+    screens: [C + 'fb-bad', C + 'fb-good', C + 'fb-note'],
+    cycle: [C + 'fb-good', C + 'fb-bad', C + 'fb-note'],
+    palette: ['#2DA562', '#D9483B', '#1B2A8C', '#E3F1E6', '#0B1024'],
+    tags: ['Feedback', 'Rating', 'Bottom sheet'],
   },
 ];
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
+/* ── project logos ─────────────────────────────────── */
+function Logo({ project, size = 32 }: { project: Project; size?: number }) {
+  if (project === 'fresh')
+    return (
+      <span className="grid shrink-0 place-items-center rounded-full" style={{ width: size, height: size, background: '#0F7D53' }} aria-hidden>
+        <Leaf size={size * 0.5} color="#fff" fill="#fff" strokeWidth={1.5} />
+      </span>
+    );
+  return (
+    <span className="grid shrink-0 place-items-center" style={{ width: size, height: size, borderRadius: size * 0.28, background: '#1B2A8C' }} aria-hidden>
+      <Rocket size={size * 0.5} color="#F5B800" fill="#F5B800" strokeWidth={1.5} />
+    </span>
+  );
+}
+
 /* ── phone ─────────────────────────────────────────── */
-function Phone({ src, ring = 4, eager, children }: { src?: string; ring?: number; eager?: boolean; children?: React.ReactNode }) {
+function Screen({ src, scroll, eager }: { src: string; scroll?: boolean; eager?: boolean }) {
+  const reduce = useReducedMotion();
+  const vis = TALL[src];
+  if (vis) {
+    const end = `${-(1 - vis) * 100}%`;
+    return (
+      <motion.img
+        src={src + '.webp'}
+        alt=""
+        loading={eager ? 'eager' : 'lazy'}
+        decoding="async"
+        draggable={false}
+        className="absolute inset-x-0 top-0 block w-full select-none"
+        initial={{ y: '0%' }}
+        animate={scroll && !reduce ? { y: ['0%', '0%', end, end, '0%'] } : { y: '0%' }}
+        transition={scroll && !reduce ? { duration: 16, times: [0, 0.08, 0.6, 0.72, 1], ease: 'easeInOut', repeat: Infinity } : { duration: 0.6 }}
+      />
+    );
+  }
+  return (
+    <img
+      src={src + '.webp'}
+      alt=""
+      loading={eager ? 'eager' : 'lazy'}
+      decoding="async"
+      draggable={false}
+      className="absolute inset-0 h-full w-full select-none object-cover object-top"
+    />
+  );
+}
+
+function Phone({ ring = 4, children }: { ring?: number; children?: React.ReactNode }) {
   return (
     <div
-      className="relative w-full overflow-hidden bg-black"
+      className="relative w-full overflow-hidden bg-white"
       style={{
         aspectRatio: '440 / 956',
         borderRadius: '14% / 6.5%',
         boxShadow: `0 0 0 ${ring}px #0A0C0F, 0 0 0 ${ring + 1}px #5E6167, 0 30px 60px -24px rgba(0,0,0,0.45)`,
       }}
     >
-      {src && (
-        <img
-          src={src + '.webp'}
-          alt=""
-          loading={eager ? 'eager' : 'lazy'}
-          decoding="async"
-          draggable={false}
-          className="absolute inset-0 h-full w-full select-none object-cover object-top"
-        />
-      )}
       {children}
     </div>
   );
@@ -202,7 +205,7 @@ function Phone({ src, ring = 4, eager, children }: { src?: string; ring?: number
 /* where each phone sits in a 4:3 scene: left/top in %, width in % */
 type Spot = { x: number; y: number; w: number; r: number; z: number };
 const SPOTS: Record<Layout, Spot[]> = {
-  single: [{ x: 50, y: 12, w: 38, r: 0, z: 3 }],
+  single: [{ x: 50, y: 10, w: 38, r: 0, z: 3 }],
   pair: [
     { x: 36, y: 10, w: 31, r: 0, z: 3 },
     { x: 66, y: 22, w: 31, r: 0, z: 2 },
@@ -213,14 +216,13 @@ const SPOTS: Record<Layout, Spot[]> = {
     { x: 79, y: 21, w: 26, r: 0, z: 2 },
   ],
 };
-/* the same spots, opened up on hover */
 const OPEN: Record<Layout, Partial<Spot>[]> = {
-  single: [{ y: 9 }],
+  single: [{ y: 7 }],
   pair: [{ x: 33, y: 8, r: -2 }, { x: 69, y: 20, r: 2 }],
   trio: [{ y: 7 }, { x: 18, y: 19, r: -3 }, { x: 82, y: 19, r: 3 }],
 };
 
-/* ── the still / hover scene used on cards and in "Shot" view ── */
+/* the still / hover scene used on cards and in "Shot" view */
 function Scene({ shot, open, ring, eager }: { shot: Shot; open?: boolean; ring: number; eager?: boolean }) {
   const reduce = useReducedMotion();
   return (
@@ -236,7 +238,9 @@ function Scene({ shot, open, ring, eager }: { shot: Shot; open?: boolean; ring: 
             transition={{ duration: 0.6, ease: EASE }}
             style={{ width: `${s.w}%`, x: '-50%', zIndex: s.z }}
           >
-            <Phone src={src} ring={ring} eager={eager} />
+            <Phone ring={ring}>
+              <Screen src={src} eager={eager} />
+            </Phone>
           </motion.div>
         );
       })}
@@ -244,12 +248,12 @@ function Scene({ shot, open, ring, eager }: { shot: Shot; open?: boolean; ring: 
   );
 }
 
-/* ── the animation: phones rise in, the main one steps through screens ── */
+/* the animation: phones rise in; full scrolls scroll, flows step */
 function AnimatedScene({ shot, ring, playing, runKey }: { shot: Shot; ring: number; playing: boolean; runKey: number }) {
   const [step, setStep] = useState(0);
   useEffect(() => setStep(0), [shot.id, runKey]);
   useEffect(() => {
-    if (!playing) return;
+    if (!playing || shot.cycle.length < 2) return;
     const id = window.setInterval(() => setStep((s) => (s + 1) % shot.cycle.length), 2400);
     return () => window.clearInterval(id);
   }, [playing, shot.id, shot.cycle.length, runKey]);
@@ -258,21 +262,21 @@ function AnimatedScene({ shot, ring, playing, runKey }: { shot: Shot; ring: numb
     <div key={shot.id + runKey} className="absolute inset-0 overflow-hidden" style={{ background: shot.bg }}>
       {shot.screens.map((src, k) => {
         const s = SPOTS[shot.layout][k];
-        const main = k === 0;
+        const main = k === 0 && shot.cycle.length > 1;
         return (
           <motion.div
             key={src}
             className="absolute"
             style={{ left: `${s.x}%`, width: `${s.w}%`, x: '-50%', zIndex: s.z }}
-            initial={{ top: '100%', rotate: main ? 0 : k === 1 ? -8 : 8, opacity: 0 }}
+            initial={{ top: '100%', rotate: k === 0 ? 0 : k === 1 ? -8 : 8, opacity: 0 }}
             animate={{ top: `${s.y}%`, rotate: 0, opacity: 1 }}
             transition={{ duration: 1.1, delay: 0.15 + k * 0.14, ease: EASE }}
           >
             <motion.div
-              animate={playing ? { y: [0, main ? -6 : -10, 0] } : { y: 0 }}
+              animate={playing ? { y: [0, k === 0 ? -6 : -10, 0] } : { y: 0 }}
               transition={{ duration: 5 + k, repeat: Infinity, ease: 'easeInOut', delay: 1.3 + k * 0.4 }}
             >
-              <Phone ring={ring} eager>
+              <Phone ring={ring}>
                 {main ? (
                   <AnimatePresence initial={false}>
                     <motion.img
@@ -288,21 +292,20 @@ function AnimatedScene({ shot, ring, playing, runKey }: { shot: Shot; ring: numb
                     />
                   </AnimatePresence>
                 ) : (
-                  <img src={src + '.webp'} alt="" draggable={false} className="absolute inset-0 h-full w-full object-cover object-top" />
+                  <Screen src={src} scroll={playing} eager />
                 )}
               </Phone>
             </motion.div>
           </motion.div>
         );
       })}
-      {/* screen dots */}
       {shot.cycle.length > 1 && (
         <div className="absolute bottom-4 left-1/2 z-10 flex -translate-x-1/2 gap-1.5">
           {shot.cycle.map((_, k) => (
             <span
               key={k}
               className="block h-1.5 rounded-full transition-all duration-500"
-              style={{ width: k === step ? 18 : 6, background: shot.dark ? '#fff' : '#111', opacity: k === step ? 0.85 : 0.25 }}
+              style={{ width: k === step ? 18 : 6, background: shot.bg === '#1B2A8C' ? '#fff' : '#111', opacity: k === step ? 0.85 : 0.25 }}
             />
           ))}
         </div>
@@ -311,41 +314,52 @@ function AnimatedScene({ shot, ring, playing, runKey }: { shot: Shot; ring: numb
   );
 }
 
-/* ── card ──────────────────────────────────────────── */
+/* ── widget card ───────────────────────────────────── */
 function Card({ shot, onOpen }: { shot: Shot; onOpen: () => void }) {
   const { tr } = useLang();
   const [hover, setHover] = useState(false);
+  const meta = PROJECTS[shot.project];
+  const count = new Set([...shot.screens, ...shot.cycle]).size;
   return (
-    <div className="w-[78vw] max-w-[400px] shrink-0 snap-start sm:w-[360px] lg:w-[400px]">
-      <button
-        type="button"
-        onClick={onOpen}
-        onPointerEnter={() => setHover(true)}
-        onPointerLeave={() => setHover(false)}
-        onFocus={() => setHover(true)}
-        onBlur={() => setHover(false)}
-        aria-label={tr(shot.title[0], shot.title[1])}
-        className="group relative block w-full overflow-hidden rounded-[14px] text-left outline-none focus-visible:ring-2 focus-visible:ring-white/70"
-        style={{ aspectRatio: '4 / 3' }}
-      >
-        <Scene shot={shot} open={hover} ring={3} />
-        <div
-          className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between p-4 opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-focus-visible:opacity-100"
-        >
-          <span className="truncate rounded-full bg-black/70 px-3 py-1.5 text-[13px] font-medium text-white backdrop-blur" style={{ fontFamily: 'Inter, system-ui, sans-serif' }}>
-            {tr(shot.title[0], shot.title[1])}
-          </span>
-          <span className="ms-3 grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white text-black">
-            <Play size={14} fill="currentColor" />
-          </span>
+    <button
+      type="button"
+      onClick={onOpen}
+      onPointerEnter={() => setHover(true)}
+      onPointerLeave={() => setHover(false)}
+      onFocus={() => setHover(true)}
+      onBlur={() => setHover(false)}
+      aria-label={`${shot.project}: ${tr(shot.title[0], shot.title[1])}`}
+      className="group block w-[82vw] max-w-[420px] shrink-0 snap-start rounded-[22px] p-2.5 text-start outline-none transition-colors focus-visible:ring-2 focus-visible:ring-white/70 sm:w-[380px] lg:w-[420px]"
+      style={{ background: '#121214', border: '1px solid rgba(255,255,255,0.08)', fontFamily: 'Inter, system-ui, sans-serif' }}
+    >
+      {/* project */}
+      <div className="flex items-center gap-2.5 px-1.5 pb-2.5 pt-1">
+        <Logo project={shot.project} size={30} />
+        <div className="min-w-0 flex-1">
+          <div className="text-[15px] font-semibold leading-tight tracking-[-0.01em] text-white">{shot.project}</div>
+          <div className="truncate text-[12px] text-white/45">{tr(meta.kind[0], meta.kind[1])}</div>
         </div>
-      </button>
-      <div className="mt-3 flex items-center gap-2" style={{ fontFamily: 'Inter, system-ui, sans-serif' }}>
-        <span className="grid h-6 w-6 place-items-center rounded-full bg-white text-[11px] font-bold text-black">d.</span>
-        <span className="text-[13px] font-medium text-white/85">Ahmad Eldeeb</span>
-        <span className="rounded-[5px] bg-white/10 px-1.5 py-0.5 text-[11px] text-white/60">{shot.app}</span>
+        <span className="rounded-full border border-white/10 px-2.5 py-1 text-[11px] text-white/60">{meta.platform}</span>
       </div>
-    </div>
+
+      {/* shot */}
+      <div className="relative w-full overflow-hidden rounded-[14px]" style={{ aspectRatio: '4 / 3' }}>
+        <Scene shot={shot} open={hover} ring={3} />
+      </div>
+
+      {/* shot name */}
+      <div className="flex items-center gap-3 px-1.5 pb-1 pt-3">
+        <div className="min-w-0 flex-1">
+          <div className="truncate text-[14px] font-medium text-white">{tr(shot.title[0], shot.title[1])}</div>
+          <div className="text-[12px] text-white/45">
+            {count} {tr('screens', 'شاشات')} · {tr('Animation', 'حركة')}
+          </div>
+        </div>
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white/10 text-white transition-colors group-hover:bg-white group-hover:text-black">
+          <Play size={14} fill="currentColor" />
+        </span>
+      </div>
+    </button>
   );
 }
 
@@ -354,6 +368,7 @@ function Viewer({ index, onClose, onGo }: { index: number; onClose: () => void; 
   const { tr } = useLang();
   const reduce = useReducedMotion();
   const shot = SHOTS[index];
+  const meta = PROJECTS[shot.project];
   const [view, setView] = useState<'anim' | 'shot'>(reduce ? 'shot' : 'anim');
   const [playing, setPlaying] = useState(true);
   const [run, setRun] = useState(0);
@@ -385,7 +400,8 @@ function Viewer({ index, onClose, onGo }: { index: number; onClose: () => void; 
     panel.current?.scrollTo({ top: 0 });
   }, [index]);
 
-  const more = SHOTS.filter((s) => s.app === shot.app && s.id !== shot.id);
+  const more = SHOTS.filter((s) => s.project === shot.project && s.id !== shot.id);
+  const screens = Array.from(new Set([...shot.screens, ...shot.cycle]));
 
   return createPortal(
     <motion.div
@@ -396,11 +412,10 @@ function Viewer({ index, onClose, onGo }: { index: number; onClose: () => void; 
       transition={{ duration: 0.25 }}
       role="dialog"
       aria-modal="true"
-      aria-label={tr(shot.title[0], shot.title[1])}
+      aria-label={`${shot.project}: ${tr(shot.title[0], shot.title[1])}`}
     >
       <div className="absolute inset-0 bg-black/80 backdrop-blur-sm" onClick={onClose} />
 
-      {/* side arrows */}
       {[-1, 1].map((d) => (
         <button
           key={d}
@@ -422,12 +437,15 @@ function Viewer({ index, onClose, onGo }: { index: number; onClose: () => void; 
         transition={{ duration: 0.45, ease: EASE }}
         style={{ fontFamily: 'Inter, system-ui, sans-serif' }}
       >
-        {/* header */}
         <div className="sticky top-0 z-[5] flex items-center gap-3 bg-white/95 px-5 py-4 backdrop-blur sm:px-10">
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#0D0C22] text-[15px] font-bold text-white">d.</span>
+          <Logo project={shot.project} size={40} />
           <div className="min-w-0 flex-1">
-            <div className="truncate text-[16px] font-semibold tracking-[-0.01em]">{tr(shot.title[0], shot.title[1])}</div>
-            <div className="text-[13px] text-[#6E6D7A]">Ahmad Eldeeb · {shot.app}</div>
+            <div className="truncate text-[16px] font-semibold tracking-[-0.01em]">
+              {shot.project} <span className="font-normal text-[#6E6D7A]">· {tr(shot.title[0], shot.title[1])}</span>
+            </div>
+            <div className="text-[13px] text-[#6E6D7A]">
+              {tr(meta.kind[0], meta.kind[1])} · {meta.platform} · Ahmad Eldeeb
+            </div>
           </div>
           <button onClick={onClose} aria-label={tr('Close', 'إغلاق')} className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#F3F3F4] transition-colors hover:bg-[#E7E7E9]">
             <X size={18} />
@@ -435,7 +453,6 @@ function Viewer({ index, onClose, onGo }: { index: number; onClose: () => void; 
         </div>
 
         <div className="px-3 pb-12 sm:px-10">
-          {/* view switch */}
           <div className="mb-3 flex items-center justify-between gap-2">
             <div className="inline-flex rounded-full bg-[#F3F3F4] p-1">
               {(['anim', 'shot'] as const).map((v) => (
@@ -461,16 +478,10 @@ function Viewer({ index, onClose, onGo }: { index: number; onClose: () => void; 
             )}
           </div>
 
-          {/* stage */}
           <div className="relative w-full overflow-hidden rounded-[12px]" style={{ aspectRatio: '4 / 3' }}>
-            {view === 'anim' ? (
-              <AnimatedScene shot={shot} ring={6} playing={playing} runKey={run} />
-            ) : (
-              <Scene shot={shot} ring={6} eager />
-            )}
+            {view === 'anim' ? <AnimatedScene shot={shot} ring={6} playing={playing} runKey={run} /> : <Scene shot={shot} ring={6} eager />}
           </div>
 
-          {/* details */}
           <div className="mx-auto mt-8 max-w-[680px]">
             <p className="text-[16px] leading-[1.65] text-[#3D3D4E]">{tr(shot.about[0], shot.about[1])}</p>
 
@@ -486,26 +497,27 @@ function Viewer({ index, onClose, onGo }: { index: number; onClose: () => void; 
               ))}
             </div>
 
-            {/* screens in this shot */}
             <div className="mt-10">
               <div className="mb-3 text-[14px] font-semibold">{tr('Screens', 'الشاشات')}</div>
               <div className="flex gap-3 overflow-x-auto pb-2 [scrollbar-width:thin]">
-                {Array.from(new Set([...shot.screens, ...shot.cycle])).map((src) => (
-                  <div key={src} className="w-[120px] shrink-0 overflow-hidden rounded-[12px] bg-[#F3F3F4]">
-                    <img src={src + '.webp'} alt="" loading="lazy" className="block w-full" style={{ aspectRatio: '440 / 956', objectFit: 'cover', objectPosition: 'top' }} />
+                {screens.map((src) => (
+                  <div key={src} className="relative w-[120px] shrink-0 overflow-hidden rounded-[12px] bg-[#F3F3F4]" style={{ aspectRatio: '440 / 956' }}>
+                    <Screen src={src} />
                   </div>
                 ))}
               </div>
             </div>
           </div>
 
-          {/* more */}
           {more.length > 0 && (
             <div className="mt-12 border-t border-[#E7E7E9] pt-8">
-              <div className="mb-4 text-[15px] font-semibold">{tr(`More from ${shot.app}`, `المزيد من ${shot.app}`)}</div>
+              <div className="mb-4 flex items-center gap-2 text-[15px] font-semibold">
+                <Logo project={shot.project} size={22} />
+                {tr(`More from ${shot.project}`, `المزيد من ${shot.project}`)}
+              </div>
               <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
                 {more.map((s) => (
-                  <button key={s.id} onClick={() => onGo(SHOTS.indexOf(s))} className="group text-left">
+                  <button key={s.id} onClick={() => onGo(SHOTS.indexOf(s))} className="group text-start">
                     <div className="relative w-full overflow-hidden rounded-[10px]" style={{ aspectRatio: '4 / 3' }}>
                       <Scene shot={s} ring={2} />
                     </div>
@@ -531,17 +543,23 @@ export function VisualHooks() {
   const scroll = (d: number) => {
     const el = row.current;
     if (!el) return;
-    el.scrollBy({ left: d * Math.min(el.clientWidth * 0.8, 840), behavior: 'smooth' });
+    el.scrollBy({ left: d * Math.min(el.clientWidth * 0.8, 880), behavior: 'smooth' });
   };
 
   return (
-    <div className="relative mx-auto w-full max-w-[1320px]" style={{ marginTop: 56, marginBottom: 80 }}>
-      <div className="mb-5 flex items-end justify-between gap-4 px-4 md:px-8">
+    <div className="relative mx-auto w-full max-w-[1320px]" style={{ marginBottom: 96 }}>
+      <div className="mb-6 flex items-end justify-between gap-4 px-4 md:px-8">
         <div style={{ fontFamily: 'Inter, system-ui, sans-serif' }}>
-          <div className="text-[20px] font-semibold tracking-[-0.02em] text-white" style={{ fontFamily: "'Inter Tight', Inter, system-ui, sans-serif" }}>
+          <h3
+            className="m-0 text-white"
+            style={{ fontFamily: "'Inter Tight', Inter, system-ui, sans-serif", fontSize: 'clamp(24px, 2.4vw, 32px)', fontWeight: 600, letterSpacing: '-0.035em', lineHeight: 1.1 }}
+          >
             {tr('Shots', 'لقطات')}
+          </h3>
+          <div className="mt-1.5 flex items-center gap-3 text-[14px] text-white/50">
+            <span className="inline-flex items-center gap-1.5"><Logo project="fresh" size={18} /> fresh</span>
+            <span className="inline-flex items-center gap-1.5"><Logo project="Launchpad" size={18} /> Launchpad</span>
           </div>
-          <div className="mt-1 text-[14px] text-white/50">{tr('Screens from fresh and Launchpad. Open one to watch it move.', 'شاشات من فريش ولانشباد. افتح أي لقطة لتشاهدها تتحرك.')}</div>
         </div>
         <div className="hidden gap-2 sm:flex">
           {[-1, 1].map((d) => (
@@ -560,12 +578,17 @@ export function VisualHooks() {
 
       <div
         ref={row}
-        className="flex snap-x snap-mandatory gap-5 overflow-x-auto px-4 pb-2 [scrollbar-width:none] md:px-8 [&::-webkit-scrollbar]:hidden"
+        className="flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 [scrollbar-width:none] md:px-8 [&::-webkit-scrollbar]:hidden"
         style={{ scrollPaddingInline: 16 }}
       >
         {SHOTS.map((s, k) => (
           <Card key={s.id} shot={s} onOpen={() => setOpen(k)} />
         ))}
+      </div>
+
+      {/* separator before the case studies */}
+      <div className="mx-4 mt-20 md:mx-8" role="separator" aria-hidden>
+        <div className="h-px w-full" style={{ background: 'rgba(255,255,255,0.1)' }} />
       </div>
 
       <AnimatePresence>{open !== null && <Viewer index={open} onClose={() => setOpen(null)} onGo={setOpen} />}</AnimatePresence>
