@@ -115,6 +115,19 @@ export function FreshPhone({
   );
 }
 
+/* the screen alone, without the phone frame, for hosts that draw
+   their own phone at the same 440×956 size (the Shots live basket) */
+export function FreshScreen({ state, progress = 0 }: { state: PhoneState; progress?: number }) {
+  return (
+    <div style={{ position: 'absolute', inset: 0, overflow: 'hidden', background: F.bg, color: F.ink, fontFamily: ui, isolation: 'isolate' }}>
+      <StatusBar />
+      <PlaceCtx.Provider value={HOME}>
+        <Screen state={state} progress={progress} />
+      </PlaceCtx.Provider>
+    </div>
+  );
+}
+
 const LABELS: Record<PhoneState, string> = {
   placing: 'Placing screen: ring and five second countdown around the delivery address',
   'edit-address': 'Edit address sheet over the placing screen, countdown paused',

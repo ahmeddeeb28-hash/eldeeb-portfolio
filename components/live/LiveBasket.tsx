@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { useReducer, useRef } from 'react';
 import { Check, Minus, Plus, X, Zap } from 'lucide-react';
+import { FreshScreen, type PhoneState } from '../case-studies/fresh/FreshPhone';
 import { clamp, ease, Finger, LiveProps, SH, SW, Stage, useFocus, useFrames } from './LiveKit';
 
 /* ── fresh: live basket ───────────────────────────────
@@ -8,7 +9,7 @@ import { clamp, ease, Finger, LiveProps, SH, SW, Stage, useFocus, useFrames } fr
    pasta, hops to the Grocery home, picks tomatoes, an avocado and a
    baguette, and every add flies into the basket bar while the free
    delivery goal fills. Open the basket, change amounts, place the
-   order. Every step can be done by hand: the tabs, the + buttons,
+   order, and the case study's order placed screens play out. Every step can be done by hand: the tabs, the + buttons,
    the steppers, the basket and the order button all work. */
 
 const F = '/images/case-studies/hooks/fresh/';
@@ -46,6 +47,15 @@ const money = (v: number) => `$${v.toFixed(2)}`;
 
 type Sheet = 'closed' | 'open' | 'placing' | 'placed';
 type Ev = { at: number; run: () => void };
+
+/* after Place order: the case study's sequence, timed as in FreshPhone */
+const PLACED_FOR = 11.6;
+function placedState(t: number): { state: PhoneState; progress: number } {
+  if (t < 5) return { state: 'placing', progress: t / 5 };
+  if (t < 5.9) return { state: 'sent', progress: 1 };
+  if (t < 7) return { state: 'burst', progress: 1 };
+  return { state: 'placed', progress: 1 };
+}
 
 export function LiveBasket({ playing, still, full, onFocus }: LiveProps & { full?: boolean }) {
   const [, render] = useReducer((x: number) => x + 1, 0);
@@ -126,8 +136,7 @@ export function LiveBasket({ playing, still, full, onFocus }: LiveProps & { full
     { at: 14.6, run: () => tap(220, SH - 66) },
     { at: 15.1, run: () => ((s.press = true), (s.sheet = 'placing'), (s.sheetT = 0)) },
     { at: 15.4, run: () => (s.finger = null) },
-    { at: 20.2, run: () => (s.sheet = 'closed') },
-    { at: 20.9, run: reset },
+    { at: 27.6, run: reset },
   ];
 
   useFrames(playing, (dt) => {
@@ -148,7 +157,8 @@ export function LiveBasket({ playing, still, full, onFocus }: LiveProps & { full
       s.scroll = s.tween.from + (s.tween.to - s.tween.from) * ease(p);
       if (p >= 1) s.tween = null;
     }
-    if (s.sheet === 'placing' && s.sheetT > 0.9) Object.assign(s, { sheet: 'placed', sheetT: 0 });
+    if (s.sheet === 'placing' && s.sheetT > 0.35) Object.assign(s, { sheet: 'placed', sheetT: 0 });
+    if (s.sheet === 'placed' && s.sheetT > PLACED_FOR) Object.assign(s, { sheet: 'closed', sheetT: 0 });
     render();
   });
 
@@ -328,9 +338,7 @@ export function LiveBasket({ playing, still, full, onFocus }: LiveProps & { full
                   transition={{ type: 'spring', stiffness: 240, damping: 30 }}
                   onClick={(e) => e.stopPropagation()}
                 >
-                  {s.sheet === 'placed' ? (
-                    <Placed t={s.sheetT} total={total} />
-                  ) : (
+                  {s.sheet === 'placed' ? null : (
                     <div className="flex h-full flex-col px-5 pt-3">
                       <div className="mx-auto mb-3 h-[5px] w-11 rounded-full bg-[#DCDDD8]" />
                       <div className="flex items-center justify-between">
@@ -414,6 +422,24 @@ export function LiveBasket({ playing, still, full, onFocus }: LiveProps & { full
               )}
             </AnimatePresence>
 
+            {/* order placed: the same screens as the case study */}
+            <AnimatePresence>
+              {s.sheet === 'placed' && (
+                <motion.div key="placed" className="absolute inset-0 z-[40]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }} onClick={(e) => e.stopPropagation()}>
+                  <AnimatePresence initial={false}>
+                    {(() => {
+                      const p = placedState(s.sheetT);
+                      const key = p.state === 'sent' ? 'placing' : p.state;
+                      return (
+                        <motion.div key={key} className="absolute inset-0" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }}>
+                          <FreshScreen state={p.state} progress={p.progress} />
+                        </motion.div>
+                      );
+                    })()}
+                  </AnimatePresence>
+                </motion.div>
+              )}
+            </AnimatePresence>
             <Finger at={s.finger} press={s.press} />
           </div>
         );
@@ -422,41 +448,3 @@ export function LiveBasket({ playing, still, full, onFocus }: LiveProps & { full
   );
 }
 
-function Placed({ t, total }: { t: number; total: number }) {
-  const steps = ['Order placed', 'Preparing', 'On the way'];
-  const live = t > 1.6 ? 1 : 0;
-  return (
-    <div className="flex h-full flex-col items-center px-6 pt-16 text-center">
-      <svg width={112} height={112} viewBox="0 0 112 112">
-        <motion.circle cx={56} cy={56} r={52} fill={FG} initial={{ scale: 0.3 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 320, damping: 14 }} style={{ transformOrigin: '56px 56px' }} />
-        <motion.path d="M34 58 L49 73 L79 41" fill="none" stroke="#fff" strokeWidth={8} strokeLinecap="round" strokeLinejoin="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.5, delay: 0.25 }} />
-      </svg>
-      <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.35 }}>
-        <div className="mt-6 text-[30px] font-semibold tracking-[-0.02em] text-[#121614]">Order placed</div>
-        <div className="mt-2 text-[16px] text-[#6F746F]">
-          {money(total)} · arriving in 25 min
-          <br />
-          Home · 24 Mercer St
-        </div>
-      </motion.div>
-      <div className="mt-10 w-full rounded-[22px] bg-[#F4F1EA] p-5 text-start">
-        {steps.map((st, i) => {
-          const done = i <= live;
-          const cur = i === live + 1;
-          return (
-            <div key={st} className="flex items-center gap-3 py-2">
-              <span className="relative grid h-7 w-7 place-items-center rounded-full" style={{ background: done ? FG : '#fff', boxShadow: done ? 'none' : 'inset 0 0 0 2px #D5D2C8' }}>
-                {done && <Check size={15} color="#fff" strokeWidth={3} />}
-                {cur && <span className="absolute inset-[-5px] animate-ping rounded-full bg-[#1E5B3C]/25" />}
-              </span>
-              <span className="text-[16px]" style={{ color: done ? INK : MUTED, fontWeight: done ? 600 : 400 }}>
-                {st}
-              </span>
-              {i === 1 && live > 0 && <span className="ms-auto text-[14px] text-[#6F746F]">Vapiano and Tesco</span>}
-            </div>
-          );
-        })}
-      </div>
-    </div>
-  );
-}

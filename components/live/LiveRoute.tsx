@@ -8,7 +8,7 @@ import { approach, clamp, Finger, LiveProps, SH, Stage, useFocus, useFrames } fr
    the stop with the route dotted to the store, peeks at the cart,
    then slides to start the trip. The map tilts into driving mode and
    follows the van along the arrive-by track. On the way the driver
-   taps back, weighs the skip reasons and keeps going. In the arrival
+   checks the payment, taps back, weighs the skip reasons and keeps going. In the arrival
    zone one slide starts the drop off, each product is checked with
    the owner, then one slide confirms it. Every control works by hand. */
 
@@ -262,13 +262,13 @@ export function LiveRoute({ playing, still, onFocus }: LiveProps) {
           if (k >= 4.4) Object.assign(s, { press: true, skip: false, skipPeek: true, finger: null, st: 0 });
         }
       }
-      /* and peeks at the cart on the way */
+      /* and checks the payment on the way */
       if (A && s.skipPeek && !s.cartPeek && s.dist > TOTAL * 0.62) {
         s.st += dt;
-        if (s.st < 0.4) go(TAB_X[1], TAB_Y);
+        if (s.st < 0.4) go(TAB_X[2], TAB_Y);
         else if (s.st < 0.55) {
           s.press = true;
-          s.tab = 'cart';
+          s.tab = 'payment';
         } else if (s.st > 2.4 && s.st < 2.8) go(TAB_X[0], TAB_Y);
         else if (s.st >= 2.8) Object.assign(s, { press: true, tab: 'delivery', cartPeek: true, finger: null });
       }
@@ -513,10 +513,10 @@ export function LiveRoute({ playing, still, onFocus }: LiveProps) {
     cardKey = 'pay';
     card = (
       <div>
-        <div className="text-[19px] font-semibold text-[#141A33]">Collect on delivery</div>
+        <div className="text-[19px] font-semibold text-[#141A33]">Collect on delivery · by card</div>
         <div className="mt-3 rounded-[16px] p-4" style={{ background: TILE }}>
           <div className="flex items-baseline justify-between">
-            <span className="text-[14px] text-[#6B7090]">Cash from Saeed M.</span>
+            <span className="text-[14px] text-[#6B7090]">Card from Saeed M.</span>
             <span className="text-[26px] font-semibold text-[#141A33]">SR 95.00</span>
           </div>
           <div className="mt-2 flex justify-between text-[13px] text-[#6B7090]">
