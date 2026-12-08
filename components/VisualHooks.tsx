@@ -21,7 +21,8 @@ type Shot = {
   id: string;
   project: Project;
   title: [string, string];
-  about: [string, string];
+  /** the widgets the shot walks through, in order (keys of WIDGETS) */
+  widgets: string[];
   layout: Layout;
   bg: string;
   /** screens in the scene, main one first */
@@ -52,12 +53,9 @@ const PROJECTS: Record<Project, { kind: [string, string]; platform: string }> = 
 const SHOTS: Shot[] = [
   {
     id: 'lp-route',
+    widgets: ['start', 'cart', 'drive', 'skip', 'payment', 'arrived', 'check'],
     project: 'Sary',
     title: ['Go to customer, then drop off', 'إلى العميل، ثم التسليم'],
-    about: [
-      'The driver intro, built in code. Slide to start the trip, peek at the cart on the way, and skip a stop with a reason if the day goes sideways. At the store you check each product with the owner before the slide to confirm unlocks. Drag the map to look around, or tap the tabs.',
-      'مقدمة السائق مبنية بالكود. اسحب لبدء الرحلة، وألقِ نظرة على السلة في الطريق، وتخطَّ المحطة مع السبب إن تغيّر اليوم. عند المتجر تراجع كل منتج مع المالك قبل أن يُفتح السحب لتأكيد التسليم. اسحب الخريطة أو اضغط التبويبات.',
-    ],
     layout: 'pair',
     bg: '#1B2A8C',
     screens: [C + 'customer', C + 'arrived'],
@@ -68,12 +66,9 @@ const SHOTS: Shot[] = [
   },
   {
     id: 'fresh-basket',
+    widgets: ['homes', 'bar', 'basket', 'placed'],
     project: 'fresh',
     title: ['From home to order placed', 'من الرئيسية حتى تأكيد الطلب'],
-    about: [
-      'The real Food and Grocery homes, working. Add the pasta from what’s on fire, switch to Grocery, pick a few things, and watch each one land in the basket while the free delivery goal fills. Then open the basket, change an amount and place the order. Every tap works by hand too.',
-      'رئيسيتا الطعام والبقالة الحقيقيتان وهما تعملان. أضف الباستا، انتقل للبقالة، اختر بعض المنتجات وشاهد كل منها يدخل السلة بينما يمتلئ هدف التوصيل المجاني. ثم افتح السلة وغيّر كمية وأكد الطلب. كل لمسة تعمل يدوياً أيضاً.',
-    ],
     layout: 'pair',
     bg: '#EFE9DC',
     screens: [F + 'st-d', F + 'st-a'],
@@ -84,12 +79,9 @@ const SHOTS: Shot[] = [
   },
   {
     id: 'fresh-homes',
+    widgets: ['three-homes'],
     project: 'fresh',
     title: ['Three homes, one app', 'ثلاث رئيسيات في تطبيق واحد'],
-    about: [
-      'Food, Grocery and Dine out each get their own home and their own rhythm of sections. Offers and rewards up top, then cravings, stores, plans for tonight and the people behind the food.',
-      'الطعام والبقالة والمطاعم، لكل منها رئيسيته وإيقاع أقسامه. العروض والمكافآت في الأعلى، ثم الشهيات والمتاجر وخطط الليلة والناس خلف الأكل.',
-    ],
     layout: 'trio',
     bg: '#E3EEE6',
     screens: [F + 'hm-food', F + 'hm-grocery', F + 'hm-dine'],
@@ -99,12 +91,9 @@ const SHOTS: Shot[] = [
   },
   {
     id: 'fresh-food',
+    widgets: ['food-home'],
     project: 'fresh',
     title: ['Food home, top to bottom', 'رئيسية الطعام من الأعلى للأسفل'],
-    about: [
-      'The whole Food home in one scroll: a welcome gift, the first six orders path, what you’re craving, eat by mood, what’s on fire this week, the makers, and dishes on offer.',
-      'رئيسية الطعام كاملة في تمريرة واحدة: هدية الترحيب، أول ست طلبات، ما تشتهيه، الأكل حسب المزاج، الأكثر طلباً هذا الأسبوع، الطهاة، والأطباق المخفّضة.',
-    ],
     layout: 'single',
     bg: '#F4E3D7',
     screens: [F + 'hm-food'],
@@ -114,12 +103,9 @@ const SHOTS: Shot[] = [
   },
   {
     id: 'fresh-store',
+    widgets: ['st-a', 'st-b', 'st-c', 'st-d', 'st-e', 'st-f'],
     project: 'fresh',
     title: ['Store card, six ways', 'بطاقة المتجر بست طرق'],
-    about: [
-      'Six takes on how fresh Market shows up on the home: a product row, a featured deal, a brand header, aisle tabs with a delivery goal, a store switcher and a swipeable rail of stores.',
-      'ست محاولات لظهور فريش ماركت في الرئيسية: صف منتجات، وعرض مميز، وترويسة العلامة، وتبويبات الممرات مع هدف التوصيل، ومبدّل المتاجر، وشريط متاجر قابل للسحب.',
-    ],
     layout: 'trio',
     bg: '#EFE9DC',
     screens: [F + 'st-c', F + 'st-a', F + 'st-e'],
@@ -129,12 +115,9 @@ const SHOTS: Shot[] = [
   },
   {
     id: 'lp-go',
+    widgets: ['start', 'drive', 'cart', 'arrived'],
     project: 'Sary',
     title: ['Go to customer', 'الطريق إلى العميل'],
-    about: [
-      'One order and everything the courier needs on the way: slide to start, the store on the map, the cart and payment tabs, and a clear moment when you’ve arrived.',
-      'طلب واحد وكل ما يحتاجه المندوب في الطريق: اسحب للبدء، والمتجر على الخريطة، وتبويبات السلة والدفع، ولحظة واضحة عند الوصول.',
-    ],
     layout: 'trio',
     bg: '#1B2A8C',
     screens: [C + 'ready', C + 'customer', C + 'arrived'],
@@ -144,12 +127,9 @@ const SHOTS: Shot[] = [
   },
   {
     id: 'lp-late',
+    widgets: ['late', 'skip'],
     project: 'Sary',
     title: ['Running late, or skip for now', 'متأخر، أو تخطَّ الآن'],
-    about: [
-      'When the day goes sideways. Running late tells the store the new time in one tap, and skipping moves the stop to the end of the route with a reason.',
-      'حين يتغيّر اليوم. التأخير يخبر المتجر بالوقت الجديد بلمسة، والتخطي ينقل المحطة لآخر المسار مع السبب.',
-    ],
     layout: 'pair',
     bg: '#F6DDD8',
     screens: [C + 'late', C + 'skip'],
@@ -159,12 +139,9 @@ const SHOTS: Shot[] = [
   },
   {
     id: 'lp-feedback',
+    widgets: ['good', 'bad', 'note'],
     project: 'Sary',
     title: ['How was this stop?', 'كيف كانت هذه المحطة؟'],
-    about: [
-      'Two taps after every drop off. A bad answer turns red and asks what went wrong, with quick adds for the usual problems and room for a short note.',
-      'لمستان بعد كل تسليم. الإجابة السيئة تتحوّل للأحمر وتسأل عمّا حدث، مع اختيارات سريعة للمشاكل المعتادة ومساحة لملاحظة قصيرة.',
-    ],
     layout: 'trio',
     bg: '#E3F1E6',
     screens: [C + 'fb-bad', C + 'fb-good', C + 'fb-note'],
@@ -173,6 +150,147 @@ const SHOTS: Shot[] = [
     tags: ['Feedback', 'Rating', 'Bottom sheet'],
   },
 ];
+
+/* ── widgets: what each one is and why it exists ──────
+   Sary copy comes from the sticky notes in the Figma file. */
+type Widget = { name: [string, string]; what: [string, string]; why: [string, string]; shown?: [string, string]; measured?: [string, string] };
+const WIDGETS: Record<string, Widget> = {
+  start: {
+    name: ['Ready to start', 'جاهز للبدء'],
+    what: ['One order on the map, the store pin, and a slide to start.', 'طلب واحد على الخريطة، ودبوس المتجر، وسحب للبدء.'],
+    why: ['One order at a time removes the mixed map confusion.', 'طلب واحد في كل مرة يزيل لبس الخريطة المزدحمة.'],
+    shown: ['Courier before each stop', 'المندوب قبل كل محطة'],
+    measured: ['Time from start to arrival', 'الوقت من البدء حتى الوصول'],
+  },
+  drive: {
+    name: ['On the way', 'في الطريق'],
+    what: ['Street route, the note from the store, and the arrive by track.', 'مسار الشارع، وملاحظة المتجر، وشريط موعد الوصول.'],
+    why: ['The drive view must answer where and how long.', 'شاشة القيادة يجب أن تجيب: إلى أين وكم من الوقت.'],
+    shown: ['Courier driving to a store', 'المندوب أثناء القيادة إلى المتجر'],
+    measured: ['ETA accuracy', 'دقة وقت الوصول المتوقع'],
+  },
+  cart: {
+    name: ['Cart tab', 'تبويب السلة'],
+    what: ['What this store ordered, with photos.', 'ما طلبه هذا المتجر، مع الصور.'],
+    why: ['Couriers prepare cartons before arriving.', 'المندوب يجهّز الكراتين قبل الوصول.'],
+    shown: ['Courier checking the order', 'المندوب أثناء مراجعة الطلب'],
+    measured: ['Unload time', 'وقت التفريغ'],
+  },
+  payment: {
+    name: ['Payment tab', 'تبويب الدفع'],
+    what: ['How much to collect and how.', 'كم المبلغ وكيف يُحصّل.'],
+    why: ['Knowing the amount early avoids awkward moments.', 'معرفة المبلغ مبكراً تجنّب المواقف المحرجة.'],
+    shown: ['Courier before arrival', 'المندوب قبل الوصول'],
+    measured: ['Payment disputes', 'خلافات الدفع'],
+  },
+  skip: {
+    name: ['Skip for now', 'تخطَّ الآن'],
+    what: ['Leave a stop with a reason. A closed store moves to the end of the route.', 'اترك المحطة مع السبب. المتجر المغلق ينتقل لآخر المسار.'],
+    why: ['A closed store should not hold up the rest of the route.', 'المتجر المغلق لا يجب أن يوقف بقية المسار.'],
+    shown: ['Courier who can’t finish a stop', 'المندوب الذي لا يستطيع إنهاء المحطة'],
+  },
+  late: {
+    name: ['Running late', 'متأخر'],
+    what: ['Late notice to the store in one tap.', 'إشعار التأخير للمتجر بلمسة واحدة.'],
+    why: ['Owners wait less when told early.', 'أصحاب المتاجر ينتظرون أقل حين يُبلَّغون مبكراً.'],
+    shown: ['Courier behind ETA', 'المندوب المتأخر عن الموعد'],
+    measured: ['Owner complaints on lateness', 'شكاوى أصحاب المتاجر من التأخير'],
+  },
+  arrived: {
+    name: ['You’ve arrived', 'لقد وصلت'],
+    what: ['Arrival zone reached, start the drop off.', 'وصلت منطقة التسليم، ابدأ التسليم.'],
+    why: ['Checking in at the right place proves the visit.', 'تسجيل الوصول في المكان الصحيح يثبت الزيارة.'],
+    shown: ['Courier at the store', 'المندوب عند المتجر'],
+    measured: ['Arrival to handover time', 'الوقت من الوصول حتى التسليم'],
+  },
+  check: {
+    name: ['Check with the owner', 'المراجعة مع المالك'],
+    what: ['Each product ticked with the owner before the drop off can be confirmed.', 'كل منتج يُراجع مع المالك قبل تأكيد التسليم.'],
+    why: ['Both sides agree on what was handed over, so there is nothing to argue about later.', 'الطرفان يتفقان على ما سُلّم، فلا خلاف لاحقاً.'],
+    shown: ['Courier and owner at handover', 'المندوب والمالك عند التسليم'],
+  },
+  bad: {
+    name: ['One bad answer', 'إجابة سيئة واحدة'],
+    what: ['A bad answer turns red and leads to a short note.', 'الإجابة السيئة تتحوّل للأحمر وتقود إلى ملاحظة قصيرة.'],
+    why: ['Reasons make feedback actionable.', 'الأسباب تجعل الملاحظات قابلة للتنفيذ.'],
+    shown: ['Courier giving a low rating', 'المندوب عند التقييم المنخفض'],
+    measured: ['Feedback with reasons', 'الملاحظات المرفقة بأسباب'],
+  },
+  good: {
+    name: ['All good', 'كل شيء جيد'],
+    what: ['Both green, confirm in one tap.', 'كلاهما أخضر، أكّد بلمسة واحدة.'],
+    why: ['Couriers keep reporting when they see impact.', 'المندوبون يستمرون في التقييم حين يرون أثره.'],
+    shown: ['Courier after a good stop', 'المندوب بعد محطة جيدة'],
+    measured: ['Repeat feedback rate', 'معدل تكرار التقييم'],
+  },
+  note: {
+    name: ['Describe the problem', 'صف المشكلة'],
+    what: ['A note with quick adds for the most common problems.', 'ملاحظة مع اختيارات سريعة لأكثر المشاكل شيوعاً.'],
+    why: ['Some problems need words.', 'بعض المشاكل تحتاج كلمات.'],
+    shown: ['Courier after reasons', 'المندوب بعد اختيار الأسباب'],
+    measured: ['Notes per bad rating', 'الملاحظات لكل تقييم سيئ'],
+  },
+  homes: {
+    name: ['Food, Grocery and Dine out tabs', 'تبويبات الطعام والبقالة والمطاعم'],
+    what: ['Three homes behind one row of tabs, each with its own sections.', 'ثلاث رئيسيات خلف صف تبويبات واحد، لكل منها أقسامها.'],
+    why: ['Tonight’s dinner and the weekly shop are different trips, so they don’t share a feed.', 'عشاء الليلة وتسوّق الأسبوع رحلتان مختلفتان، فلا يتشاركان صفحة واحدة.'],
+  },
+  bar: {
+    name: ['Basket bar', 'شريط السلة'],
+    what: ['What you added, the total, and how far you are from free delivery.', 'ما أضفته، والمجموع، وكم يبعدك عن التوصيل المجاني.'],
+    why: ['You keep browsing and still see the total and the free delivery gap.', 'تواصل التصفح وأنت ترى المجموع والمتبقي للتوصيل المجاني.'],
+  },
+  basket: {
+    name: ['Basket by store', 'السلة حسب المتجر'],
+    what: ['Items grouped by store, with amounts you can change in place.', 'المنتجات مجمّعة حسب المتجر، مع كميات تتغيّر في مكانها.'],
+    why: ['Grouping by store shows who delivers what before you pay.', 'التجميع حسب المتجر يوضح من يوصّل ماذا قبل الدفع.'],
+  },
+  placed: {
+    name: ['Order placed', 'تم الطلب'],
+    what: ['A check and a three step tracker right after paying.', 'علامة تأكيد ومتتبع من ثلاث خطوات بعد الدفع مباشرة.'],
+    why: ['It answers “did it go through?” before anyone has to ask.', 'يجيب عن سؤال “هل تم الطلب؟” قبل أن يُطرح.'],
+  },
+  'three-homes': {
+    name: ['Three homes', 'ثلاث رئيسيات'],
+    what: ['Food, Grocery and Dine out, each with its own rhythm of sections.', 'الطعام والبقالة والمطاعم، لكل منها إيقاع أقسامه.'],
+    why: ['Each kind of order gets the sections that help it, not one long mixed feed.', 'كل نوع طلب يحصل على الأقسام التي تخدمه، لا صفحة طويلة مختلطة.'],
+  },
+  'food-home': {
+    name: ['Food home', 'رئيسية الطعام'],
+    what: ['Welcome gift, the first six orders path, cravings, moods, what’s on fire and the makers.', 'هدية الترحيب، ومسار أول ست طلبات، والشهيات، والمزاج، والأكثر طلباً، والطهاة.'],
+    why: ['Rewards sit up top to bring a new user back for a second order.', 'المكافآت في الأعلى لتعيد المستخدم الجديد لطلبه الثاني.'],
+  },
+  'st-a': {
+    name: ['Store row carousel', 'صف منتجات المتجر'],
+    what: ['Store header with products that scroll sideways.', 'ترويسة المتجر مع منتجات تُسحب جانبياً.'],
+    why: ['The current direction, the baseline the other five are compared to.', 'الاتجاه الحالي، والأساس الذي تُقارن به البقية.'],
+  },
+  'st-b': {
+    name: ['Featured deal', 'العرض المميز'],
+    what: ['One hero deal with three rows beside it.', 'عرض رئيسي واحد مع ثلاثة صفوف بجانبه.'],
+    why: ['One strong offer reads faster than a row of equal ones.', 'عرض واحد قوي يُقرأ أسرع من صف عروض متساوية.'],
+  },
+  'st-c': {
+    name: ['Brand header', 'ترويسة العلامة'],
+    what: ['Store identity on a green band above the products.', 'هوية المتجر على شريط أخضر فوق المنتجات.'],
+    why: ['The store is recognised before its products are.', 'المتجر يُعرف قبل منتجاته.'],
+  },
+  'st-d': {
+    name: ['Aisle tabs and goal', 'تبويبات الممرات والهدف'],
+    what: ['Tabs switch the row between aisles, a free delivery strip closes the card.', 'تبويبات تبدّل الصف بين الممرات، وشريط التوصيل المجاني يختم البطاقة.'],
+    why: ['Aisles let one card cover more of the store without getting longer.', 'الممرات تجعل بطاقة واحدة تغطي المتجر دون أن تطول.'],
+  },
+  'st-e': {
+    name: ['Multi store switcher', 'مبدّل المتاجر'],
+    what: ['Logos on top switch the featured store below.', 'الشعارات في الأعلى تبدّل المتجر المعروض أسفلها.'],
+    why: ['Comparing stores is one tap, not a scroll.', 'مقارنة المتاجر بلمسة، لا بالتمرير.'],
+  },
+  'st-f': {
+    name: ['Multi store carousel', 'شريط المتاجر'],
+    what: ['One card per store in a swipeable rail.', 'بطاقة لكل متجر في شريط قابل للسحب.'],
+    why: ['Each store keeps its own free delivery line, so the cheapest basket is easy to spot.', 'كل متجر يحتفظ بخط التوصيل المجاني، فيسهل رؤية السلة الأوفر.'],
+  },
+};
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -285,15 +403,20 @@ function Scene({ shot, open, ring, eager }: { shot: Shot; open?: boolean; ring: 
 }
 
 /* the animation: phones rise in; full scrolls scroll, flows step */
-function AnimatedScene({ shot, ring, playing, runKey }: { shot: Shot; ring: number; playing: boolean; runKey: number }) {
-  if (shot.live === 'route') return <LiveRoute key={runKey} playing={playing} />;
-  if (shot.live === 'basket') return <LiveBasket key={runKey} playing={playing} full={ring > 4} />;
-  return <SteppedScene shot={shot} ring={ring} playing={playing} runKey={runKey} />;
+type SceneProps = { shot: Shot; ring: number; playing: boolean; runKey: number; onFocus?: (key: string) => void };
+function AnimatedScene({ shot, ring, playing, runKey, onFocus }: SceneProps) {
+  if (shot.live === 'route') return <LiveRoute key={runKey} playing={playing} onFocus={onFocus} />;
+  if (shot.live === 'basket') return <LiveBasket key={runKey} playing={playing} full={ring > 4} onFocus={onFocus} />;
+  return <SteppedScene shot={shot} ring={ring} playing={playing} runKey={runKey} onFocus={onFocus} />;
 }
 
-function SteppedScene({ shot, ring, playing, runKey }: { shot: Shot; ring: number; playing: boolean; runKey: number }) {
+function SteppedScene({ shot, ring, playing, runKey, onFocus }: SceneProps) {
   const [step, setStep] = useState(0);
   useEffect(() => setStep(0), [shot.id, runKey]);
+  useEffect(() => {
+    const w = shot.widgets[shot.cycle.length > 1 ? step : 0];
+    if (w) onFocus?.(w);
+  }, [step, shot, onFocus]);
   useEffect(() => {
     if (!playing || shot.cycle.length < 2) return;
     const id = window.setInterval(() => setStep((s) => (s + 1) % shot.cycle.length), 2400);
@@ -432,6 +555,7 @@ function Viewer({ index, onClose, onGo }: { index: number; onClose: () => void; 
   const [view, setView] = useState<'anim' | 'shot'>(reduce ? 'shot' : 'anim');
   const [playing, setPlaying] = useState(true);
   const [run, setRun] = useState(0);
+  const [focus, setFocus] = useState(shot.widgets[0]);
   const panel = useRef<HTMLDivElement>(null);
 
   const go = useCallback((d: number) => onGo((index + d + SHOTS.length) % SHOTS.length), [index, onGo]);
@@ -457,8 +581,10 @@ function Viewer({ index, onClose, onGo }: { index: number; onClose: () => void; 
 
   useEffect(() => {
     setPlaying(true);
+    setFocus(SHOTS[index].widgets[0]);
     panel.current?.scrollTo({ top: 0 });
   }, [index]);
+  const widget = WIDGETS[focus] ?? WIDGETS[shot.widgets[0]];
 
   const more = SHOTS.filter((s) => s.project === shot.project && s.id !== shot.id);
   const screens = Array.from(new Set([...shot.screens, ...shot.cycle]));
@@ -539,11 +665,48 @@ function Viewer({ index, onClose, onGo }: { index: number; onClose: () => void; 
           </div>
 
           <div className={`relative w-full overflow-hidden rounded-[12px] ${shot.live && view === 'anim' ? 'aspect-[3/4] sm:aspect-[4/3]' : 'aspect-[4/3]'}`}>
-            {view === 'anim' ? <AnimatedScene shot={shot} ring={6} playing={playing} runKey={run} /> : <Scene shot={shot} ring={6} eager />}
+            {view === 'anim' ? <AnimatedScene shot={shot} ring={6} playing={playing} runKey={run} onFocus={setFocus} /> : <Scene shot={shot} ring={6} eager />}
           </div>
 
           <div className="mx-auto mt-8 max-w-[680px]">
-            <p className="text-[16px] leading-[1.65] text-[#3D3D4E]">{tr(shot.about[0], shot.about[1])}</p>
+            {shot.widgets.length > 1 && (
+              <div className="mb-5 flex flex-wrap gap-1.5">
+                {shot.widgets.map((k) => (
+                  <button
+                    key={k}
+                    type="button"
+                    onClick={() => setFocus(k)}
+                    aria-pressed={focus === k}
+                    className="rounded-full px-3 py-1 text-[13px] font-medium transition-colors"
+                    style={{ background: focus === k ? '#0D0C22' : '#F3F3F4', color: focus === k ? '#fff' : '#3D3D4E' }}
+                  >
+                    {tr(WIDGETS[k].name[0], WIDGETS[k].name[1])}
+                  </button>
+                ))}
+              </div>
+            )}
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div key={focus} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.22 }}>
+                <div className="text-[19px] font-semibold tracking-[-0.01em] text-[#0D0C22]">{tr(widget.name[0], widget.name[1])}</div>
+                <p className="mt-1 text-[15.5px] leading-[1.6] text-[#3D3D4E]">{tr(widget.what[0], widget.what[1])}</p>
+                <dl className="mt-5 grid gap-4 border-t border-[#E7E7E9] pt-5 sm:grid-cols-3">
+                  {(
+                    [
+                      [tr('Why it exists', 'لماذا وُجد'), widget.why],
+                      [tr('Shown to', 'لمن يظهر'), widget.shown],
+                      [tr('Measured by', 'كيف يُقاس'), widget.measured],
+                    ] as const
+                  )
+                    .filter(([, v]) => v)
+                    .map(([label, v]) => (
+                      <div key={label}>
+                        <dt className="text-[13px] text-[#6E6D7A]">{label}</dt>
+                        <dd className="mt-1 text-[15px] leading-[1.5] text-[#0D0C22]">{tr(v![0], v![1])}</dd>
+                      </div>
+                    ))}
+                </dl>
+              </motion.div>
+            </AnimatePresence>
 
             <div className="mt-6 flex flex-wrap items-center gap-2">
               {shot.palette.map((c) => (

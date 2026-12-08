@@ -1,16 +1,16 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { memo, useMemo, useReducer, useRef } from 'react';
-import { Check, ChevronLeft, ChevronsRight, Info, Map as MapIcon, Navigation, RotateCcw, Store, X } from 'lucide-react';
-import { approach, clamp, Finger, LiveProps, SH, Stage, useFrames } from './LiveKit';
+import { Check, ChevronLeft, ChevronsRight, Headset, Map as MapIcon, Navigation, RotateCcw, Store, X } from 'lucide-react';
+import { approach, clamp, Finger, LiveProps, SH, Stage, useFocus, useFrames } from './LiveKit';
 
 /* ── Sary driver app: the trip, live ─────────────────
    Built from the Go to customer, Cart and Skip screens. It opens on
    the stop with the route dotted to the store, peeks at the cart,
    then slides to start the trip. The map tilts into driving mode and
-   follows the van while the distance and time count down. On the way
-   the driver opens Skip, weighs the reasons and keeps going. At the
-   store each product is checked with the owner, then one slide
-   confirms the drop off. Every control works by hand too. */
+   follows the van along the arrive-by track. On the way the driver
+   taps back, weighs the skip reasons and keeps going. In the arrival
+   zone one slide starts the drop off, each product is checked with
+   the owner, then one slide confirms it. Every control works by hand. */
 
 const NAVY = '#1F2E8F';
 const NAVY2 = '#2B3BA6';
@@ -76,6 +76,7 @@ const SKIP_H = 486;
 const SKIP_TOP = SH - 12 - SKIP_H;
 const OPT_Y = (i: number) => SKIP_TOP + 22 + 34 + 44 + 16 + i * 74 + 32;
 const CHECK_TOP = SH - 14 - 378;
+const BACK = { x: 16 + 12 + 22, y: 50 + 12 + 28 };
 const ROW_Y = (i: number) => CHECK_TOP + PAD + 64 + 12 + 22 + 8 + i * 56 + 28;
 
 /* ── the map, drawn once ── */
@@ -153,12 +154,12 @@ const MapArt = memo(function MapArt() {
   );
 });
 
-type Phase = 'ready' | 'drive' | 'arrived' | 'done' | 'skipped' | 'reset';
+type Phase = 'ready' | 'drive' | 'arrived' | 'check' | 'done' | 'skipped' | 'reset';
 type Tab = 'delivery' | 'cart' | 'payment';
 const P = 900;
 const HOME_CAM = { cx: 612, cy: 960, th: 0, zoom: 0.62, tilt: 0, ay: 405 };
 
-export function LiveRoute({ playing, still }: LiveProps) {
+export function LiveRoute({ playing, still, onFocus }: LiveProps) {
   const [, render] = useReducer((x: number) => x + 1, 0);
   const s = useRef({
     phase: 'ready' as Phase,
@@ -238,7 +239,7 @@ export function LiveRoute({ playing, still }: LiveProps) {
       /* the demo opens Skip once, weighs the reasons, keeps going */
       if (A && !s.skipPeek && s.dist > TOTAL * 0.28) {
         s.st += dt;
-        if (!s.skip && s.st < 0.5) go(165, FOOT_Y);
+        if (!s.skip && s.st < 0.5) go(BACK.x, BACK.y);
         if (!s.skip && s.st >= 0.5) {
           s.press = true;
           s.skip = true;
@@ -273,6 +274,16 @@ export function LiveRoute({ playing, still }: LiveProps) {
       }
       if (s.dist >= TOTAL) Object.assign(s, { dist: TOTAL, phase: 'arrived', t: 0, speed: 0, finger: null, tab: 'delivery', skip: false });
     } else if (s.phase === 'arrived') {
+      if (A && !s.grab && s.t > 1.6) {
+        if (s.t < 2.1) go(THUMB_X0, FOOT_Y);
+        else {
+          s.press = true;
+          s.slider = Math.min(1, s.slider + dt / 0.8);
+          go(THUMB_X0 + s.slider * SLIDE, FOOT_Y);
+        }
+      }
+      if (s.slider >= 1 && !s.grab) Object.assign(s, { phase: 'check', t: 0, slider: 0, finger: null });
+    } else if (s.phase === 'check') {
       if (A && !s.grab) {
         const k = Math.floor((s.t - 0.9) / 0.65);
         if (k >= 0 && k < 3) {
@@ -312,7 +323,7 @@ export function LiveRoute({ playing, still }: LiveProps) {
       s.phase === 'ready' || s.phase === 'reset' || s.phase === 'skipped'
         ? { ...HOME_CAM, r: 2.6 }
         : s.phase === 'drive'
-          ? { cx: q.x, cy: q.y, th: s.head, zoom: 1.15, tilt: 42, ay: 520, r: s.t < 1.4 ? 2.4 : 8 }
+          ? { cx: q.x, cy: q.y, th: s.head, zoom: 1.15, tilt: 42, ay: 440, r: s.t < 1.4 ? 2.4 : 8 }
           : { cx: STORE[0] - 20, cy: STORE[1], th: s.head, zoom: 0.95, tilt: 18, ay: 470, r: 2.4 };
     c.cx = approach(c.cx, tg.cx, tg.r, dt);
     c.cy = approach(c.cy, tg.cy, tg.r, dt);
@@ -351,8 +362,12 @@ export function LiveRoute({ playing, still }: LiveProps) {
   const km = ((left * M_PER) / 1000).toFixed(1);
   const mins = Math.max(1, Math.ceil((left / TOTAL) * MINS));
   const ready = s.phase === 'ready' || s.phase === 'reset';
-  const there = s.phase === 'arrived' || s.phase === 'done';
+  const there = s.phase === 'arrived' || s.phase === 'check' || s.phase === 'done';
   const allChecked = s.checks.every(Boolean);
+  useFocus(
+    s.skip ? 'skip' : s.tab === 'cart' ? 'cart' : s.tab === 'payment' ? 'payment' : s.phase === 'drive' ? 'drive' : s.phase === 'arrived' ? 'arrived' : s.phase === 'check' || s.phase === 'done' ? 'check' : s.phase === 'skipped' ? 'skip' : 'start',
+    onFocus,
+  );
 
   /* pointer handlers */
   const k = useRef(1);
@@ -378,7 +393,7 @@ export function LiveRoute({ playing, still }: LiveProps) {
     s.panIdle = 0;
   };
   const sl = useRef({ x: 0, v: 0 });
-  const canSlide = s.phase === 'ready' || (s.phase === 'arrived' && allChecked);
+  const canSlide = s.phase === 'ready' || s.phase === 'arrived' || (s.phase === 'check' && allChecked);
   const thumbDown = (e: React.PointerEvent) => {
     if (!canSlide) return;
     e.stopPropagation();
@@ -409,20 +424,20 @@ export function LiveRoute({ playing, still }: LiveProps) {
     <div key={l} className="h-[96px] rounded-[16px] px-3 pt-3" style={{ background: TILE }}>
       <img src={icon} alt="" className="h-7 w-7 object-contain" draggable={false} />
       <div className="mt-1.5 text-[18px] font-semibold leading-tight text-[#141A33] tabular-nums">{v}</div>
-      <div className="text-[12.5px] text-[#6B7090]">{l}</div>
+      <div className="whitespace-nowrap text-[12px] text-[#6B7090]">{l}</div>
     </div>
   );
   const headset = (
     <span className="grid h-[56px] w-[56px] shrink-0 place-items-center rounded-[16px]" style={{ background: TILE }}>
-      <img src={C + 'i-headset.webp'} alt="" className="h-7 w-7" draggable={false} />
+      <Headset size={24} color={INK} strokeWidth={2} />
     </span>
   );
   const slideBar = (label: string, enabled: boolean) => (
     <div className="flex h-[56px] gap-2.5">
       {headset}
-      <div className="relative flex-1 overflow-hidden rounded-[16px]" style={{ background: enabled ? NAVY : '#C9CDE3', transition: 'background 0.3s' }}>
-        <div className="absolute inset-y-0 left-0 rounded-[16px]" style={{ width: 56 + s.slider * SLIDE, background: NAVY2 }} />
-        <span className="absolute inset-0 grid place-items-center ps-12 text-[15.5px] font-medium text-white" style={{ opacity: 1 - s.slider * 1.5 }}>
+      <div className="relative flex-1 overflow-hidden rounded-[16px]" style={{ background: enabled ? NAVY : TILE, transition: 'background 0.3s' }}>
+        {enabled && <div className="absolute inset-y-0 left-0 rounded-[16px]" style={{ width: 56 + s.slider * SLIDE, background: NAVY2 }} />}
+        <span className="absolute inset-0 grid place-items-center ps-12 text-[15.5px] font-medium" style={{ opacity: 1 - s.slider * 1.5, color: enabled ? '#fff' : '#A4A8B8' }}>
           {label}
         </span>
         <span
@@ -432,9 +447,9 @@ export function LiveRoute({ playing, still }: LiveProps) {
           onPointerCancel={thumbUp}
           onClick={(e) => e.stopPropagation()}
           className="absolute top-1 grid h-12 w-12 place-items-center rounded-[12px]"
-          style={{ left: 4 + s.slider * SLIDE, background: enabled ? YELLOW : '#E7E9F3', touchAction: 'none', cursor: enabled ? 'grab' : 'default' }}
+          style={{ left: 4 + s.slider * SLIDE, background: enabled ? YELLOW : '#fff', touchAction: 'none', cursor: enabled ? 'grab' : 'default' }}
         >
-          <ChevronsRight size={24} color={NAVY} strokeWidth={2.4} />
+          <ChevronsRight size={24} color={enabled ? NAVY : '#A4A8B8'} strokeWidth={2.4} />
         </span>
       </div>
     </div>
@@ -486,8 +501,11 @@ export function LiveRoute({ playing, still }: LiveProps) {
             </motion.div>
           ))}
         </div>
-        <div className="mt-2.5 flex h-[44px] items-center gap-2 rounded-[14px] px-3 text-[13px] font-medium" style={{ background: LAV, color: NAVY }}>
-          <Info size={17} fill={NAVY} color="#fff" /> You’ll check each product with the owner on arrival
+        <div className="mt-2.5 flex h-[44px] items-center gap-2.5 whitespace-nowrap rounded-[14px] px-3.5 text-[12.5px] font-medium" style={{ background: LAV, color: NAVY }}>
+          <span className="grid h-[18px] w-[18px] shrink-0 place-items-center rounded-full text-[11px] font-bold leading-none text-white" style={{ background: NAVY }}>
+            i
+          </span>
+          You’ll check each product with the owner on arrival
         </div>
       </div>
     );
@@ -526,33 +544,48 @@ export function LiveRoute({ playing, still }: LiveProps) {
     card = (
       <div>
         {storeRow(pill('On the way', NAVY))}
-        <div className="mt-3.5 grid grid-cols-3 gap-2.5">
-          {tile(C + 'i-pin.webp', `${km} km`, 'Left')}
-          {tile(C + 'i-timer.webp', `${mins} min`, 'Drive')}
-          {tile(C + 'i-flag.webp', '11:05', 'Arrive by')}
-        </div>
-        <div className="mt-3.5 flex h-[56px] gap-2.5">
-          {headset}
-          <button type="button" onClick={act(() => ((s.skip = true), (s.pick = 0)))} className="w-[130px] shrink-0 rounded-[16px] text-[15px] font-semibold" style={{ background: LAV, color: NAVY }}>
-            Skip stop
-          </button>
-          <div className="relative flex-1 overflow-hidden rounded-[16px] px-4 pt-2 text-white" style={{ background: NAVY }}>
-            <div className="text-[12px] text-white/70">Arriving</div>
-            <div className="text-[16px] font-semibold tabular-nums">
-              {mins} min · {km} km
-            </div>
-            <div className="absolute inset-x-0 bottom-0 h-[4px] bg-white/15">
-              <div className="h-full" style={{ width: `${(s.dist / TOTAL) * 100}%`, background: YELLOW }} />
-            </div>
+        <div className="mt-4 flex gap-2">
+          <span className="w-[18px] shrink-0 pt-1 text-[30px] font-bold leading-[0.8]" style={{ color: YELLOW }}>
+            “
+          </span>
+          <div className="flex-1 rounded-[16px] px-4 py-3" style={{ background: '#FFF4D2' }}>
+            <div className="text-[14.5px] leading-snug text-[#141A33]">If I’m not at the counter, give it to Ahmed in the back</div>
+            <div className="mt-0.5 text-[12.5px] text-[#9A7400]">Note from the store</div>
           </div>
         </div>
+        <div className="mt-5 flex items-baseline justify-between">
+          <span className="text-[15px] font-semibold text-[#141A33]">Arrive by 11:05</span>
+          <span className="text-[15px] font-semibold tabular-nums" style={{ color: GREEN }}>
+            {mins} min left
+          </span>
+        </div>
+        <div className="relative mt-3 h-[34px]">
+          <div className="absolute left-0 right-[40px] top-1/2 h-[8px] -translate-y-1/2 rounded-full bg-[#ECEDF2]" />
+          <div className="absolute left-0 top-1/2 h-[8px] -translate-y-1/2 rounded-full" style={{ width: `calc((100% - 40px) * ${s.dist / TOTAL})`, background: GREEN }} />
+          <img src={C + 'i-van.webp'} alt="" draggable={false} className="absolute top-1/2 h-auto w-[40px] -translate-y-1/2" style={{ left: `calc((100% - 40px) * ${s.dist / TOTAL} - 22px)` }} />
+          <img src={C + 'i-store.webp'} alt="" draggable={false} className="absolute right-0 top-1/2 h-[30px] w-[30px] -translate-y-1/2" />
+        </div>
+        <div className="mt-4">{slideBar('Slide when you arrive', false)}</div>
       </div>
     );
   } else if (s.phase === 'arrived') {
     cardKey = 'arrived';
     card = (
       <div>
-        {storeRow(pill('At the store · 11:03', GREEN))}
+        {storeRow(pill('You’ve arrived · 11:03', GREEN))}
+        <div className="mt-3.5 grid grid-cols-3 gap-2.5">
+          {tile(C + 'i-box.webp', '6 cartons', 'To check')}
+          {tile(C + 'i-code.webp', 'Code', 'From the owner')}
+          {tile(C + 'i-coins.webp', 'SR 95', 'By card')}
+        </div>
+        <div className="mt-3.5">{slideBar('Slide to start drop off', true)}</div>
+      </div>
+    );
+  } else if (s.phase === 'check') {
+    cardKey = 'check';
+    card = (
+      <div>
+        {storeRow(pill('Drop off · 11:04', GREEN))}
         <div className="mt-3 flex h-[22px] items-center justify-between text-[15px]">
           <span className="font-semibold text-[#141A33]">Check with Saeed</span>
           <span className="text-[#6B7090] tabular-nums">{s.checks.filter(Boolean).length}/3</span>
@@ -688,9 +721,9 @@ export function LiveRoute({ playing, still }: LiveProps) {
             {/* order header with tabs */}
             <div className="absolute left-4 right-4 top-[50px] z-[20] rounded-[24px] bg-white p-3 shadow-[0_12px_30px_-14px_rgba(20,26,51,0.35)]">
               <div className="flex h-[56px] items-center gap-3">
-                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-[14px] bg-[#F3F4F8]">
+                <button type="button" aria-label="Leave this stop" onClick={act(() => s.phase === 'drive' && ((s.skip = true), (s.pick = 0)))} className="grid h-11 w-11 shrink-0 place-items-center rounded-[14px] bg-[#F3F4F8]">
                   <ChevronLeft size={20} color={INK} />
-                </span>
+                </button>
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-[17px] font-semibold tracking-[-0.01em] text-[#141A33]">Stop 4 · Hayat Grocery</div>
                   <div className="text-[13px] text-[#6B7090]">Order #12347 · arrive by 11:05</div>

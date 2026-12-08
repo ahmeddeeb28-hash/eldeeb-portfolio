@@ -16,7 +16,14 @@ export const PY = (H - PH) / 2;
 export const PK = PW / SW;
 export const FONT = 'Inter, system-ui, sans-serif';
 
-export type LiveProps = { playing: boolean; still?: boolean };
+export type LiveProps = { playing: boolean; still?: boolean; onFocus?: (key: string) => void };
+
+/** tells the viewer which widget is on screen, once per change */
+export function useFocus(key: string, onFocus?: (key: string) => void) {
+  useEffect(() => {
+    onFocus?.(key);
+  }, [key, onFocus]);
+}
 
 export const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 export const ease = (p: number) => (p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2);

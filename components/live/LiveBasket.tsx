@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { useReducer, useRef } from 'react';
-import { Check, Minus, Plus, X } from 'lucide-react';
-import { clamp, ease, Finger, LiveProps, SH, SW, Stage, useFrames } from './LiveKit';
+import { Check, Minus, Plus, X, Zap } from 'lucide-react';
+import { clamp, ease, Finger, LiveProps, SH, SW, Stage, useFocus, useFrames } from './LiveKit';
 
 /* ── fresh: live basket ───────────────────────────────
    Starts on the real Food home. It scrolls to what's on fire, adds the
@@ -47,7 +47,7 @@ const money = (v: number) => `$${v.toFixed(2)}`;
 type Sheet = 'closed' | 'open' | 'placing' | 'placed';
 type Ev = { at: number; run: () => void };
 
-export function LiveBasket({ playing, still, full }: LiveProps & { full?: boolean }) {
+export function LiveBasket({ playing, still, full, onFocus }: LiveProps & { full?: boolean }) {
   const [, render] = useReducer((x: number) => x + 1, 0);
   const s = useRef({
     home: (still ? 'grocery' : 'food') as Home,
@@ -191,6 +191,7 @@ export function LiveBasket({ playing, still, full }: LiveProps & { full?: boolea
   const count = lines.reduce((a, i) => a + s.qty[i.id], 0);
   const total = lines.reduce((a, i) => a + s.qty[i.id] * i.price, 0);
   const unlocked = total >= GOAL;
+  useFocus(s.sheet === 'placed' ? 'placed' : s.sheet !== 'closed' ? 'basket' : count > 0 ? 'bar' : 'homes', onFocus);
   const stores = Array.from(new Set(lines.map((i) => i.store)));
 
   return (
@@ -302,21 +303,13 @@ export function LiveBasket({ playing, still, full }: LiveProps & { full?: boolea
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="text-[17px] font-semibold">View basket · {count}</div>
-                  <div className="flex items-center gap-1 text-[13px] text-white/75">
-                    {unlocked ? (
-                      <>
-                        <Check size={13} strokeWidth={3} /> Free delivery unlocked
-                      </>
-                    ) : (
-                      `${money(GOAL - total)} to free delivery`
-                    )}
+                  <div className="mt-0.5 flex items-center gap-1.5 text-[13px] font-medium text-[#9BE3B5]">
+                    <Zap size={13} fill="currentColor" strokeWidth={0} />
+                    {unlocked ? 'Free delivery unlocked' : `${money(GOAL - total)} to free delivery`}
                   </div>
                 </div>
                 <div className="pe-2 text-[18px] font-semibold tabular-nums">{money(total)}</div>
               </motion.div>
-              <div className="absolute inset-x-0 bottom-0 h-[4px] bg-white/15">
-                <div className="h-full bg-[#9BE3B5]" style={{ width: `${Math.min(1, total / GOAL) * 100}%`, transition: 'width 0.6s cubic-bezier(.22,1,.36,1)' }} />
-              </div>
             </motion.button>
 
             {/* basket sheet */}
@@ -346,14 +339,10 @@ export function LiveBasket({ playing, still, full }: LiveProps & { full?: boolea
                           <X size={18} />
                         </button>
                       </div>
-                      <div className="mt-3 rounded-[16px] px-4 py-3" style={{ background: unlocked ? '#E3F3E8' : '#F4F1EA' }}>
-                        <div className="flex items-center justify-between text-[14px] font-medium" style={{ color: unlocked ? FG : INK }}>
-                          <span>{unlocked ? 'Free delivery with fresh+' : `Add ${money(GOAL - total)} for free delivery`}</span>
-                          {unlocked && <Check size={16} strokeWidth={3} />}
-                        </div>
-                        <div className="mt-2 h-[6px] overflow-hidden rounded-full bg-white">
-                          <div className="h-full rounded-full" style={{ width: `${Math.min(1, total / GOAL) * 100}%`, background: FG, transition: 'width 0.5s' }} />
-                        </div>
+                      <div className="mt-3 flex h-[48px] items-center gap-2 rounded-[16px] bg-[#EAF5EE] px-4 text-[14.5px] font-medium text-[#0F7D53]">
+                        <Zap size={16} fill="currentColor" strokeWidth={0} />
+                        <span className="flex-1">{unlocked ? 'Free delivery unlocked' : `Add ${money(GOAL - total)} for free delivery`}</span>
+                        <span className="text-[13.5px] font-normal text-[#6F746F]">Free over {money(GOAL).replace('.00', '')}</span>
                       </div>
                       <div className="mt-2 flex-1 overflow-hidden">
                         {stores.map((st) => (
