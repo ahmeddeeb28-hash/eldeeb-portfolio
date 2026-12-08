@@ -108,18 +108,6 @@ const SHOTS: Shot[] = [
     tags: ['Grocery', 'Iterations', 'Cards'],
   },
   {
-    id: 'lp-feedback',
-    widgets: ['good', 'bad', 'note'],
-    project: 'Sary',
-    title: ['How was this stop?', 'كيف كانت هذه المحطة؟'],
-    layout: 'trio',
-    bg: '#E3F1E6',
-    screens: [C + 'fb-bad', C + 'fb-good', C + 'fb-note'],
-    cycle: [C + 'fb-good', C + 'fb-bad', C + 'fb-note'],
-    palette: ['#2DA562', '#D9483B', '#1B2A8C', '#E3F1E6', '#0B1024'],
-    tags: ['Feedback', 'Rating', 'Bottom sheet'],
-  },
-  {
     id: 'fresh-homes',
     widgets: ['three-homes'],
     project: 'fresh',
