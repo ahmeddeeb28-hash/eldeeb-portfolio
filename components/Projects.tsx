@@ -35,6 +35,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { HIDDEN_PROJECTS } from './case-studies/registry';
 import { track } from '../lib/analytics';
 import { CaseReel } from './CaseReel';
+import { VisualHooks } from './VisualHooks';
 
 /* Live animated thumbnails, fetched only when their row renders. */
 const FreshCardStage = lazy(() =>
@@ -294,6 +295,8 @@ export function Projects({ onProjectClick, paused = false }: ProjectsProps) {
             'linear-gradient(to bottom, rgba(0,0,0,0.6) 0%, transparent 100%)',
         }}
       />
+
+      <VisualHooks />
 
       {/* ── SECTION HEADER ─────────────────────────────────────────────── */}
       <div

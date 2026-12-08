@@ -2,6 +2,10 @@ import { ArrowRight } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useLang } from '../lib/i18n';
 
+/* the line's point, in one colour: it underlines itself on load and
+   fills in when you point at it, and leads to the work */
+const BUY = '#6B6B6B';
+
 export function PremiumHero() {
   const { tr } = useLang();
 
@@ -27,7 +31,27 @@ export function PremiumHero() {
             className="text-white font-semibold tracking-[-0.035em] leading-[1.06] mb-7"
             style={{ fontSize: 'clamp(2.3rem, 4.6vw, 4.1rem)' }}
           >
-            {tr('I don’t design screens. I design what makes people buy.', 'أقود فرق التصميم، ولا أترك القلم حين تصعب المهمة.')}
+            {tr('I don’t design screens. I design ', 'أقود فرق التصميم، ')}
+            <motion.a
+              href="#selected-work-section-lock"
+              onClick={(e) => {
+                const el = document.getElementById('selected-work-section-lock');
+                if (el) {
+                  e.preventDefault();
+                  el.scrollIntoView({ behavior: 'smooth' });
+                }
+              }}
+              title={tr('See the work', 'شاهد الأعمال')}
+              className="cursor-pointer rounded-[0.12em] px-[0.06em] outline-none [box-decoration-break:clone] [-webkit-box-decoration-break:clone] focus-visible:ring-2 focus-visible:ring-white/70"
+              style={{ color: BUY, backgroundImage: `linear-gradient(${BUY}, ${BUY})`, backgroundRepeat: 'no-repeat', backgroundPosition: '0 94%' }}
+              initial={{ backgroundSize: '0% 0.09em' }}
+              animate={{ backgroundSize: '100% 0.09em' }}
+              whileHover={{ color: '#fff' }}
+              whileFocus={{ color: '#fff' }}
+              transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+            >
+              {tr('what makes people buy.', 'ولا أترك القلم حين تصعب المهمة.')}
+            </motion.a>
           </motion.h1>
           <motion.p
             initial={{ opacity: 0, y: 14 }}
