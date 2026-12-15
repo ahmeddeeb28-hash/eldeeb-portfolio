@@ -180,15 +180,15 @@ export function ConnectPage({
             className="mt-14 rounded-[28px] border border-white/[0.08] bg-[#0C0C0E] overflow-hidden"
           >
             <a
-              href="https://youtu.be/uJHBdg5M9A0"
+              href="https://youtu.be/bkaIC2NVQz8"
               target="_blank"
               rel="noopener noreferrer"
               className="group relative block aspect-video overflow-hidden"
-              aria-label="Watch EP.01 on YouTube"
+              aria-label="Watch Let’s Make It Together, EP.01, on YouTube"
             >
               <img
-                src={`${IMG}/ep01.webp`}
-                alt="EP.01 cover: Mohamed Atwa and Ahmed Eldeeb"
+                src={`${IMG}/together-ep01.webp`}
+                alt="Let’s Make It Together, EP.01 cover: Ahmed Eldeeb holding a football next to a stadium seat map"
                 className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"
               />
               <span className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-transparent" />
@@ -196,28 +196,18 @@ export function ConnectPage({
                 <span className="grid place-items-center w-7 h-7 rounded-full bg-black text-white">
                   <Play className="w-3.5 h-3.5 fill-current ml-0.5" />
                 </span>
-                Watch · 43 min
+                Watch · 9 min
               </span>
             </a>
-            <div className="p-5 md:p-6 flex flex-col md:flex-row md:items-end gap-4 md:gap-6">
-              <div className="flex-1 min-w-0">
-                <p className="text-[#FF8A00] text-xs font-semibold">Latest episode · EP.01 with Mohamed Atwa</p>
-                <p className="text-white text-xl md:text-2xl font-semibold tracking-[-0.02em] leading-snug mt-1.5">
-                  After the AI Hype: Are We Really Better?
-                </p>
-                <p className="text-white/45 text-sm mt-1.5">Egyptian Arabic, English subtitles</p>
-              </div>
-              <a
-                href="https://open.spotify.com/episode/1LB1tUrDQ1PJ8sKd5vy3gI"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 h-10 pl-1.5 pr-4 rounded-full border border-white/15 text-white text-sm font-semibold hover:bg-white/5 shrink-0 self-start md:self-auto"
-              >
-                <span className="scale-[0.7] -m-1.5">
-                  <SpotifyIcon />
-                </span>
-                Listen on Spotify
-              </a>
+            <div className="p-5 md:p-6">
+              <p className="text-[#FF8A00] text-xs font-semibold">Latest episode · Let’s Make It Together, EP.01</p>
+              <p className="text-white text-xl md:text-2xl font-semibold tracking-[-0.02em] leading-snug mt-1.5">
+                Same price, two different seats
+              </p>
+              <p className="text-white/55 text-sm leading-relaxed mt-1.5">
+                I redesign stadium ticket booking from scratch, so you see the view from your seat before you pay.
+              </p>
+              <p className="text-white/45 text-sm mt-1.5">Egyptian Arabic</p>
             </div>
           </motion.article>
 

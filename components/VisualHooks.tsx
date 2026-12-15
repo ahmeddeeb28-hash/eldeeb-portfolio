@@ -61,7 +61,7 @@ const SHOTS: Shot[] = [
     id: 'lp-route',
     widgets: ['start', 'cart', 'drive', 'skip', 'payment', 'arrived', 'check'],
     project: 'Sary',
-    title: ['Go to customer, then drop off', 'إلى العميل، ثم التسليم'],
+    title: ['A driver’s stop, start to drop off', 'محطة المندوب من البداية حتى التسليم'],
     layout: 'pair',
     bg: '#1B2A8C',
     screens: [C + 'customer', C + 'arrived'],
@@ -74,7 +74,7 @@ const SHOTS: Shot[] = [
     id: 'fresh-basket',
     widgets: ['homes', 'bar', 'basket', 'placed'],
     project: 'fresh',
-    title: ['From home to order placed', 'من الرئيسية حتى تأكيد الطلب'],
+    title: ['Basket bar with free delivery', 'شريط السلة والتوصيل المجاني'],
     layout: 'pair',
     bg: '#EFE9DC',
     screens: [F + 'hm-food', F + 'hm-grocery'],
@@ -87,7 +87,7 @@ const SHOTS: Shot[] = [
     id: 'lp-late',
     widgets: ['late'],
     project: 'Sary',
-    title: ['Running late', 'متأخر'],
+    title: ['Telling the store you’re late', 'إبلاغ المتجر بالتأخير'],
     layout: 'single',
     bg: '#F6DDD8',
     screens: [C + 'late'],
@@ -99,7 +99,7 @@ const SHOTS: Shot[] = [
     id: 'fresh-store',
     widgets: ['st-a', 'st-b', 'st-c', 'st-d', 'st-e', 'st-f'],
     project: 'fresh',
-    title: ['Store card, six ways', 'بطاقة المتجر بست طرق'],
+    title: ['Six store card designs', 'ست تصاميم لبطاقة المتجر'],
     layout: 'wall',
     bg: '#EFE9DC',
     screens: [F + 'st-a', F + 'st-b', F + 'st-c', F + 'st-d', F + 'st-e', F + 'st-f'],
@@ -111,7 +111,7 @@ const SHOTS: Shot[] = [
     id: 'fresh-homes',
     widgets: ['three-homes'],
     project: 'fresh',
-    title: ['Three homes, one app', 'ثلاث رئيسيات في تطبيق واحد'],
+    title: ['Food, grocery and dine out homes', 'رئيسيات الطعام والبقالة والمطاعم'],
     layout: 'trio',
     bg: '#E3EEE6',
     screens: [F + 'hm-food', F + 'hm-grocery', F + 'hm-dine'],
@@ -531,14 +531,14 @@ function Card({ shot, onOpen, paused }: { shot: Shot; onOpen: () => void; paused
       </div>
       </div>
 
-      <div className="flex h-[68px] items-center gap-3 px-2 pt-3">
+      <div className="flex h-[92px] items-center gap-4 px-2 pt-3">
         <div className="min-w-0 flex-1">
           <div className="overflow-hidden pb-1">
             <motion.div
               initial={reduce ? false : { y: '110%' }}
               animate={seen ? { y: '0%' } : undefined}
               transition={{ duration: 0.9, delay: 0.2, ease: EASE }}
-              className="truncate text-[22px] font-semibold leading-[1.15] tracking-[-0.03em] text-white sm:text-[24px]"
+              className="line-clamp-2 text-[19px] font-semibold leading-[1.18] tracking-[-0.025em] text-white sm:text-[22px]"
             >
               {tr(shot.title[0], shot.title[1])}
             </motion.div>

@@ -116,10 +116,10 @@ export function LiveBasket({ playing, still, full, onFocus }: LiveProps & { full
   const avo = item('avocado');
   const bag = item('baguette');
   const SCRIPT: Ev[] = [
-    { at: 0.6, run: () => scrollTo(pasta.y * K - 560, 1.8) },
-    { at: 2.6, run: () => tap(pasta.x * K, 560) },
-    { at: 3.2, run: () => ((s.press = true), add(pasta, 1)) },
-    { at: 3.8, run: () => ((s.finger = null), scrollTo(0, 1.1)) },
+    { at: 0.3, run: () => scrollTo(pasta.y * K - 560, 1.2) },
+    { at: 1.6, run: () => tap(pasta.x * K, 560) },
+    { at: 2.1, run: () => ((s.press = true), add(pasta, 1)) },
+    { at: 3.4, run: () => ((s.finger = null), scrollTo(0, 1.2)) },
     { at: 5.1, run: () => tap(320 * K, 270 * K) },
     { at: 5.7, run: () => ((s.press = true), setHome('grocery')) },
     { at: 6.2, run: () => ((s.finger = null), scrollTo(tom.y * K - 520, 2.0)) },

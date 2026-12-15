@@ -14,7 +14,8 @@ import { ArrowUpRight, Disc3, Headphones, Pause, Play, RotateCcw, RotateCw, Skip
 
 type Deck = { body: [string, string, string]; well: string; ink: string; ring: string; edge: string };
 type Show = { name: string; blurb: string; tone: string; ink: string; mark: string; art: string; feed: string; deck: Deck };
-const SHOWS: Record<'blueprint' | 'ask', Show> = {
+const SHOWS: Record<'talks' | 'blueprint' | 'ask', Show> = {
+  talks: { deck: { body: ['#1E6B47', '#175A3B', '#0F462D'], well: '#0D3D27', ink: 'rgba(255,232,170,.75)', ring: '#0A3320', edge: 'rgba(255,255,255,.3)' }, name: 'Deeb Talks', blurb: 'my design series on YouTube', tone: '#175A3B', ink: '#F7E3B0', mark: '/images/podcasts/deeb-talks-ep1.webp', art: '/images/podcasts/deeb-talks-ep1.webp', feed: 'https://www.youtube.com/@Deeb_Talks' },
   blueprint: { deck: { body: ['#3A4CF2', '#2633D6', '#1B25B0'], well: '#1720A3', ink: 'rgba(255,240,140,.75)', ring: '#121A86', edge: 'rgba(255,255,255,.35)' }, name: 'Blueprint', blurb: 'the product design podcast I co-host', tone: '#1428F5', ink: '#FFE600', mark: '/images/podcasts/blueprint-show.webp', art: '/images/podcasts/blueprint-show.webp', feed: 'https://creators.spotify.com/pod/profile/blueprintcast/' },
   ask: { deck: { body: ['#F7CF45', '#EDBB1E', '#D9A30C'], well: '#C98F06', ink: 'rgba(70,30,90,.7)', ring: '#B47F04', edge: 'rgba(255,255,255,.6)' }, name: 'Ask Designer', blurb: 'I was the guest', tone: '#F5B800', ink: '#2B1B00', mark: '/images/podcasts/ask-designer-face.webp', art: '/images/podcasts/ask-designer.webp', feed: 'https://podcasts.apple.com/us/podcast/id1472945887' },
 };
@@ -31,6 +32,7 @@ type Episode = {
   length: number; // seconds
   audio: string;
   link: string;
+  video?: string; // a YouTube id: the episode plays as a video, not audio
 };
 
 
@@ -38,6 +40,13 @@ const BP = (id: string, file: string) => `https://anchor.fm/s/11e702c8/podcast/p
 const BPL = 'https://creators.spotify.com/pod/profile/blueprintcast/episodes/';
 
 const EPISODES: Episode[] = [
+  {
+    id: 'talks-1', show: 'talks', label: 'Ep 1', role: 'Host',
+    title: 'Same price, two different seats: redesigning stadium ticket booking',
+    note: 'The first episode of Let’s Make It Together. I redesign stadium ticket booking from scratch: see the view from your seat before you pay, and keep a ticket with an Egyptian feel after the match.',
+    date: '15 Dec 2026', length: 555, cover: '/images/podcasts/deeb-talks-ep1.webp',
+    audio: '', video: 'bkaIC2NVQz8', link: 'https://youtu.be/bkaIC2NVQz8',
+  },
   ...([
     [5, 'Design decisions: from stuck to inspired', 'Why designers get stuck between too many ideas, or can’t decide at all, and ways of thinking that help you make the call.', '5 Jul 2024', 1911, '88869778', '2024-6-5/d86ca67f-8b33-6e4f-207c-121dadadaa46.mp3', '--Design-Decisions-From-Stuck-to-Inspired-e2lmjei', 'show'],
     [4, 'How to overcome burnout', 'The burnouts we’ve each been through at work, what caused them, and what helped us recover.', '19 Aug 2023', 2093, '74806264', '2023-7-19/343632767-44100-2-5aaf4150f9e3d.mp3', '--How-to-overcome-burnout-e289dho', 'ep4'],
@@ -64,6 +73,7 @@ const EPISODES: Episode[] = [
    each episode's own feed. */
 /* The shows are in Arabic, so the Arabic page uses their Arabic names */
 const TITLE_AR: Record<string, string> = {
+  'talks-1': 'نفس السعر… كرسيين مختلفين: إعادة تصميم حجز تذاكر الاستاد',
   'blueprint-5': 'قرارات التصميم: من الحيرة إلى الإلهام',
   'blueprint-4': 'كيف تتجاوز الاحتراق الوظيفي',
   'blueprint-3': 'تحديثات Figma وعملية التصميم',
@@ -71,7 +81,7 @@ const TITLE_AR: Record<string, string> = {
   'blueprint-1': 'البداية',
   'ask-designer-s3e2': 'قادة الفرق، وأولويات التواصل بين الفريق والشركة',
 };
-const BLURB_AR: Record<string, string> = { blueprint: 'بودكاست تصميم المنتجات الذي أشارك في تقديمه', ask: 'استضافوني ضيفًا' };
+const BLURB_AR: Record<string, string> = { talks: 'سلسلتي في التصميم على يوتيوب', blueprint: 'بودكاست تصميم المنتجات الذي أشارك في تقديمه', ask: 'استضافوني ضيفًا' };
 
 const AUDIO_BASE = import.meta.env.VITE_PODCAST_AUDIO_BASE as string | undefined;
 const srcOf = (ep: Episode) => (AUDIO_BASE ? `${AUDIO_BASE}/${ep.id}.mp3` : ep.audio);
@@ -260,6 +270,26 @@ function RecordPlayer({ ep, playing, progress, onToggle, speed, setSpeed, volume
   );
 }
 
+/* ── Video screen: a video episode plays in the deck's place ── */
+function VideoScreen({ ep }: { ep: Episode }) {
+  const d = SHOWS[ep.show].deck;
+  return (
+    <div className="relative w-full aspect-square max-w-[460px] mx-auto rounded-[13%] grid place-items-center"
+      style={{ background: `linear-gradient(160deg, ${d.body[0]} 0%, ${d.body[1]} 70%, ${d.body[2]} 100%)`, boxShadow: `inset 0 2px 0 ${d.edge}, inset 0 -3px 0 rgba(0,0,0,.18), 0 50px 90px -40px rgba(0,0,0,.95), 0 0 0 1px rgba(0,0,0,.25)` }}
+    >
+      <iframe
+        src={`https://www.youtube-nocookie.com/embed/${ep.video}?autoplay=1&rel=0&playsinline=1`}
+        title={ep.title}
+        allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+        allowFullScreen
+        className="w-[90%] aspect-video rounded-[12px] bg-black"
+        style={{ boxShadow: `0 0 0 3px ${d.well}, 0 14px 30px -10px rgba(0,0,0,.7)` }}
+      />
+      <span className="absolute bottom-[7%] text-[11px]" style={{ fontFamily: "'Fraunces', Georgia, serif", fontStyle: 'italic', color: d.ink }}>Deeb · Model 33</span>
+    </div>
+  );
+}
+
 /* ── Headphones view ── */
 function HeadphonesView({ ep, playing, onToggle }: { ep: Episode; playing: boolean; onToggle: () => void }) {
   const reduced = useReducedMotion();
@@ -345,6 +375,8 @@ export function PodcastDeck({ variant = 'band', lead }: { variant?: 'hero' | 'ba
 
   const toggle = () => {
     if (dragged.current) return;
+    // a video episode: play opens the video in the deck, pause closes it
+    if (ep.video) { setPlaying((p) => !p); return; }
     const a = audio.current;
     if (!a) return;
     if (a.paused) {
@@ -433,14 +465,16 @@ export function PodcastDeck({ variant = 'band', lead }: { variant?: 'hero' | 'ba
             from the selector knob below, the outgoing one turns away and dims */}
         <div className="grid">
           <AnimatePresence initial={false}>
-            <motion.div key={view} className="[grid-area:1/1]"
+            <motion.div key={ep.video && playing ? 'video' : view} className="[grid-area:1/1]"
               style={{ zIndex: 2 }}
               initial={reduced ? { opacity: 0 } : { clipPath: 'circle(0% at 50% 112%)', rotate: view === 'record' ? -10 : 10, scale: 0.96 }}
               animate={reduced ? { opacity: 1 } : { clipPath: 'circle(150% at 50% 112%)', rotate: 0, scale: 1 }}
               exit={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.9, rotate: view === 'record' ? 14 : -14, zIndex: 1, transition: { duration: 0.55, ease: [0.4, 0, 0.2, 1] } }}
               transition={{ duration: 0.75, ease: [0.65, 0, 0.35, 1] }}
             >
-              {view === 'record'
+              {ep.video && playing
+                ? <VideoScreen ep={ep} />
+                : view === 'record'
                 ? <RecordPlayer ep={ep} swapDir={dir} playing={playing} progress={progress} onToggle={toggle} speed={speed} setSpeed={setSpeed} volume={volume} setVolume={setVolume} />
                 : <HeadphonesView ep={ep} playing={playing} onToggle={toggle} />}
             </motion.div>
@@ -503,9 +537,9 @@ export function PodcastDeck({ variant = 'band', lead }: { variant?: 'hero' | 'ba
             <h3 className="text-white text-[21px] sm:text-[28px] font-bold leading-[1.15] tracking-[-0.015em]" style={{ textWrap: 'balance' }}>{isAr ? TITLE_AR[ep.id] ?? ep.title : ep.title}</h3>
             <p className="mt-2 text-white/45 text-sm">
               {isAr
-                ? `${ep.label === 'S3 · E2' ? 'الموسم 3، الحلقة 2' : `الحلقة ${ep.label.replace('Ep ', '')}`}، ${Math.max(1, Math.round(ep.length / 60))} دقيقة، بالعربية`
-                : `${ep.label === 'S3 · E2' ? 'Season 3, episode 2' : `Episode ${ep.label.replace('Ep ', '')}`} · ${mins(ep.length)} · In Arabic`}
-              <a href={ep.link} target="_blank" rel="noopener noreferrer" className="inline-flex align-middle ms-2 hover:text-white" aria-label={`Open on ${ep.show === 'blueprint' ? 'Spotify' : 'Apple Podcasts'}`}>
+                ? `${ep.label === 'S3 · E2' ? 'الموسم 3، الحلقة 2' : `الحلقة ${ep.label.replace('Ep ', '')}`}، ${Math.max(1, Math.round(ep.length / 60))} دقيقة، ${ep.video ? 'فيديو بالعربية' : 'بالعربية'}`
+                : `${ep.label === 'S3 · E2' ? 'Season 3, episode 2' : `Episode ${ep.label.replace('Ep ', '')}`} · ${mins(ep.length)} · ${ep.video ? 'Video, in Arabic' : 'In Arabic'}`}
+              <a href={ep.link} target="_blank" rel="noopener noreferrer" className="inline-flex align-middle ms-2 hover:text-white" aria-label={`Open on ${ep.video ? 'YouTube' : ep.show === 'blueprint' ? 'Spotify' : 'Apple Podcasts'}`}>
                 <ArrowUpRight className="w-4 h-4" />
               </a>
             </p>
@@ -514,12 +548,15 @@ export function PodcastDeck({ variant = 'band', lead }: { variant?: 'hero' | 'ba
       </div>
       {/* 3. one primary action */}
       <div className="mt-6 flex items-center gap-4">
-        <button type="button" onClick={toggle} aria-label={playing ? 'Pause' : 'Play'}
+        <button type="button" onClick={toggle} aria-label={ep.video ? (playing ? 'Close the video' : 'Watch the episode') : playing ? 'Pause' : 'Play'}
           className="grid place-items-center w-14 h-14 rounded-full flex-none transition-transform hover:scale-105 active:scale-95"
           style={{ background: '#F5F3EF', color: '#111', boxShadow: playing ? '0 0 0 6px rgba(255,255,255,0.14)' : '0 8px 20px -8px rgba(0,0,0,0.6)' }}
         >
           {loading && playing ? <span className="w-5 h-5 rounded-full border-2 border-black/20 border-t-black animate-spin" /> : playing ? <Pause className="w-6 h-6 fill-current" /> : <Play className="w-6 h-6 fill-current ml-0.5" />}
         </button>
+        {ep.video ? (
+          <p className="flex-1 min-w-0 text-sm text-white/55">{playing ? (isAr ? 'الحلقة شغالة فوق' : 'Playing above') : (isAr ? 'شاهد الحلقة هنا' : 'Watch it here')}</p>
+        ) : (
         <div className="flex-1 min-w-0" dir="ltr">
           <input
             type="range" min={0} max={Math.round(dur)} step={1} value={Math.round(time)}
@@ -536,11 +573,12 @@ export function PodcastDeck({ variant = 'band', lead }: { variant?: 'hero' | 'ba
             <span>-{clock(dur - time)}</span>
           </div>
         </div>
+        )}
       </div>
       {/* 4. browse: every episode as a small cover (the page lists them below instead) */}
       <div className={variant === 'page' ? 'hidden' : 'mt-7'}>
         <p className="text-xs text-white/40 mb-1">{isAr ? 'كل الحلقات' : 'All episodes'}</p>
-        <ol className="grid grid-cols-6 gap-2 sm:gap-3 max-w-[440px] pt-[11%]">
+        <ol className="grid grid-cols-7 gap-2 sm:gap-3 max-w-[440px] pt-[11%]">
           {EPISODES.map((e, i) => {
             const on = i === cur;
             return (
@@ -665,7 +703,7 @@ export function PodcastDeck({ variant = 'band', lead }: { variant?: 'hero' | 'ba
                   </span>
                   <span className="block text-white text-sm font-semibold truncate">{isAr ? TITLE_AR[ep.id] ?? ep.title : ep.title}</span>
                   <span className="block text-white/45 text-[11px] tabular-nums">
-                    {clock(time)} / {clock(dur)}
+                    {ep.video ? 'Video' : `${clock(time)} / ${clock(dur)}`}
                   </span>
                 </span>
                 <button type="button" onClick={() => go(cur - 1)} aria-label="Previous episode" className="hidden sm:grid place-items-center w-9 h-9 rounded-full text-white/70 hover:text-white hover:bg-white/10">
