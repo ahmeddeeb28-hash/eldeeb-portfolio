@@ -46,7 +46,7 @@ export function PodcastPage({
               Conversations about <span className="text-white/45">design.</span>
             </h1>
             <p className="text-white/55 text-base md:text-lg leading-relaxed mt-5">
-              Blueprint is the product design podcast I co-host, in Arabic. I was also a guest on Ask Designer.
+              Deeb Talks is my design series on YouTube, where I redesign things we all use in Egypt. Blueprint is the product design podcast I co-host, in Arabic. I was also a guest on Ask Designer.
             </p>
           </motion.div>
           <PodcastDeck variant="page" />
