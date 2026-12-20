@@ -5,6 +5,7 @@ import { ArrowLeft, ArrowRight, Leaf, Pause, Play, RotateCcw, X } from 'lucide-r
 import { useLang } from '../lib/i18n';
 import { LiveBasket } from './live/LiveBasket';
 import { LiveRoute } from './live/LiveRoute';
+import { isTouch, usePageScrolling } from './live/LiveKit';
 
 /* ── Shots ────────────────────────────────────────────
    Project shots from the fresh and Sary Figma files, shown as
@@ -61,7 +62,7 @@ const SHOTS: Shot[] = [
     id: 'lp-route',
     widgets: ['start', 'cart', 'drive', 'skip', 'payment', 'arrived', 'check'],
     project: 'Sary',
-    title: ['A driver’s stop, start to drop off', 'محطة المندوب من البداية حتى التسليم'],
+    title: ['One delivery stop, start to handover', 'محطة توصيل واحدة، من البدء حتى التسليم'],
     layout: 'pair',
     bg: '#1B2A8C',
     screens: [C + 'customer', C + 'arrived'],
@@ -74,7 +75,7 @@ const SHOTS: Shot[] = [
     id: 'fresh-basket',
     widgets: ['homes', 'bar', 'basket', 'placed'],
     project: 'fresh',
-    title: ['Basket bar with free delivery', 'شريط السلة والتوصيل المجاني'],
+    title: ['Basket bar counting down to free delivery', 'شريط سلة يعدّ المتبقي للتوصيل المجاني'],
     layout: 'pair',
     bg: '#EFE9DC',
     screens: [F + 'hm-food', F + 'hm-grocery'],
@@ -87,7 +88,7 @@ const SHOTS: Shot[] = [
     id: 'lp-late',
     widgets: ['late'],
     project: 'Sary',
-    title: ['Telling the store you’re late', 'إبلاغ المتجر بالتأخير'],
+    title: ['Telling the store you’re late, in one tap', 'إبلاغ المتجر بالتأخير بلمسة واحدة'],
     layout: 'single',
     bg: '#F6DDD8',
     screens: [C + 'late'],
@@ -99,7 +100,7 @@ const SHOTS: Shot[] = [
     id: 'fresh-store',
     widgets: ['st-a', 'st-b', 'st-c', 'st-d', 'st-e', 'st-f'],
     project: 'fresh',
-    title: ['Six store card designs', 'ست تصاميم لبطاقة المتجر'],
+    title: ['Six ways to show a grocery store', 'ست طرق لعرض متجر البقالة'],
     layout: 'wall',
     bg: '#EFE9DC',
     screens: [F + 'st-a', F + 'st-b', F + 'st-c', F + 'st-d', F + 'st-e', F + 'st-f'],
@@ -111,7 +112,7 @@ const SHOTS: Shot[] = [
     id: 'fresh-homes',
     widgets: ['three-homes'],
     project: 'fresh',
-    title: ['Food, grocery and dine out homes', 'رئيسيات الطعام والبقالة والمطاعم'],
+    title: ['Three homes: food, grocery and dine out', 'ثلاث رئيسيات: الطعام والبقالة والمطاعم'],
     layout: 'trio',
     bg: '#E3EEE6',
     screens: [F + 'hm-food', F + 'hm-grocery', F + 'hm-dine'],
@@ -126,134 +127,134 @@ const SHOTS: Shot[] = [
 type Widget = { name: [string, string]; what: [string, string]; why: [string, string]; shown?: [string, string]; measured?: [string, string] };
 const WIDGETS: Record<string, Widget> = {
   start: {
-    name: ['Ready to start', 'جاهز للبدء'],
+    name: ['Slide to start the stop', 'اسحب لبدء المحطة'],
     what: ['One order on the map, the store pin, and a slide to start.', 'طلب واحد على الخريطة، ودبوس المتجر، وسحب للبدء.'],
     why: ['One order at a time removes the mixed map confusion.', 'طلب واحد في كل مرة يزيل لبس الخريطة المزدحمة.'],
     shown: ['Courier before each stop', 'المندوب قبل كل محطة'],
     measured: ['Time from start to arrival', 'الوقت من البدء حتى الوصول'],
   },
   drive: {
-    name: ['On the way', 'في الطريق'],
+    name: ['Live route to the store', 'المسار المباشر إلى المتجر'],
     what: ['Street route, the note from the store, and the arrive by track.', 'مسار الشارع، وملاحظة المتجر، وشريط موعد الوصول.'],
     why: ['The drive view must answer where and how long.', 'شاشة القيادة يجب أن تجيب: إلى أين وكم من الوقت.'],
     shown: ['Courier driving to a store', 'المندوب أثناء القيادة إلى المتجر'],
     measured: ['ETA accuracy', 'دقة وقت الوصول المتوقع'],
   },
   cart: {
-    name: ['Cart tab', 'تبويب السلة'],
+    name: ['What the store ordered', 'ما طلبه المتجر'],
     what: ['What this store ordered, with photos.', 'ما طلبه هذا المتجر، مع الصور.'],
     why: ['Couriers prepare cartons before arriving.', 'المندوب يجهّز الكراتين قبل الوصول.'],
     shown: ['Courier checking the order', 'المندوب أثناء مراجعة الطلب'],
     measured: ['Unload time', 'وقت التفريغ'],
   },
   payment: {
-    name: ['Payment tab', 'تبويب الدفع'],
+    name: ['Amount to collect', 'المبلغ المطلوب تحصيله'],
     what: ['How much to collect and how.', 'كم المبلغ وكيف يُحصّل.'],
     why: ['Knowing the amount early avoids awkward moments.', 'معرفة المبلغ مبكراً تجنّب المواقف المحرجة.'],
     shown: ['Courier before arrival', 'المندوب قبل الوصول'],
     measured: ['Payment disputes', 'خلافات الدفع'],
   },
   skip: {
-    name: ['Skip for now', 'تخطَّ الآن'],
+    name: ['Skip a closed store', 'تخطّي متجر مغلق'],
     what: ['Leave a stop with a reason. A closed store moves to the end of the route.', 'اترك المحطة مع السبب. المتجر المغلق ينتقل لآخر المسار.'],
     why: ['A closed store should not hold up the rest of the route.', 'المتجر المغلق لا يجب أن يوقف بقية المسار.'],
     shown: ['Courier who can’t finish a stop', 'المندوب الذي لا يستطيع إنهاء المحطة'],
   },
   late: {
-    name: ['Running late', 'متأخر'],
+    name: ['Late notice to the store', 'إشعار التأخير للمتجر'],
     what: ['Late notice to the store in one tap.', 'إشعار التأخير للمتجر بلمسة واحدة.'],
     why: ['Owners wait less when told early.', 'أصحاب المتاجر ينتظرون أقل حين يُبلَّغون مبكراً.'],
     shown: ['Courier behind ETA', 'المندوب المتأخر عن الموعد'],
     measured: ['Owner complaints on lateness', 'شكاوى أصحاب المتاجر من التأخير'],
   },
   arrived: {
-    name: ['You’ve arrived', 'لقد وصلت'],
+    name: ['Arrival check in', 'تسجيل الوصول'],
     what: ['Arrival zone reached, start the drop off.', 'وصلت منطقة التسليم، ابدأ التسليم.'],
     why: ['Checking in at the right place proves the visit.', 'تسجيل الوصول في المكان الصحيح يثبت الزيارة.'],
     shown: ['Courier at the store', 'المندوب عند المتجر'],
     measured: ['Arrival to handover time', 'الوقت من الوصول حتى التسليم'],
   },
   check: {
-    name: ['Check with the owner', 'المراجعة مع المالك'],
+    name: ['Count items with the owner', 'عدّ المنتجات مع المالك'],
     what: ['Each product ticked with the owner before the drop off can be confirmed.', 'كل منتج يُراجع مع المالك قبل تأكيد التسليم.'],
     why: ['Both sides agree on what was handed over, so there is nothing to argue about later.', 'الطرفان يتفقان على ما سُلّم، فلا خلاف لاحقاً.'],
     shown: ['Courier and owner at handover', 'المندوب والمالك عند التسليم'],
   },
   bad: {
-    name: ['One bad answer', 'إجابة سيئة واحدة'],
+    name: ['Low rating asks for a reason', 'التقييم المنخفض يطلب سبباً'],
     what: ['A bad answer turns red and leads to a short note.', 'الإجابة السيئة تتحوّل للأحمر وتقود إلى ملاحظة قصيرة.'],
     why: ['Reasons make feedback actionable.', 'الأسباب تجعل الملاحظات قابلة للتنفيذ.'],
     shown: ['Courier giving a low rating', 'المندوب عند التقييم المنخفض'],
     measured: ['Feedback with reasons', 'الملاحظات المرفقة بأسباب'],
   },
   good: {
-    name: ['All good', 'كل شيء جيد'],
+    name: ['Good stop in one tap', 'محطة جيدة بلمسة واحدة'],
     what: ['Both green, confirm in one tap.', 'كلاهما أخضر، أكّد بلمسة واحدة.'],
     why: ['Couriers keep reporting when they see impact.', 'المندوبون يستمرون في التقييم حين يرون أثره.'],
     shown: ['Courier after a good stop', 'المندوب بعد محطة جيدة'],
     measured: ['Repeat feedback rate', 'معدل تكرار التقييم'],
   },
   note: {
-    name: ['Describe the problem', 'صف المشكلة'],
+    name: ['Write what went wrong', 'اكتب ما حدث'],
     what: ['A note with quick adds for the most common problems.', 'ملاحظة مع اختيارات سريعة لأكثر المشاكل شيوعاً.'],
     why: ['Some problems need words.', 'بعض المشاكل تحتاج كلمات.'],
     shown: ['Courier after reasons', 'المندوب بعد اختيار الأسباب'],
     measured: ['Notes per bad rating', 'الملاحظات لكل تقييم سيئ'],
   },
   homes: {
-    name: ['Home tabs', 'تبويبات الرئيسية'],
+    name: ['Food, grocery and dine out tabs', 'تبويبات الطعام والبقالة والمطاعم'],
     what: ['Three homes behind one row of tabs, each with its own sections.', 'ثلاث رئيسيات خلف صف تبويبات واحد، لكل منها أقسامها.'],
     why: ['Tonight’s dinner and the weekly shop are different trips, so they don’t share a feed.', 'عشاء الليلة وتسوّق الأسبوع رحلتان مختلفتان، فلا يتشاركان صفحة واحدة.'],
   },
   bar: {
-    name: ['Basket bar', 'شريط السلة'],
+    name: ['Free delivery progress bar', 'شريط التقدم نحو التوصيل المجاني'],
     what: ['What you added, the total, and how far you are from free delivery.', 'ما أضفته، والمجموع، وكم يبعدك عن التوصيل المجاني.'],
     why: ['You keep browsing and still see the total and the free delivery gap.', 'تواصل التصفح وأنت ترى المجموع والمتبقي للتوصيل المجاني.'],
   },
   basket: {
-    name: ['Basket by store', 'السلة حسب المتجر'],
+    name: ['Basket split by store', 'السلة مقسّمة حسب المتجر'],
     what: ['Items grouped by store, with amounts you can change in place.', 'المنتجات مجمّعة حسب المتجر، مع كميات تتغيّر في مكانها.'],
     why: ['Grouping by store shows who delivers what before you pay.', 'التجميع حسب المتجر يوضح من يوصّل ماذا قبل الدفع.'],
   },
   placed: {
-    name: ['Order placed', 'تم الطلب'],
+    name: ['Five seconds to undo the order', 'خمس ثوانٍ للتراجع عن الطلب'],
     what: ['A five second window to edit or cancel, then the bag, the arrival time, what you saved and the receipt.', 'خمس ثوانٍ للتعديل أو الإلغاء، ثم الحقيبة ووقت الوصول وما وفّرته والإيصال.'],
     why: ['A wrong address is the most expensive mistake. This catches it before the kitchen starts.', 'العنوان الخاطئ أغلى خطأ. هذه الثواني تلتقطه قبل أن يبدأ المطبخ.'],
   },
 
   'three-homes': {
-    name: ['Three homes', 'ثلاث رئيسيات'],
+    name: ['Three homes side by side', 'ثلاث رئيسيات جنباً إلى جنب'],
     what: ['Food, Grocery and Dine out, each with its own rhythm of sections.', 'الطعام والبقالة والمطاعم، لكل منها إيقاع أقسامه.'],
     why: ['Each kind of order gets the sections that help it, not one long mixed feed.', 'كل نوع طلب يحصل على الأقسام التي تخدمه، لا صفحة طويلة مختلطة.'],
   },
 
   'st-a': {
-    name: ['Store row carousel', 'صف منتجات المتجر'],
+    name: ['Products in a side scroll row', 'منتجات في صف يُسحب جانبياً'],
     what: ['Store header with products that scroll sideways.', 'ترويسة المتجر مع منتجات تُسحب جانبياً.'],
     why: ['The current direction, the baseline the other five are compared to.', 'الاتجاه الحالي، والأساس الذي تُقارن به البقية.'],
   },
   'st-b': {
-    name: ['Featured deal', 'العرض المميز'],
+    name: ['One big deal, three small rows', 'عرض كبير وثلاثة صفوف صغيرة'],
     what: ['One hero deal with three rows beside it.', 'عرض رئيسي واحد مع ثلاثة صفوف بجانبه.'],
     why: ['One strong offer reads faster than a row of equal ones.', 'عرض واحد قوي يُقرأ أسرع من صف عروض متساوية.'],
   },
   'st-c': {
-    name: ['Brand header', 'ترويسة العلامة'],
+    name: ['Store brand on a green band', 'هوية المتجر على شريط أخضر'],
     what: ['Store identity on a green band above the products.', 'هوية المتجر على شريط أخضر فوق المنتجات.'],
     why: ['The store is recognised before its products are.', 'المتجر يُعرف قبل منتجاته.'],
   },
   'st-d': {
-    name: ['Aisle tabs and goal', 'تبويبات الممرات والهدف'],
+    name: ['Aisle tabs with a delivery goal', 'تبويبات الممرات مع هدف التوصيل'],
     what: ['Tabs switch the row between aisles, a free delivery strip closes the card.', 'تبويبات تبدّل الصف بين الممرات، وشريط التوصيل المجاني يختم البطاقة.'],
     why: ['Aisles let one card cover more of the store without getting longer.', 'الممرات تجعل بطاقة واحدة تغطي المتجر دون أن تطول.'],
   },
   'st-e': {
-    name: ['Multi store switcher', 'مبدّل المتاجر'],
+    name: ['Logos that switch the store', 'شعارات تبدّل المتجر'],
     what: ['Logos on top switch the featured store below.', 'الشعارات في الأعلى تبدّل المتجر المعروض أسفلها.'],
     why: ['Comparing stores is one tap, not a scroll.', 'مقارنة المتاجر بلمسة، لا بالتمرير.'],
   },
   'st-f': {
-    name: ['Multi store carousel', 'شريط المتاجر'],
+    name: ['One swipeable card per store', 'بطاقة لكل متجر تُسحب جانبياً'],
     what: ['One card per store in a swipeable rail.', 'بطاقة لكل متجر في شريط قابل للسحب.'],
     why: ['Each store keeps its own free delivery line, so the cheapest basket is easy to spot.', 'كل متجر يحتفظ بخط التوصيل المجاني، فيسهل رؤية السلة الأوفر.'],
   },
@@ -433,9 +434,9 @@ function SteppedScene({ shot, ring, playing, runKey, onFocus }: SceneProps) {
           <motion.div
             key={src}
             className="absolute"
-            style={{ left: `${s.x}%`, width: `${s.w}%`, x: '-50%', zIndex: s.z }}
-            initial={{ top: '100%', rotate: k === 0 ? 0 : k === 1 ? -8 : 8, opacity: 0 }}
-            animate={{ top: `${s.y}%`, rotate: 0, opacity: 1 }}
+            style={{ left: `${s.x}%`, top: `${s.y}%`, width: `${s.w}%`, x: '-50%', zIndex: s.z }}
+            initial={{ y: '110%', rotate: k === 0 ? 0 : k === 1 ? -8 : 8, opacity: 0 }}
+            animate={{ y: '0%', rotate: 0, opacity: 1 }}
             transition={{ duration: 1.1, delay: 0.15 + k * 0.14, ease: EASE }}
           >
             <motion.div
@@ -481,7 +482,7 @@ function SteppedScene({ shot, ring, playing, runKey, onFocus }: SceneProps) {
 }
 
 /* ── widget card ───────────────────────────────────── */
-function Card({ shot, onOpen, paused }: { shot: Shot; onOpen: () => void; paused: boolean }) {
+function Card({ shot, onOpen, paused, snap }: { shot: Shot; onOpen: () => void; paused: boolean; snap?: boolean }) {
   const { tr } = useLang();
   const reduce = useReducedMotion();
   const ref = useRef<HTMLDivElement>(null);
@@ -493,11 +494,14 @@ function Card({ shot, onOpen, paused }: { shot: Shot; onOpen: () => void; paused
   const meta = PROJECTS[shot.project];
   const brand = BRAND[shot.project];
   const live = seen && !reduce;
+  const scrolling = usePageScrolling();
+  /* the live shots re-render every frame, so they also rest while the page scrolls */
+  const run = inView && !paused && !scrolling;
   return (
     <div
       ref={ref}
       onClick={onOpen}
-      className="group block w-[86vw] max-w-[600px] shrink-0 cursor-pointer rounded-[28px] p-3 text-start transition-transform duration-500 hover:-translate-y-1 focus-within:ring-2 focus-within:ring-white/70 sm:w-[480px] lg:w-[580px]"
+      className={`${snap ? 'snap-start ' : ''}group block w-[86vw] max-w-[600px] shrink-0 cursor-pointer rounded-[28px] p-3 text-start transition-transform duration-500 hover:-translate-y-1 focus-within:ring-2 focus-within:ring-white/70 sm:w-[480px] lg:w-[580px]`}
       style={{ background: '#121214', border: '1px solid rgba(255,255,255,0.09)', fontFamily: 'Inter, system-ui, sans-serif' }}
     >
       <div className="flex h-[64px] items-center justify-center pb-3">
@@ -521,7 +525,7 @@ function Card({ shot, onOpen, paused }: { shot: Shot; onOpen: () => void; paused
       <div className={`relative w-full overflow-hidden rounded-[18px] ${shot.live ? 'aspect-[4/5] sm:aspect-[4/3]' : 'aspect-[4/3]'}`}>
         <div className="absolute inset-0 transition-transform duration-[1200ms] ease-[cubic-bezier(.22,1,.36,1)] group-hover:scale-[1.025]">
         {shot.live ? (
-          shot.live === 'route' ? <LiveRoute playing={live && inView && !paused} still={!!reduce} /> : <LiveBasket playing={live && inView && !paused} still={!!reduce} />
+          shot.live === 'route' ? <LiveRoute playing={live && run} still={!!reduce} /> : <LiveBasket playing={live && run} still={!!reduce} />
         ) : live ? (
           <AnimatedScene shot={shot} ring={4} playing={inView && !paused} runKey={0} />
         ) : (
@@ -538,7 +542,7 @@ function Card({ shot, onOpen, paused }: { shot: Shot; onOpen: () => void; paused
               initial={reduce ? false : { y: '110%' }}
               animate={seen ? { y: '0%' } : undefined}
               transition={{ duration: 0.9, delay: 0.2, ease: EASE }}
-              className="line-clamp-2 text-[19px] font-semibold leading-[1.18] tracking-[-0.025em] text-white sm:text-[22px]"
+              className="line-clamp-2 text-[17px] font-semibold leading-[1.18] tracking-[-0.025em] text-white min-[375px]:text-[19px] sm:text-[22px]"
             >
               {tr(shot.title[0], shot.title[1])}
             </motion.div>
@@ -783,9 +787,12 @@ export function VisualHooks() {
   const [hold, setHold] = useState(false);
   const inView = useInView(row, { margin: '-10% 0px -10% 0px' });
   const nudge = useRef(0);
+  const [touch] = useState(isTouch);
 
   /* the row drifts on its own; the list is doubled so it can loop */
-  const drifting = inView && !hold && open === null && !reduce;
+  /* touch screens swipe the row instead: moving it from code fights the
+     finger and costs a layout every frame */
+  const drifting = inView && !hold && open === null && !reduce && !touch;
   useEffect(() => {
     const el = row.current;
     if (!el || !drifting) return;
@@ -812,12 +819,12 @@ export function VisualHooks() {
     if (!el) return;
     nudge.current = performance.now() + 900;
     const half = el.scrollWidth / 2;
-    if (d < 0 && el.scrollLeft < 700) el.scrollLeft += half;
+    if (!touch && d < 0 && el.scrollLeft < 700) el.scrollLeft += half;
     el.scrollBy({ left: d * Math.min(el.clientWidth * 0.7, 600), behavior: 'smooth' });
   };
 
   const shown = only ? SHOTS.filter((x) => x.project === only) : SHOTS;
-  const list = reduce ? shown : [...shown, ...shown];
+  const list = reduce || touch ? shown : [...shown, ...shown];
   const pick = (p: Project | null) => {
     setOnly(p);
     if (row.current) row.current.scrollLeft = 0;
@@ -890,10 +897,10 @@ export function VisualHooks() {
         onPointerLeave={() => setHold(false)}
         onTouchStart={() => (nudge.current = performance.now() + 2500)}
         onWheel={() => (nudge.current = performance.now() + 1200)}
-        className="flex gap-5 overflow-x-auto px-4 pb-3 [scrollbar-width:none] md:px-8 [&::-webkit-scrollbar]:hidden"
+        className={`flex gap-5 overflow-x-auto px-4 pb-3 [scrollbar-width:none] md:px-8 [&::-webkit-scrollbar]:hidden ${touch ? 'snap-x snap-mandatory scroll-px-4 overscroll-x-contain' : ''}`}
       >
         {list.map((s, k) => (
-          <Card key={s.id + k} shot={s} paused={open !== null} onOpen={() => setOpen(SHOTS.indexOf(s))} />
+          <Card key={s.id + k} shot={s} paused={open !== null} snap={touch} onOpen={() => setOpen(SHOTS.indexOf(s))} />
         ))}
       </div>
 

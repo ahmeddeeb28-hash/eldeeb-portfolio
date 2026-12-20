@@ -1,5 +1,5 @@
 import { motion } from 'motion/react';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 
 /* Shared bits for the live shots: a 1200 x 900 stage scaled to fit
    its box, one big phone in the middle (content drawn at 440 x 956),
@@ -74,7 +74,42 @@ export function Stage({ bg, children }: { bg: string; children: (k: number) => R
   );
 }
 
-/* a frame clock that only runs while playing */
+/* touch screens: phones and tablets */
+export const isTouch = () => typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches;
+
+/* true while the page is scrolling, and a moment after. The live shots
+   pause meanwhile, so a phone spends every frame on the scroll itself. */
+let scrolling = false;
+const subs = new Set<() => void>();
+let idle = 0;
+const onScroll = () => {
+  window.clearTimeout(idle);
+  idle = window.setTimeout(() => {
+    scrolling = false;
+    subs.forEach((f) => f());
+  }, 180);
+  if (!scrolling) {
+    scrolling = true;
+    subs.forEach((f) => f());
+  }
+};
+export function usePageScrolling() {
+  return useSyncExternalStore(
+    (f) => {
+      if (subs.size === 0) window.addEventListener('scroll', onScroll, { passive: true });
+      subs.add(f);
+      return () => {
+        subs.delete(f);
+        if (subs.size === 0) window.removeEventListener('scroll', onScroll);
+      };
+    },
+    () => scrolling,
+    () => false,
+  );
+}
+
+/* a frame clock that only runs while playing. Each frame re-renders the
+   whole scene, so touch screens draw it at 30 frames a second. */
 export function useFrames(playing: boolean, step: (dt: number) => void) {
   const fn = useRef(step);
   fn.current = step;
@@ -82,7 +117,12 @@ export function useFrames(playing: boolean, step: (dt: number) => void) {
     if (!playing) return;
     let raf = 0;
     let last = performance.now();
+    const gap = isTouch() ? 1000 / 30 - 2 : 0;
     const tick = (now: number) => {
+      if (now - last < gap) {
+        raf = requestAnimationFrame(tick);
+        return;
+      }
       const dt = Math.min((now - last) / 1000, 0.05);
       last = now;
       fn.current(dt);
