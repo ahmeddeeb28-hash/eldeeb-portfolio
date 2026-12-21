@@ -1,6 +1,6 @@
 import { Linkedin, Mail, ArrowUpRight, PenLine, Users } from 'lucide-react';
 import { motion, useInView } from 'motion/react';
-import { useRef, useState, useEffect } from 'react';
+import { useRef, useState } from 'react';
 import { SECTION_IDS, scrollToSection } from '../lib/scrollToSection';
 import { useLang } from '../lib/i18n';
 
@@ -33,86 +33,6 @@ function AnimatedLetters({ text, delay = 0, words = false }: { text: string; del
   );
 }
 
-function GlowingOrb() {
-  return (
-    <motion.div
-      className="absolute pointer-events-none"
-      style={{
-        width: '500px',
-        height: '500px',
-        borderRadius: '50%',
-        background: 'none',
-        top: '50%',
-        left: '50%',
-        transform: 'translate(-50%, -50%)',
-      }}
-      animate={{
-        scale: [1, 1.15, 1],
-        opacity: [0.6, 1, 0.6],
-      }}
-      transition={{
-        duration: 6,
-        repeat: Infinity,
-        ease: 'easeInOut',
-      }}
-    />
-  );
-}
-
-function ShimmerLine() {
-  return (
-    <div className="relative w-full overflow-hidden" style={{ height: '1px' }}>
-      <div
-        className="absolute inset-0"
-        style={{
-          background:
-            'linear-gradient(90deg, transparent, rgba(255,255,255,0.08) 20%, rgba(255,255,255,0.08) 80%, transparent)',
-        }}
-      />
-      <motion.div
-        className="absolute inset-y-0"
-        style={{
-          width: '120px',
-          background:
-            'linear-gradient(90deg, transparent, rgba(200,140,70,0.4), transparent)',
-        }}
-        animate={{ x: ['-120px', '100vw'] }}
-        transition={{
-          duration: 4,
-          repeat: Infinity,
-          ease: 'linear',
-          repeatDelay: 2,
-        }}
-      />
-    </div>
-  );
-}
-
-function PulsingDot() {
-  return (
-    <span className="relative inline-flex items-center justify-center" style={{ width: 10, height: 10 }}>
-      <motion.span
-        className="absolute inline-flex rounded-full"
-        style={{
-          width: 10,
-          height: 10,
-          background: 'rgba(120,220,180,0.5)',
-        }}
-        animate={{ scale: [1, 1.8, 1], opacity: [0.6, 0, 0.6] }}
-        transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
-      />
-      <span
-        className="relative inline-flex rounded-full"
-        style={{
-          width: 6,
-          height: 6,
-          background: 'rgba(120,220,180,0.9)',
-        }}
-      />
-    </span>
-  );
-}
-
 interface FooterProps {
   onOpenAboutPage?: () => void;
   onOpenPodcastPage?: () => void;
@@ -120,7 +40,7 @@ interface FooterProps {
 }
 
 export function Footer({ onOpenAboutPage, onOpenPodcastPage, onOpenConnectPage }: FooterProps) {
-  const { tr, isAr } = useLang();
+  const { tr } = useLang();
   const sectionRef = useRef<HTMLDivElement>(null);
   const isInView = useInView(sectionRef, { once: true, margin: '-60px' });
   const [hoveredSocial, setHoveredSocial] = useState<number | null>(null);
@@ -138,18 +58,15 @@ export function Footer({ onOpenAboutPage, onOpenPodcastPage, onOpenConnectPage }
      Contact is the same mailto as the CTA above. */
   const navLinks: { label: string; href: string; onClick?: () => void }[] = [
     { label: tr('Work', 'أعمالي'), href: `#${SECTION_IDS.work}`, onClick: () => scrollToSection(SECTION_IDS.work) },
-    { label: tr('My Story', 'قصتي'), href: '/about', onClick: onOpenAboutPage },
+    { label: tr('My story', 'قصتي'), href: '/about', onClick: onOpenAboutPage },
     { label: tr('Podcast', 'البودكاست'), href: '/podcast', onClick: onOpenPodcastPage },
     // Hidden with the Mentorship section in App.tsx — restore together.
     // { label: 'Mentorship', href: `#${SECTION_IDS.mentorship}`, onClick: () => scrollToSection(SECTION_IDS.mentorship) },
     { label: tr('Speaking', 'محاضرات'), href: `#${SECTION_IDS.speaking}`, onClick: () => scrollToSection(SECTION_IDS.speaking) },
     { label: tr('Articles', 'مقالات'), href: `#${SECTION_IDS.articles}`, onClick: () => scrollToSection(SECTION_IDS.articles) },
     { label: tr('Connect', 'روابطي'), href: '/connect', onClick: onOpenConnectPage },
-    { label: tr('Contact', 'تواصل'), href: CONTACT_EMAIL },
+    { label: tr('Email me', 'راسلني'), href: CONTACT_EMAIL },
   ];
-
-  // Marquee text
-  const marqueeText = tr('LET\'S CREATE SOMETHING EXTRAORDINARY  ·  OPEN FOR COLLABORATIONS  ·  STRATEGY THAT SHIPS  ·  ', 'فكرة جيدة تستحق أن تصل     مفتوح للتعاون     من الاستراتيجية إلى الإطلاق     ');
 
   return (
     <footer
@@ -158,45 +75,7 @@ export function Footer({ onOpenAboutPage, onOpenPodcastPage, onOpenConnectPage }
       className="footer-locked relative overflow-hidden bg-black"
       style={{ paddingTop: '88px', paddingBottom: '0' }}
     >
-      <GlowingOrb />
-
       <div ref={sectionRef} className="relative z-10">
-        {/* Animated Marquee Band */}
-        <div className="relative overflow-hidden" style={{ paddingBottom: '64px' }}>
-          <ShimmerLine />
-          <div
-            className="flex items-center overflow-hidden select-none"
-            style={{ paddingTop: '32px', paddingBottom: '32px' }}
-          >
-            <motion.div
-              className="flex whitespace-nowrap"
-              animate={{ x: ['0%', '-50%'] }}
-              transition={{
-                duration: 25,
-                repeat: Infinity,
-                ease: 'linear',
-              }}
-            >
-              {[...Array(4)].map((_, i) => (
-                <span
-                  key={i}
-                  style={{
-                    fontSize: 'clamp(12px, 1.2vw, 15px)',
-                    fontWeight: '600',
-                    letterSpacing: '0.25em',
-                    textTransform: 'uppercase' as const,
-                    color: 'rgba(255,255,255,0.08)',
-                    fontFamily: 'Inter, system-ui, sans-serif',
-                  }}
-                >
-                  {marqueeText}
-                </span>
-              ))}
-            </motion.div>
-          </div>
-          <ShimmerLine />
-        </div>
-
         {/* Main CTA Section */}
         <div className="container mx-auto px-10 max-w-[1560px] text-center">
           <motion.div
@@ -206,34 +85,16 @@ export function Footer({ onOpenAboutPage, onOpenPodcastPage, onOpenConnectPage }
             className="flex flex-col items-center"
             style={{ marginBottom: '48px' }}
           >
-            {/* Availability badge */}
-            <motion.div
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={isInView ? { opacity: 1, scale: 1 } : {}}
+            {/* Availability */}
+            <motion.span
+              initial={{ opacity: 0 }}
+              animate={isInView ? { opacity: 1 } : {}}
               transition={{ duration: 0.8, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}
-              className="inline-flex items-center gap-2"
-              style={{
-                padding: '8px 20px',
-                borderRadius: '100px',
-                background: 'rgba(120,220,180,0.06)',
-                border: '1px solid rgba(120,220,180,0.12)',
-                marginBottom: '40px',
-              }}
+              className="inline-flex items-center rounded-full border border-white/15 px-3 py-1 text-[13px] font-medium text-white/75"
+              style={{ marginBottom: '40px' }}
             >
-              <PulsingDot />
-              <span
-                style={{
-                  fontSize: '11px',
-                  fontWeight: '700',
-                  letterSpacing: '0.15em',
-                  textTransform: 'uppercase' as const,
-                  color: 'rgba(120,220,180,0.7)',
-                  fontFamily: 'Inter, system-ui, sans-serif',
-                }}
-              >
-                {tr('Available for Projects', 'متاح لمشاريع جديدة')}
-              </span>
-            </motion.div>
+              {tr('Available for projects', 'متاح لمشاريع جديدة')}
+            </motion.span>
 
             {/* Giant animated headline */}
             <h2
@@ -247,10 +108,10 @@ export function Footer({ onOpenAboutPage, onOpenPodcastPage, onOpenConnectPage }
                 marginBottom: '32px',
               }}
             >
-              <AnimatedLetters text={tr("Let's Build", "لنبنِ شيئًا")} delay={0.3} words={isAr} />
+              <AnimatedLetters text={tr('Want to work', 'هل تريد أن')} delay={0.3} words />
               <br />
               <span style={{ color: 'rgba(255,255,255,0.42)' }}>
-                <AnimatedLetters text={tr("Together.", "معًا")} delay={0.6} words={isAr} />
+                <AnimatedLetters text={tr('together?', 'نعمل معًا؟')} delay={0.6} words />
               </span>
             </h2>
 
@@ -262,13 +123,13 @@ export function Footer({ onOpenAboutPage, onOpenPodcastPage, onOpenConnectPage }
               style={{
                 fontSize: '17px',
                 lineHeight: '1.7',
-                color: 'rgba(255,255,255,0.3)',
+                color: 'rgba(255,255,255,0.6)',
                 fontWeight: '400',
                 maxWidth: '480px',
                 marginBottom: '48px',
               }}
             >
-              {tr("Got a product challenge, a vision, or just an interesting idea? Let's talk and turn it into something that ships.", 'عندك تحدٍّ في منتج، أو رؤية، أو فكرة لم تجد طريقها بعد؟ لنتحدث ونحوّلها إلى شيء يصل إلى الناس.')}
+              {tr('If you’re hiring or need help with a product, email me.', 'إن كنت توظّف أو تحتاج مساعدة في منتج، راسلني.')}
             </motion.p>
 
             {/* CTA Button */}
@@ -277,29 +138,11 @@ export function Footer({ onOpenAboutPage, onOpenPodcastPage, onOpenConnectPage }
               initial={{ opacity: 0, y: 20 }}
               animate={isInView ? { opacity: 1, y: 0 } : {}}
               transition={{ duration: 0.9, delay: 1, ease: [0.22, 1, 0.36, 1] }}
-              whileHover={{ scale: 1.04, y: -3 }}
-              whileTap={{ scale: 0.98 }}
-              className="group relative inline-flex items-center gap-3 cursor-pointer"
-              style={{
-                padding: '18px 44px',
-                borderRadius: '100px',
-                background: 'white',
-                color: '#0A0A0A',
-                fontSize: '15px',
-                fontWeight: '700',
-                letterSpacing: '0.02em',
-                textDecoration: 'none',
-                fontFamily: 'Inter, system-ui, sans-serif',
-                boxShadow:
-                  '0 4px 24px rgba(0,0,0,0.3), 0 0 60px rgba(200,140,70,0.08), 0 0 120px rgba(200,140,70,0.04)',
-                marginBottom: '64px',
-              }}
+              className="group inline-flex items-center gap-2.5 h-12 px-7 rounded-full bg-white text-black text-[15px] font-semibold transition-colors hover:bg-white/90"
+              style={{ marginBottom: '64px' }}
             >
-              {tr('Start a Conversation', 'لنبدأ الحديث')}
-              <ArrowUpRight
-                className="transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-                style={{ width: 18, height: 18 }}
-              />
+              {tr('Email me', 'راسلني')}
+              <ArrowUpRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 rtl:-scale-x-100" />
             </motion.a>
           </motion.div>
 
@@ -323,23 +166,14 @@ export function Footer({ onOpenAboutPage, onOpenPodcastPage, onOpenConnectPage }
                 initial={{ opacity: 0, y: 10 }}
                 animate={isInView ? { opacity: 1, y: 0 } : {}}
                 transition={{ duration: 0.6, delay: 1.2 + i * 0.06 }}
-                className="transition-colors duration-300 hover:text-white"
-                style={{
-                  fontSize: '13px',
-                  fontWeight: '500',
-                  letterSpacing: '0.08em',
-                  textTransform: 'uppercase' as const,
-                  color: 'rgba(255,255,255,0.3)',
-                  textDecoration: 'none',
-                  fontFamily: 'Inter, system-ui, sans-serif',
-                }}
+                className="text-white/60 hover:text-white text-[15px] font-medium no-underline transition-colors duration-300"
               >
                 {link.label}
               </motion.a>
             ))}
           </motion.div>
 
-          <ShimmerLine />
+          <div aria-hidden className="h-px w-full bg-white/10" />
 
           {/* Social + Bottom Bar */}
           <motion.div
@@ -386,29 +220,9 @@ export function Footer({ onOpenAboutPage, onOpenPodcastPage, onOpenConnectPage }
             </div>
 
             {/* Copyright */}
-            <div className="flex flex-col items-center gap-2">
-              <p
-                style={{
-                  fontSize: '12px',
-                  color: 'rgba(255,255,255,0.2)',
-                  fontWeight: '400',
-                  letterSpacing: '0.06em',
-                  fontFamily: 'Inter, system-ui, sans-serif',
-                }}
-              >
-                © {currentYear} {tr('Ahmad Eldeeb. Crafted with intention.', 'أحمد الديب. صُنع بعناية.')}
-              </p>
-              <p
-                style={{
-                  fontSize: '10px',
-                  color: 'rgba(255,255,255,0.1)',
-                  letterSpacing: '0.1em',
-                  textTransform: 'uppercase' as const,
-                }}
-              >
-                {tr('Strategy · Design · Delivery', 'استراتيجية، تصميم، تنفيذ')}
-              </p>
-            </div>
+            <p className="text-white/40 text-[13px]">
+              © {currentYear} {tr('Ahmad Eldeeb.', 'أحمد الديب.')}
+            </p>
           </motion.div>
         </div>
       </div>

@@ -1,13 +1,8 @@
 import { Navigation } from './components/Navigation';
 import { PremiumHero } from './components/PremiumHero';
-import { Hero } from './components/Hero';
-import { Features } from './components/Features';
-import { WorkLanguage } from './components/WorkLanguage';
 import { Projects } from './components/Projects';
-import { Mentorship } from './components/Mentorship';
 import { LeadershipStrategy } from './components/LeadershipStrategy';
 import { BrandsStats } from './components/BrandsStats';
-import { Results } from './components/Results';
 import { Testimonials } from './components/Testimonials';
 import { ProofOfPresence } from './components/ProofOfPresence';
 import { Articles } from './components/Articles';
@@ -20,7 +15,7 @@ import { track, trackPage } from './lib/analytics';
 import { applyMeta } from './lib/seo';
 import { ConsentBanner } from './components/ConsentBanner';
 
-/* The Director's Cut is the heaviest view on the site and only opens
+/* The About page is the heaviest view on the site and only opens
    on demand, so it ships as its own chunk. */
 const AboutPage = lazy(() => import('./components/AboutPage').then((m) => ({ default: m.AboutPage })));
 const PodcastPage = lazy(() => import('./components/PodcastPage').then((m) => ({ default: m.PodcastPage })));
@@ -189,18 +184,6 @@ export default function App() {
         </AnimatePresence>
       </Suspense>
 
-      {/* Dynamic Background Parallax Layers */}
-      {/* Two faint teal glows. Plain gradients, no blur filter and no
-          scroll-linked motion: a blurred full-screen fixed layer that
-          moves on scroll is repainted every frame, which made phones
-          stutter and iOS Safari reload the page. */}
-      <div
-        className="fixed inset-0 pointer-events-none z-0"
-        style={{
-          background:
-            'none',
-        }}
-      />
 
       {/* Under an open case study or the About page the homepage fades out
           and then goes invisible, so the browser stops painting it, and
@@ -214,17 +197,9 @@ export default function App() {
         <PremiumHero />
         <BrandsStats />
         <Projects onProjectClick={openProject} paused={overlayOpen} />
-        {/* Hidden but preserved — restore by uncommenting the line below */}
-        {false && <WorkLanguage />}
         <LeadershipStrategy />
         <Testimonials />
-        {/* Hidden but preserved — restore by flipping the guard below, and
-            uncomment the Mentorship links in Navigation.tsx and Footer.tsx */}
-        {false && <Mentorship />}
         <ProofOfPresence onOpenPodcastPage={openPodcastPage} />
-        {/* Hidden but preserved — restore by flipping the guard below */}
-        {false && <Features />}
-        <Results />
         <Articles />
         <Footer onOpenAboutPage={openAboutPage} onOpenPodcastPage={openPodcastPage} onOpenConnectPage={openConnectPage} />
       </main>

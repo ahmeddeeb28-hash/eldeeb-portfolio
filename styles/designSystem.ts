@@ -43,46 +43,6 @@ export const ds = {
     serif:   "'Fraunces', 'Times New Roman', serif",
   },
 
-  // Typographic scale — every number here is intentional, don't freestyle
-  type: {
-    eyebrow: {
-      fontSize: '10px',
-      fontWeight: 700,
-      letterSpacing: '0.32em',
-      textTransform: 'uppercase' as const,
-    },
-    // Used by SectionHeader — matches Case Studies
-    sectionTitle: {
-      fontSize: 'clamp(26px, 3vw, 40px)',
-      fontWeight: 800,
-      letterSpacing: '-0.035em',
-      lineHeight: 1.08,
-    },
-    sectionSubtitle: {
-      fontSize: '14px',
-      lineHeight: 1.6,
-      fontWeight: 400,
-    },
-    // Card / item headlines inside a section
-    cardTitle: {
-      fontSize: 'clamp(22px, 2.4vw, 32px)',
-      fontWeight: 700,
-      letterSpacing: '-0.03em',
-      lineHeight: 1.15,
-    },
-    body: {
-      fontSize: '14px',
-      lineHeight: 1.68,
-      fontWeight: 400,
-    },
-    micro: {
-      fontSize: '10px',
-      fontWeight: 600,
-      letterSpacing: '0.12em',
-      textTransform: 'uppercase' as const,
-    },
-  },
-
   /* ── SHAPE ───────────────────────────────────────────────────────────── */
   shape: {
     radius: {
@@ -118,17 +78,3 @@ export const ds = {
     gutter: '24px',
   },
 } as const;
-
-/* Convenience — a gradient-fill for the white display titles so the headline
- * text sits with a subtle top-down fade, identical to Case Studies. */
-export const titleGradientFill = {
-  backgroundImage:
-    'linear-gradient(180deg, #FFFFFF 0%, rgba(255,255,255,0.78) 100%)',
-  WebkitBackgroundClip: 'text' as const,
-  backgroundClip: 'text' as const,
-  WebkitTextFillColor: 'transparent' as const,
-};
-
-/* The signature radial glow behind every section title. */
-// the page is plain black now; kept as a no-op so headers need no change
-export const titleGlowBackground = 'none';

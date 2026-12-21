@@ -157,17 +157,11 @@ export function ProblemFilm() {
         )}
       </div>
 
-      {/* grade + letterbox */}
-      <div
-        className="absolute inset-0 pointer-events-none"
-        style={{ background: 'radial-gradient(ellipse 80% 75% at 50% 46%, transparent 50%, rgba(0,0,0,0.72) 100%)' }}
-      />
-
       {/* tap count */}
-      <div className="absolute left-4 top-4 font-mono text-[11px] tracking-wide text-white/70 tabular-nums">
-        TAPS {String(shown).padStart(2, '0')}
+      <div className="absolute left-4 top-4 font-mono text-[11px] text-white/70 tabular-nums">
+        Taps {String(shown).padStart(2, '0')}
       </div>
-      <div className="absolute right-4 top-4 font-mono text-[11px] tracking-wide text-white/45 tabular-nums">
+      <div className="absolute right-4 top-4 font-mono text-[11px] text-white/45 tabular-nums">
         {si + 1} / {SHOTS.length}
       </div>
 

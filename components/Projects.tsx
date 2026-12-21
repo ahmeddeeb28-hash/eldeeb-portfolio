@@ -28,28 +28,11 @@ const CASE_STUDY_IMAGES = {
 } as const;
 
 
-import { ArrowUpRight } from 'lucide-react';
-import { motion, useReducedMotion, useScroll, useTransform } from 'motion/react';
 import { useLang } from '../lib/i18n';
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { HIDDEN_PROJECTS } from './case-studies/registry';
-import { track } from '../lib/analytics';
 import { CaseReel } from './CaseReel';
+import { SectionHeader } from './SectionHeader';
 import { VisualHooks } from './VisualHooks';
-
-/* Live animated thumbnails, fetched only when their row renders. */
-const FreshCardStage = lazy(() =>
-  import('./case-studies/fresh/FreshCardStage').then((m) => ({ default: m.FreshCardStage })),
-);
-const SaryCardStage = lazy(() =>
-  import('./case-studies/sary/SaryCardStage').then((m) => ({ default: m.SaryCardStage })),
-);
-const ReportCardStage = lazy(() =>
-  import('./case-studies/report/ReportCardStage').then((m) => ({ default: m.ReportCardStage })),
-);
-const SampoCardStage = lazy(() =>
-  import('./case-studies/sampo/SampoCardStage').then((m) => ({ default: m.SampoCardStage })),
-);
 
 interface ProjectsProps {
   onProjectClick?: (id: string) => void;
@@ -80,8 +63,6 @@ const allProjects = [
     summary:
       'A single command surface for vendor operators: one dashboard to run catalogue, pricing, and fulfilment. Cut time-to-resolve by 43%.',
     accentColor: 'rgba(160,125,195,0.9)',
-    imageGlow:
-      'radial-gradient(ellipse 60% 55% at 50% 40%, rgba(100,70,120,0.07) 0%, transparent 70%)',
     hasStudy: true,
   },
   {
@@ -93,8 +74,6 @@ const allProjects = [
     summary:
       'Restocking 18 usual items went from 39 taps to 3. A Buy Again hub for grocery stores lifted repeat purchases 28% and order value 27%.',
     accentColor: 'rgba(255,160,90,0.95)',
-    imageGlow:
-      'radial-gradient(ellipse 70% 55% at 15% 20%, rgba(200,120,50,0.09) 0%, transparent 70%)',
     stage: 'sary' as const,
     hasStudy: true,
   },
@@ -107,8 +86,6 @@ const allProjects = [
     summary:
       'Only 9.63% of shoppers reached Discover. My quarterly report on funnels, conversion and heatmaps, rebuilt with AI as a live page.',
     accentColor: 'rgba(150,190,235,0.9)',
-    imageGlow:
-      'radial-gradient(ellipse 65% 55% at 70% 30%, rgba(150,190,235,0.08) 0%, transparent 70%)',
     stage: 'report' as const,
     hasStudy: true,
   },
@@ -121,8 +98,6 @@ const allProjects = [
     summary:
       'A modular landing framework (hero, use-case gallery, proof rails) built so the same product could speak to five buyer types without a rebuild.',
     accentColor: 'rgba(120,205,195,0.9)',
-    imageGlow:
-      'radial-gradient(ellipse 65% 50% at 80% 70%, rgba(90,175,165,0.08) 0%, transparent 70%)',
     hasStudy: true,
   },
   {
@@ -134,8 +109,6 @@ const allProjects = [
     summary:
       'A health-scoring framework that flagged at-risk savers 3 weeks earlier and cut churn 22% through targeted intervention flows.',
     accentColor: 'rgba(200,150,80,0.9)',
-    imageGlow:
-      'radial-gradient(ellipse 70% 60% at 25% 75%, rgba(160,100,40,0.08) 0%, transparent 70%)',
     hasStudy: true,
   },
   {
@@ -147,8 +120,6 @@ const allProjects = [
     summary:
       'An AI that sets store prices, made trustworthy: every strategy explained, A/B tested in three modes before anything goes live, and undone in one click.',
     accentColor: 'rgba(139,133,255,0.95)',
-    imageGlow:
-      'radial-gradient(ellipse 65% 55% at 30% 30%, rgba(90,80,220,0.10) 0%, transparent 70%)',
     stage: 'sampo' as const,
     hasStudy: true,
   },
@@ -161,8 +132,6 @@ const allProjects = [
     summary:
       'Buy now, pay later that shows the real first payment, the reason behind it and three ways forward, on the product page instead of the last step.',
     accentColor: 'rgba(169,235,96,0.95)',
-    imageGlow:
-      'radial-gradient(ellipse 65% 55% at 30% 30%, rgba(120,200,60,0.10) 0%, transparent 70%)',
     hasStudy: true,
   },
   {
@@ -174,8 +143,6 @@ const allProjects = [
     summary:
       'The classic board reimagined for touch. An interface that stays out of the game, with motion, feedback, and turn-state clarity tuned for competitive play.',
     accentColor: 'rgba(215,110,90,0.9)',
-    imageGlow:
-      'radial-gradient(ellipse 70% 60% at 70% 40%, rgba(190,80,60,0.09) 0%, transparent 70%)',
     hasStudy: false,
   },
   {
@@ -188,21 +155,17 @@ const allProjects = [
     summary:
       'I replaced the spinner after Pay with a 5 second window to fix the address or items, then a direct handoff to tracking.',
     accentColor: 'rgba(95,224,162,0.9)',
-    imageGlow:
-      'radial-gradient(ellipse 65% 55% at 50% 40%, rgba(60,170,115,0.09) 0%, transparent 70%)',
     hasStudy: true,
   },
   {
     id: 'sary-design-leadership',
     image: CASE_STUDY_IMAGES.saryGrocery,
-    year: '2021–now',
+    year: '2021 to now',
     category: 'Design Leadership',
     title: 'How I Lead Design Teams',
     summary:
-      'My leadership playbook: five principles, a rhythm from a day to a quarter, one owner per objective, and one bar for hiring. Proven at Sary and Lobah.',
+      'My leadership playbook: five principles, a rhythm from a day to a quarter, one owner per objective, and one bar for hiring. I used it at Sary and Lobah.',
     accentColor: 'rgba(3,67,248,0.95)',
-    imageGlow:
-      'radial-gradient(ellipse 65% 55% at 30% 30%, rgba(3,67,248,0.09) 0%, transparent 70%)',
     hasStudy: true,
   },
 ];
@@ -211,71 +174,8 @@ const projects = allProjects.filter((p) => !HIDDEN_PROJECTS.has(p.id));
 
 /* ─────────────────────────────────────────────────────────────────────── */
 
-export function Projects({ onProjectClick, paused = false }: ProjectsProps) {
+export function Projects({ onProjectClick }: ProjectsProps) {
   const { tr } = useLang();
-  const rowRefs = useRef<Array<HTMLElement | null>>([]);
-  const stackRef = useRef<HTMLDivElement | null>(null);
-  const [activeIndex, setActiveIndex] = useState(0);
-  // false until a row has actually reached the active band
-  const [reached, setReached] = useState(false);
-  const reduced = useReducedMotion();
-
-  /* Card impressions, once per card per visit: with case_study_open
-     this gives each case study's click-through rate. */
-  const seenCards = useRef(new Set<string>());
-  useEffect(() => {
-    const p = projects[activeIndex];
-    if (!reached || !p?.hasStudy || paused || seenCards.current.has(p.id)) return;
-    const t = window.setTimeout(() => {
-      seenCards.current.add(p.id);
-      track('case_card_view', { id: p.id });
-    }, 800);
-    return () => window.clearTimeout(t);
-  }, [activeIndex, paused, reached]);
-
-  /*
-    Active-project tracking via IntersectionObserver — the "active zone"
-    is a thin horizontal band sitting ~40% from the top of the viewport
-    (the "central area" per spec). Whichever row's box intersects that
-    band is the current focus.
-  */
-  useEffect(() => {
-    const rows = rowRefs.current.filter(Boolean) as HTMLElement[];
-    if (rows.length === 0) return;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            const idx = rows.indexOf(entry.target as HTMLElement);
-            if (idx >= 0) {
-              setActiveIndex(idx);
-              setReached(true);
-            }
-          }
-        });
-      },
-      {
-        // Active band ≈ middle 20% of viewport (central area).
-        rootMargin: '-40% 0px -40% 0px',
-        threshold: [0, 0.01, 0.5, 1],
-      }
-    );
-
-    rows.forEach((el) => observer.observe(el));
-    return () => observer.disconnect();
-  }, []);
-
-  /*
-    Whole-stack scroll progress (0 → 1 across the entire projects
-    stack). Drives the sticky rail's progressive fill line —
-    smooth, continuous, no scroll-hijacking.
-  */
-  const { scrollYProgress: stackProgress } = useScroll({
-    target: stackRef,
-    offset: ['start 65%', 'end 35%'],
-  });
-  const railFillScaleY = useTransform(stackProgress, [0, 1], [0, 1]);
 
   return (
     <section
@@ -283,434 +183,22 @@ export function Projects({ onProjectClick, paused = false }: ProjectsProps) {
       className="bg-black relative"
       style={{ paddingTop: '96px' }}
     >
-      {/* Atmospheric top fade */}
-      <div
-        style={{
-          position: 'absolute',
-          top: 0,
-          left: 0,
-          right: 0,
-          height: '120px',
-          background:
-            'linear-gradient(to bottom, rgba(0,0,0,0.6) 0%, transparent 100%)',
-        }}
-      />
-
       <VisualHooks />
 
-      {/* ── SECTION HEADER ─────────────────────────────────────────────── */}
-      <div
-        style={{
-          maxWidth: '1120px',
-          margin: '0 auto 96px',
-          padding: '0 24px',
-          textAlign: 'center',
-          position: 'relative',
-        }}
-      >
-        <motion.div
-          aria-hidden="true"
-          initial={{ opacity: 0, scale: 0.9 }}
-          whileInView={{ opacity: 1, scale: 1 }}
-          viewport={{ once: true, margin: '-80px' }}
-          transition={{ duration: 1.4, ease: [0.22, 1, 0.36, 1] }}
-          style={{
-            position: 'absolute',
-            inset: '-60px -40px',
-            pointerEvents: 'none',
-            background:
-              'none',
-            filter: 'blur(4px)',
-            zIndex: 0,
-          }}
-        />
+      <SectionHeader
+        title={tr('Case', 'قصص')}
+        flourish={tr('studies.', 'من داخل العمل')}
+        subtitle={tr(
+          'Restocking and a usability report at Sary, AI pricing at Sampo AI, a buy now, pay later concept, the seconds after Pay at fresh, and how I lead design teams.',
+          'التموين وتقرير سهولة الاستخدام في ساري، والتسعير بالذكاء الاصطناعي في Sampo AI، وفكرة للشراء الآن والدفع لاحقًا، والثواني التي تلي الدفع في فريش، وكيف أقود فرق التصميم.',
+        )}
+        maxWidth={1120}
+        marginBottom={96}
+      />
 
-
-        <motion.h2
-          initial={{ opacity: 0, y: 26 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: '-60px' }}
-          transition={{ duration: 1.0, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
-          style={{
-            fontSize: 'clamp(34px, 4.2vw, 58px)',
-            fontFamily: "'Inter Tight', Inter, system-ui, -apple-system, sans-serif",
-            fontWeight: 600,
-            letterSpacing: '-0.042em',
-            lineHeight: 1.02,
-            margin: '0 0 20px 0',
-            textAlign: 'center',
-            position: 'relative',
-            zIndex: 1,
-          }}
-        >
-          <span style={{ color: '#FFFFFF' }}>{tr('Case', 'قصص')}</span>{' '}
-          <span style={{ color: 'rgba(255,255,255,0.42)' }}>
-            {tr('studies.', 'من داخل العمل')}
-          </span>
-        </motion.h2>
-
-        <motion.p
-          initial={{ opacity: 0, y: 14 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: '-60px' }}
-          transition={{ duration: 0.9, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}
-          style={{
-            fontSize: '15px',
-            lineHeight: 1.65,
-            color: 'rgba(255,255,255,0.56)',
-            maxWidth: '560px',
-            margin: '0 auto',
-            textAlign: 'center',
-            fontFamily: 'Inter, system-ui, sans-serif',
-            position: 'relative',
-            zIndex: 1,
-          }}
-        >
-          {tr(
-            "One methodology across products: Sary's grocery marketplace and how we measured it, SAMPO's AI pricing, and fresh's checkout moment. Strategy that ships, and numbers that show it.",
-            'طريقة تفكير واحدة طبّقتها على منتجات مختلفة: سوق ساري للبقالة وكيف قسنا أثره، وتسعير سامبو بالذكاء الاصطناعي، ولحظة الدفع في فريش. قرارات وصلت إلى الناس، وأرقام تشهد لها.',
-          )}
-        </motion.p>
-      </div>
-
-      {/* ── PROJECTS ─────────────────────────────────────────────────────
-         The case reel: large panels set left and right in turn, each
-         playing its own story as it scrolls in. The earlier timeline
-         rows (ProjectRow below) are kept for reference but not shown. */}
+      {/* The case reel: large panels set left and right in turn, each
+         playing its own story as it scrolls in. */}
       <CaseReel projects={projects} onOpen={onProjectClick} />
     </section>
-  );
-}
-
-/* ── PROJECT ROW ────────────────────────────────────────────────────────
-   A single project moment. Reveals with opacity + subtle rise on entry
-   (unless reduced-motion), dims to ~0.48 when not the active focus.
-   ─────────────────────────────────────────────────────────────────────── */
-
-interface ProjectRowProps {
-  project: (typeof projects)[number];
-  index: number;
-  isActive: boolean;
-  reduced: boolean;
-  paused: boolean;
-  onClick?: () => void;
-  rowRef: (el: HTMLElement | null) => void;
-}
-
-function ProjectRow({
-  project,
-  index,
-  isActive,
-  reduced,
-  paused,
-  onClick,
-  rowRef,
-}: ProjectRowProps) {
-  // Inter-project spacing now lives on the outer per-row flex wrapper in
-  // Projects.tsx (so the sticky rail marker's containing block matches
-  // the project's own row bounds). ProjectRow stays flush at 0 here.
-
-  /*
-    Per-row scroll-linked progress (0 → 1 as the row travels from
-    entering the viewport bottom to leaving the top). Drives the
-    image parallax and a subtle upward year-rise on entry, so the
-    scroll motion reads continuous — not snapped or hijacked.
-  */
-  const localRef = useRef<HTMLElement | null>(null);
-  const setRefs = (el: HTMLElement | null) => {
-    localRef.current = el;
-    rowRef(el);
-  };
-  const { scrollYProgress } = useScroll({
-    target: localRef,
-    offset: ['start end', 'end start'],
-  });
-  const imageParallaxY = useTransform(
-    scrollYProgress,
-    [0, 1],
-    reduced ? [0, 0] : [46, -46]
-  );
-
-  return (
-    <motion.article
-      ref={setRefs}
-      style={{
-        /*
-          Content defines row height — no viewport min-height, so the
-          sticky year marker (in the sibling cell of this row) has a
-          natural travel window equal to this project's content height.
-        */
-        display: 'flex',
-        flexDirection: 'column',
-        justifyContent: 'flex-start',
-        paddingTop: 4,
-      }}
-    >
-      <motion.div
-        initial={reduced ? false : { opacity: 0, y: 30 }}
-        whileInView={reduced ? undefined : { opacity: 1, y: 0 }}
-        viewport={{ once: true, margin: '-12% 0px -8% 0px' }}
-        transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
-      >
-        {/* ── CONTENT: TEXT LEFT · IMAGE RIGHT ─────────────────────────
-           Two-column on desktop; single column stack on mobile. Inner
-           focus wrapper gently dims to 0.55 when not active — the
-           previous project remains readable, not hidden. The year now
-           lives only in the sticky rail; a quiet category kicker sits
-           above the title as the sole project-level meta line here.
-           ────────────────────────────────────────────────────────────── */}
-        <motion.div
-          animate={{ opacity: reduced ? 1 : isActive ? 1 : 0.55 }}
-          transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-          className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]"
-          style={{ columnGap: 72, rowGap: 40 }}
-        >
-          {/* Left — text block */}
-          <div>
-            {/* Category kicker — small, quiet, sits above the title as the
-               sole meta line (the year lives in the rail now). */}
-            <motion.div
-              aria-hidden
-              animate={{
-                color: isActive
-                  ? project.accentColor
-                  : 'rgba(255,255,255,0.36)',
-              }}
-              transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 12,
-                fontSize: 13,
-                fontWeight: 500,
-                fontFamily: 'Inter, system-ui, sans-serif',
-                margin: '0 0 18px 0',
-              }}
-            >
-              <motion.span
-                aria-hidden
-                animate={{
-                  width: isActive ? 28 : 14,
-                  background: isActive
-                    ? project.accentColor
-                    : 'rgba(255,255,255,0.22)',
-                }}
-                transition={{ duration: 1.0, ease: [0.16, 1, 0.3, 1] }}
-                style={{
-                  display: 'inline-block',
-                  height: 1,
-                  flexShrink: 0,
-                }}
-              />
-              <span>{project.category}</span>
-            </motion.div>
-
-            <h3
-              style={{
-                fontSize: 'clamp(32px, 3.8vw, 52px)',
-                fontFamily: 'Inter, system-ui, -apple-system, sans-serif',
-                fontWeight: 700,
-                letterSpacing: '-0.035em',
-                lineHeight: 1.06,
-                margin: '0 0 22px 0',
-                color: 'rgba(255,255,255,0.97)',
-                maxWidth: 540,
-              }}
-            >
-              {project.title}
-            </h3>
-
-            <p
-              style={{
-                fontSize: 16,
-                lineHeight: 1.62,
-                color: 'rgba(255,255,255,0.6)',
-                maxWidth: 520,
-                margin: '0 0 34px 0',
-                fontFamily: 'Inter, system-ui, sans-serif',
-                display: '-webkit-box',
-                WebkitLineClamp: 2,
-                WebkitBoxOrient: 'vertical',
-                overflow: 'hidden',
-              }}
-            >
-              {project.summary}
-            </p>
-
-            {onClick && (
-              <ProjectCTA
-                project={project}
-                isActive={isActive}
-                onClick={onClick}
-              />
-            )}
-          </div>
-
-          {/* Right — 16:9 image, minimal corners, restrained glow */}
-          <div
-            style={{
-              position: 'relative',
-              width: '100%',
-              aspectRatio: '16 / 9',
-              overflow: 'hidden',
-              borderRadius: 4,
-              background: 'rgba(255,255,255,0.02)',
-              boxShadow: isActive
-                ? '0 32px 80px rgba(0,0,0,0.55), 0 0 0 1px rgba(255,255,255,0.05)'
-                : '0 16px 44px rgba(0,0,0,0.35), 0 0 0 1px rgba(255,255,255,0.04)',
-              transition: 'box-shadow 0.6s ease',
-            }}
-          >
-            <motion.img
-              src={project.image}
-              alt={project.title}
-              loading="lazy"
-              style={{
-                position: 'absolute',
-                inset: '-8% 0',
-                width: '100%',
-                height: '116%',
-                objectFit: 'cover',
-                filter: isActive ? 'brightness(0.94)' : 'brightness(0.82)',
-                transition: 'filter 0.6s ease',
-                y: imageParallaxY,
-                willChange: 'transform',
-              }}
-            />
-
-            {project.stage && (
-              <Suspense fallback={null}>
-                {project.stage === 'fresh' ? (
-                  <FreshCardStage active={isActive && !reduced && !paused} />
-                ) : project.stage === 'sary' ? (
-                  <SaryCardStage active={isActive && !reduced && !paused} />
-                ) : project.stage === 'report' ? (
-                  <ReportCardStage active={isActive && !reduced && !paused} />
-                ) : (
-                  <SampoCardStage active={isActive && !reduced && !paused} />
-                )}
-              </Suspense>
-            )}
-
-            {/* Soft project-tinted bloom */}
-            <div
-              aria-hidden
-              style={{
-                position: 'absolute',
-                inset: 0,
-                background: project.imageGlow,
-                mixBlendMode: 'soft-light',
-                pointerEvents: 'none',
-              }}
-            />
-
-            {/* Subtle vertical vignette */}
-            <div
-              aria-hidden
-              style={{
-                position: 'absolute',
-                inset: 0,
-                background:
-                  'linear-gradient(180deg, rgba(0,0,0,0.28) 0%, transparent 22%, transparent 78%, rgba(0,0,0,0.28) 100%)',
-                pointerEvents: 'none',
-              }}
-            />
-          </div>
-        </motion.div>
-      </motion.div>
-    </motion.article>
-  );
-}
-
-/* ── PROJECT CTA ───────────────────────────────────────────────────────
-   A single, semantic button. Text underline animates on hover; arrow
-   circle brightens to project accent.
-   ─────────────────────────────────────────────────────────────────────── */
-
-function ProjectCTA({
-  project,
-  isActive,
-  onClick,
-}: {
-  project: (typeof projects)[number];
-  isActive: boolean;
-  onClick: () => void;
-}) {
-  const [hover, setHover] = useState(false);
-  const accent = project.accentColor;
-
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      onMouseEnter={() => setHover(true)}
-      onMouseLeave={() => setHover(false)}
-      onFocus={() => setHover(true)}
-      onBlur={() => setHover(false)}
-      style={{
-        appearance: 'none',
-        background: 'transparent',
-        border: 'none',
-        padding: 0,
-        cursor: 'pointer',
-        display: 'inline-flex',
-        alignItems: 'center',
-        gap: 14,
-        fontFamily: 'Inter, system-ui, sans-serif',
-      }}
-      aria-label={`View case study: ${project.title}`}
-    >
-      <span
-        style={{
-          position: 'relative',
-          fontSize: 14,
-          fontWeight: 600,
-          color:
-            hover || isActive ? 'rgba(255,255,255,0.95)' : 'rgba(255,255,255,0.55)',
-          transition: 'color 0.35s ease',
-        }}
-      >
-        View case study
-        <motion.span
-          aria-hidden
-          animate={{ scaleX: hover ? 1 : 0.35 }}
-          transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-          style={{
-            position: 'absolute',
-            left: 0,
-            right: 0,
-            bottom: -6,
-            height: 1,
-            background: accent,
-            transformOrigin: 'left',
-            opacity: hover ? 1 : 0.55,
-          }}
-        />
-      </span>
-      <motion.span
-        aria-hidden
-        animate={{
-          background: hover ? accent : 'rgba(255,255,255,0.04)',
-          borderColor: hover ? accent : 'rgba(255,255,255,0.14)',
-          x: hover ? 2 : 0,
-        }}
-        transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-        style={{
-          width: 32,
-          height: 32,
-          borderRadius: '50%',
-          border: '1px solid',
-          display: 'inline-flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-      >
-        <ArrowUpRight
-          size={14}
-          color={hover ? '#0A0A0A' : 'rgba(255,255,255,0.65)'}
-          style={{ transition: 'color 0.35s ease' }}
-        />
-      </motion.span>
-    </button>
   );
 }

@@ -5,6 +5,7 @@ import { CaseShell } from './_shared/CaseShell';
 import { ChapterTitle } from './_shared/ChapterTitle';
 import { CaseIntro, Takeaway, Learnings } from './_shared/CaseLayout';
 import { reveal } from './_shared/CaseBits';
+import { Section as ChapterSection } from './_shared/Section';
 import type { Chapter, CaseStudyComponentProps } from './_shared/types';
 
 /* ── How I lead design teams ─────────────────────────
@@ -169,7 +170,7 @@ const PRACTICES: { title: string; steps: string[]; story: string; principle: str
   {
     title: 'Turning critique into a decision',
     steps: ['Show the reasoning', 'Challenge the work', 'Record the decision'],
-    story: 'In a crit the designer explains the choice and the open question, not just the screens. We challenge the work against the concern, never personal taste. Then we write the decision down so it carries into the next step.',
+    story: 'In a crit the designer explains the choice and the open question behind the screens. We challenge the work against the concern, never personal taste. Then we write the decision down so it carries into the next step.',
     principle: 'A rhythm people can rely on',
   },
   {
@@ -211,22 +212,8 @@ function Practices() {
   );
 }
 
-function Section({ i, tone, title, lead, children }: { i: number; tone?: 'teal'; title: string; lead: string; children: ReactNode }) {
-  const c = CHAPTERS[i];
-  return (
-    <>
-      <ChapterTitle chapter={c} total={TOTAL} tone={tone} />
-      <section id={c.id} className="mb-28 md:mb-36 scroll-mt-24">
-        <motion.h2 {...reveal} className="text-white text-3xl md:text-5xl font-semibold tracking-[-0.03em] leading-[1.05] max-w-3xl">
-          {title}
-        </motion.h2>
-        <motion.p {...reveal} className="text-white/55 text-base md:text-lg leading-relaxed max-w-2xl mt-4 mb-10 md:mb-12">
-          {lead}
-        </motion.p>
-        <motion.div {...reveal}>{children}</motion.div>
-      </section>
-    </>
-  );
+function Section({ i, ...rest }: { i: number; tone?: 'teal'; title: string; lead: string; children: ReactNode }) {
+  return <ChapterSection chapter={CHAPTERS[i]} total={TOTAL} {...rest} />;
 }
 
 const Panel = ({ children, className = '' }: { children: ReactNode; className?: string }) => (
@@ -472,10 +459,10 @@ function OkrFormat() {
 const BAR = ['Storytelling', 'Rationale', 'Quality', 'Prioritisation'];
 const STORY: { t: string; d: string; shows: number[]; grow?: boolean }[] = [
   { t: 'Intro chat', d: 'Mindset first: what they are curious about, and how they talk about the problems they want to solve.', shows: [0] },
-  { t: 'Portfolio interview', d: 'The thinking behind the work, not the pixels: why each call was made, and what they would change now.', shows: [1, 2] },
+  { t: 'Portfolio interview', d: 'The thinking behind the work: why each call was made, and what they would change now.', shows: [1, 2] },
   { t: 'Take-home, 6 days', d: 'An open brief with no single right answer, the same for every finalist. It shows how they frame a problem and where they take it further.', shows: [0, 1, 2, 3] },
   { t: 'Presentation', d: 'How they tell the story, defend their trade-offs and choose what matters first.', shows: [0, 1, 3] },
-  { t: 'Decision in 2–4 weeks', d: 'One decision, made against the same four things for everyone.', shows: [0, 1, 2, 3] },
+  { t: 'Decision in 2 to 4 weeks', d: 'One decision, made against the same four things for everyone.', shows: [0, 1, 2, 3] },
   { t: 'Then, the team', d: 'Bi-weekly 1:1s keep growing the same mindset: the four things become a growth plan.', shows: [0, 1, 2, 3], grow: true },
 ];
 
@@ -586,7 +573,7 @@ function HiringStory() {
 const PROOF: { where: string; when: string; role: string; points: [string, string][] }[] = [
   {
     where: 'Sary',
-    when: '2021 – 2023',
+    when: '2021 to 2023',
     role: 'Senior Product Designer → Product Design Lead',
     points: [
       ['8', 'designers across 3 streams'],
@@ -596,7 +583,7 @@ const PROOF: { where: string; when: string; role: string; points: [string, strin
   },
   {
     where: 'Lobah',
-    when: '2025 – now',
+    when: '2025 to now',
     role: 'Lead Game Product Designer',
     points: [
       ['4+', 'game UI and UX designers'],
@@ -618,7 +605,7 @@ export function LeadershipCaseStudy({ onBack, onNext }: CaseStudyComponentProps)
             meta={[
               ['Focus', 'Design leadership'],
               ['Teams', 'Sary, Lobah'],
-              ['Years', '2021 – now'],
+              ['Years', '2021 to now'],
             ]}
             glance={{ problem: "Keeping a growing design team aligned across several product streams.", role: "Product Design Lead at Sary, Lead Game Product Designer at Lobah", result: "+40% design velocity at Sary, with 8 designers across 3 streams." }}
             title="How I lead design teams."
@@ -736,8 +723,7 @@ export function LeadershipCaseStudy({ onBack, onNext }: CaseStudyComponentProps)
           accent={ACCENT}
           deep={DEEP}
         >
-          A team doesn’t need more pressure. It needs an owner for every objective, a rhythm people can rely on, and one source
-          of truth.
+          What helps a team most: an owner for every objective, a rhythm people can rely on, and one source of truth.
         </Takeaway>
       </div>
     </CaseShell>

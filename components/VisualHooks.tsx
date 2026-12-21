@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowLeft, ArrowRight, Leaf, Pause, Play, RotateCcw, X } from 'lucide-react';
 import { useLang } from '../lib/i18n';
+import { SectionHeader } from './SectionHeader';
 import { LiveBasket } from './live/LiveBasket';
 import { LiveRoute } from './live/LiveRoute';
 import { isTouch, usePageScrolling } from './live/LiveKit';
@@ -833,27 +834,13 @@ export function VisualHooks() {
   return (
     <div className="relative w-full" style={{ marginBottom: 104 }}>
       <div className="mx-auto mb-10 flex max-w-[1320px] flex-col items-center px-4 text-center md:px-8">
-        <motion.h2
-          initial={{ opacity: 0, y: 26 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: '-60px' }}
-          transition={{ duration: 1.0, ease: EASE }}
-          className="m-0"
-          style={{ fontSize: 'clamp(40px, 5.6vw, 80px)', fontFamily: "'Inter Tight', Inter, system-ui, sans-serif", fontWeight: 600, letterSpacing: '-0.045em', lineHeight: 1 }}
-        >
-          <span style={{ color: '#fff' }}>{tr('Shots', 'لقطات')}</span>{' '}
-          <span style={{ color: 'rgba(255,255,255,0.42)' }}>{tr('that move.', 'تتحرك.')}</span>
-        </motion.h2>
-        <motion.p
-          initial={{ opacity: 0, y: 14 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: '-60px' }}
-          transition={{ duration: 0.9, delay: 0.15, ease: EASE }}
-          className="mx-auto mt-5 max-w-[560px] text-[16px] leading-[1.6] text-white/60"
-          style={{ fontFamily: 'Inter, system-ui, sans-serif' }}
-        >
-          {tr('Real screens from two products I designed. Open any shot to watch the flow play out.', 'شاشات حقيقية من منتجين صمّمتهما. افتح أي لقطة لتشاهد التجربة تتحرك.')}
-        </motion.p>
+        <SectionHeader
+          title={tr('Shots', 'لقطات')}
+          flourish={tr('that move.', 'تتحرك.')}
+          subtitle={tr('Real screens from two products I designed. Open any shot to watch the flow play out.', 'شاشات حقيقية من منتجين صمّمتهما. افتح أي لقطة لتشاهد التجربة تتحرك.')}
+          marginBottom={0}
+          style={{ padding: 0 }}
+        />
         <div className="mt-7 flex flex-wrap items-center justify-center gap-2" role="group" aria-label={tr('Filter shots by project', 'تصفية اللقطات حسب المشروع')} style={{ fontFamily: 'Inter, system-ui, sans-serif' }}>
           {([null, 'fresh', 'Sary'] as const).map((p) => {
             const on = only === p;

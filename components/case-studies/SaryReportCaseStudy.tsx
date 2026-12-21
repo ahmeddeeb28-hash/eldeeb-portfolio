@@ -17,7 +17,7 @@ import { BuildStory } from './report/BuildStory';
    Source: the two "Usability Performance Report" Figma files. */
 
 const ACCENT = PAPER_INK;
-const PAPER = 'linear-gradient(135deg, #F7FBFF 0%, #E9F2FA 100%)';
+const PAPER = '#EFF5FB';
 const IMG = '/images/case-studies/sary-report';
 
 const CHAPTERS: Chapter[] = [
@@ -100,8 +100,7 @@ export function SaryReportCaseStudy({ onBack, onNext }: CaseStudyComponentProps)
             role="Senior Product Designer, Experience Design at Sary, Q4 2022"
             did={
               <>
-                <p>Every quarter I wrote one report on how Sary’s app was doing, journey by journey: what converted, where shoppers dropped off, and what we should fix next.</p>
-                <p>The numbers told me where shoppers left. The heatmaps told me why.</p>
+                <p>For each journey I put the funnel, the conversion by surface and the heatmaps side by side, and turned them into a fix list for the team.</p>
               </>
             }
             calls={[
@@ -124,7 +123,7 @@ export function SaryReportCaseStudy({ onBack, onNext }: CaseStudyComponentProps)
           <motion.div {...reveal} className="rounded-[28px] p-5 md:p-10" style={{ background: PAPER }}>
             <Funnel />
             <p className="text-[13px] mt-6" style={{ color: '#5B6478' }}>
-              Each step shows how many shoppers reached it, out of everyone who viewed the catalogue in Q4. Point at or tap a step to see what we found there.
+              Each step shows how many shoppers reached it, out of everyone who viewed the catalogue in Q4. Point at or tap a step to see what I found there.
             </p>
           </motion.div>
         </section>
@@ -193,9 +192,9 @@ export function SaryReportCaseStudy({ onBack, onNext }: CaseStudyComponentProps)
           <BuildStory />
           <Learnings accent={ACCENT}>
             <p>
-              A report only matters if it changes what the team does next. The numbers showed where shoppers left and the
-              heatmaps showed why; putting the two side by side is what turned a quarterly deck into a list of fixes. Rebuilding
-              it as a live page taught me the same thing again: people act on what they can explore, not on what they skim once.
+              A report only matters if it changes what the team does next. Putting the funnel and the heatmaps side by side is
+              what turned a quarterly deck into a list of fixes. Rebuilding it as a live page taught me the same thing again:
+              people act on what they can explore.
             </p>
           </Learnings>
           <p className="text-white/35 text-xs mt-16">Figures are from Sary’s Q4 2022 report. Heatmaps and screens are from the original board.</p>

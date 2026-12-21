@@ -2,31 +2,31 @@
   "site": "https://deeb.design",
   "pages": {
     "/": {
-      "title": "Ahmad Eldeeb — Lead Product Designer · AI Product Builder · Design Systems",
-      "description": "Research-driven product design at the intersection of design, artificial intelligence, and human-centered thinking.",
+      "title": "Ahmad Eldeeb · Lead Product Designer · AI Product Builder · Design Systems",
+      "description": "Lead product designer. I design products and lead design teams across e-commerce, fintech, SaaS, AI and games.",
       "image": "/og-image.png",
-      "imageAlt": "Ahmad Eldeeb — Lead Product Designer. Driving growth and AI.",
+      "imageAlt": "Ahmad Eldeeb · Lead Product Designer",
       "type": "website"
     },
     "/about": {
       "title": "My Story · Ahmad Eldeeb",
       "description": "I lead product design teams and design digital products, design systems and AI tools. My work spans e-commerce, SaaS, fintech, AI and gaming, with teams across Europe and the Gulf.",
       "image": "/og-image.png",
-      "imageAlt": "Ahmad Eldeeb — Lead Product Designer",
+      "imageAlt": "Ahmad Eldeeb · Lead Product Designer",
       "type": "profile"
     },
     "/podcast": {
       "title": "Podcast · Ahmad Eldeeb",
       "description": "Deeb Talks, my design series on YouTube. Blueprint, the product design podcast I co-host in Arabic. And my episode as a guest on Ask Designer.",
       "image": "/og-image.png",
-      "imageAlt": "Ahmad Eldeeb — Lead Product Designer",
+      "imageAlt": "Ahmad Eldeeb · Lead Product Designer",
       "type": "website"
     },
     "/connect": {
       "title": "Connect · Ahmad Eldeeb",
       "description": "Where to find me: Deeb Talks on YouTube and Spotify, weekly product breakdowns on Instagram, and the latest episode.",
       "image": "/og-image.png",
-      "imageAlt": "Ahmad Eldeeb — Lead Product Designer",
+      "imageAlt": "Ahmad Eldeeb · Lead Product Designer",
       "type": "website"
     },
     "/work/sary-repeat-customers": {
@@ -59,7 +59,7 @@
     },
     "/work/sary-design-leadership": {
       "title": "How I lead design teams · Ahmad Eldeeb",
-      "description": "My design leadership playbook: five principles, rituals from a day to a quarter, one owner per objective, and one bar for hiring and growth. Proven at Sary and Lobah.",
+      "description": "My design leadership playbook: five principles, rituals from a day to a quarter, one owner per objective, and one bar for hiring and growth. I used it at Sary and Lobah.",
       "image": "/og/sary-design-leadership.jpg",
       "imageAlt": "Design leadership case study: the rhythm from a day to a quarter",
       "type": "article"
