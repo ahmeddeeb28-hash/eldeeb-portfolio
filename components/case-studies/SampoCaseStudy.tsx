@@ -604,7 +604,7 @@ export function SampoCaseStudy({ onBack, onNext }: CaseStudyComponentProps) {
               that touches people’s prices, that shared definition of success mattered as much as the interface.
             </p>
           </Learnings>
-          <Takeaway accent={ACCENT} deep="#2A1C8F" label="What held it together" note="All figures are sample data from the design boards.">
+          <Takeaway accent={ACCENT} deep="#2A1C8F" label="What held it together" note="Figures on the screens are sample data from the design boards.">
             <span style={{ color: ACCENT }}>Explain before you ask.</span> Show ranges instead of one forecast. Make leaving cheap. Let
             status travel.
           </Takeaway>

@@ -31,7 +31,7 @@ type Stat = { v: number; pre?: string; suf?: string; dp?: number; k: string; not
 const STATS: Record<string, Stat[]> = {
   'sary-design-leadership': [
     { v: 40, pre: '+', suf: '%', k: 'Design velocity', note: 'brief to dev-ready' },
-    { v: 12, suf: '+', k: 'Designers led' },
+    { v: 8, k: 'Designers led at Sary' },
     { v: 30, suf: '%', k: 'Faster handoff' },
   ],
   'sary-repeat-customers': [

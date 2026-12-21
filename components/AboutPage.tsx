@@ -234,7 +234,7 @@ const CURRENT_ROLE: Role = {
   stamps: [{ city: 'Warsaw', country: 'PL', flag: 'PL' }],
   lines: [
     'Directing design across three titles (Samla, IceBreaker, Jackaroo) on one shared game design system.',
-    'Rebuilt onboarding and progression so players get into a game sooner.',
+    'Rebuilt onboarding and progression, cutting time to play 40%.',
     'Run UX review, game QA, and roadmap alignment across product, engineering, and art.',
   ],
   current: true,
@@ -263,8 +263,8 @@ const PAST_ROLES: Role[] = [
     stamps: [{ city: 'Riyadh', country: 'SA', flag: 'SA' }],
     lines: [
       'Redesigned the core savings experience for a Saudi fintech, lifting weekly active users 22%.',
-      'Built segmented notifications and a visual savings tracker: +35% open rate, +27% feature adoption.',
-      'Co-authored the Tawuniya partnership BRD (+15% lead generation) and mentored the team to 20% faster delivery.',
+      'Rebuilt notification segmentation: +35% open rate, +27% feature adoption. Added a visual savings tracker that grew engagement 22% week over week.',
+      'Co-authored the Tawuniya partnership BRD (+15% lead generation) and mentored the team to 20% higher design velocity.',
     ],
   },
   {
@@ -277,7 +277,7 @@ const PAST_ROLES: Role[] = [
     lines: [
       'Senior Product Designer (Sep 2021 to Dec 2022), then Product Design Lead (Jan 2023 to Sep 2023): managed 8 designers across 3 product squads and raised design velocity 40%.',
       'Rolled out a tokenized design system to 25+ engineers, cutting handoff time 30%.',
-      'Redesigned driver delivery and B2B checkout: +36% order-closure accuracy, 20% fewer delivery failures.',
+      'Redesigned driver delivery (+36% order-closure accuracy, 20% fewer delivery failures) and B2B purchasing (+6% order conversion).',
     ],
   },
   {
@@ -288,9 +288,20 @@ const PAST_ROLES: Role[] = [
     location: 'Kuwait City, Kuwait',
     stamps: [{ city: 'Kuwait', country: 'KW', flag: 'KW' }],
     lines: [
-      'Shipped 10+ features across web and app for a Gulf commerce platform, accelerating delivery 25%.',
+      'Led design across 10+ web and app launches for a Gulf restaurant commerce platform.',
       'Redesigned the marketing site (+22% visitor-to-signup) and storefront checkout (+15% completed orders).',
       'Launched dine-in and subscription tooling, lifting repeat order frequency 28%.',
+    ],
+  },
+  {
+    role: 'Senior Product Designer',
+    company: 'Nafas',
+    domain: 'Wellness',
+    period: 'Mar 2020 to Jun 2020',
+    location: 'Riyadh, Saudi Arabia',
+    stamps: [{ city: 'Riyadh', country: 'SA', flag: 'SA' }],
+    lines: [
+      'Helped shape the first version of a meditation and wellness app, from concept through development. It was later acquired.',
     ],
   },
   {

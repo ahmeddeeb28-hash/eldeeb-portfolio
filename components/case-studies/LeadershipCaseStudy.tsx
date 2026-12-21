@@ -285,8 +285,8 @@ function PopAvatar({ target }: { target: RefObject<HTMLElement | null> }) {
 /* ── 01 ───────────────────────────────────────────── */
 
 const SCALE: [string, string][] = [
-  ['10+', 'years in product design'],
-  ['12+', 'designers led'],
+  ['7+', 'years in product design'],
+  ['8', 'designers led at Sary'],
   ['2', 'teams: Sary and Lobah'],
 ];
 
@@ -586,8 +586,8 @@ const PROOF: { where: string; when: string; role: string; points: [string, strin
     when: '2025 to now',
     role: 'Lead Game Product Designer',
     points: [
-      ['4+', 'game UI and UX designers'],
-      ['4', 'products, PC and mobile'],
+      ['3', 'titles: Samla, IceBreaker, Jackaroo'],
+      ['−40%', 'time to play'],
     ],
   },
 ];
