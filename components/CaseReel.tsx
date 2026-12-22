@@ -31,7 +31,7 @@ type Stat = { v: number; pre?: string; suf?: string; dp?: number; k: string; not
 const STATS: Record<string, Stat[]> = {
   'sary-design-leadership': [
     { v: 40, pre: '+', suf: '%', k: 'Design velocity', note: 'brief to dev-ready' },
-    { v: 12, suf: '+', k: 'Designers led' },
+    { v: 8, k: 'Designers led at Sary' },
     { v: 30, suf: '%', k: 'Faster handoff' },
   ],
   'sary-repeat-customers': [
@@ -60,7 +60,7 @@ const STATS: Record<string, Stat[]> = {
 const COPY: Record<string, { name: string; line: string; tint: string; beats: string[] }> = {
   'sary-design-leadership': {
     name: 'How I lead design teams',
-    line: 'One owner per objective, a steady rhythm, one source of truth. Proven at Sary and Lobah.',
+    line: 'One owner per objective, a steady rhythm, one source of truth. I used it at Sary and Lobah.',
     tint: '#0343F8',
     beats: ['Building the team behind the product', 'Making a priority actionable', 'Turning critique into a decision', 'Coaching through the work'],
   },
@@ -100,7 +100,7 @@ const COPY: Record<string, { name: string; line: string; tint: string; beats: st
 const COPY_AR: Record<string, { name: string; line: string; beats: string[] }> = {
   'sary-design-leadership': {
     name: 'هكذا أقود فرق التصميم',
-    line: 'لكل هدف صاحب واحد، وللعمل إيقاع ثابت، وللقرار مرجع واحد. طريقة اختبرتها في Lobah وفي ساري.',
+    line: 'لكل هدف صاحب واحد، وللعمل إيقاع ثابت، وللقرار مرجع واحد. استخدمتها في ساري وفي Lobah.',
     beats: ['أبني الفريق قبل المنتج', 'أحوّل الأولوية إلى خطوة لها صاحب', 'أحوّل النقد إلى قرار', 'وأدرّب الفريق داخل العمل نفسه'],
   },
   'sary-repeat-customers': {
@@ -193,7 +193,7 @@ function SaryStage({ p }: { p: MotionValue<number> }) {
 
 function TapCount({ n }: { n: number }) {
   return (
-    <div className="absolute -left-4 md:-left-24 top-[14%] rounded-2xl px-4 py-3 text-white shadow-[0_20px_40px_-20px_rgba(0,0,0,0.7)]" style={{ background: 'rgba(16,18,24,0.78)', backdropFilter: 'blur(14px)', WebkitBackdropFilter: 'blur(14px)', border: '1px solid rgba(255,255,255,0.12)' }}>
+    <div className="absolute -left-4 md:-left-24 top-[14%] rounded-2xl px-4 py-3 text-white shadow-[0_20px_40px_-20px_rgba(0,0,0,0.7)]" style={{ background: '#101218', border: '1px solid rgba(255,255,255,0.12)' }}>
       <p className="text-3xl md:text-4xl font-semibold tabular-nums leading-none tracking-tight">{n}</p>
       <p className="text-[11px] text-white/55 mt-1">taps to restock</p>
     </div>
@@ -241,7 +241,7 @@ function ReportStage({ p }: { p: MotionValue<number> }) {
           <img src="/images/case-studies/sary-report/heat-2-screen.webp" alt="" aria-hidden className="flex-1 min-h-0 w-full object-cover object-top" />
           <span aria-hidden className="absolute bottom-[2.2cqi] left-1/2 -translate-x-1/2 h-[1.3cqi] w-[34cqi] rounded-full bg-[#0F1B3D]/80" />
         </div>
-        <span className="absolute left-[7cqi] bottom-[9cqi] rounded-full bg-[#0F1B3D]/80 backdrop-blur text-white text-[4.4cqi] font-semibold px-[3.5cqi] py-[1.2cqi]">Discover heatmap</span>
+        <span className="absolute left-[7cqi] bottom-[9cqi] rounded-full bg-[#0F1B3D] text-white text-[4.4cqi] font-semibold px-[3.5cqi] py-[1.2cqi]">Discover heatmap</span>
        </div>
       </div>
     </div>
@@ -406,10 +406,6 @@ function VaultStage({ p }: { p: MotionValue<number> }) {
       {w > 0 && (
         <>
           <div
-            className="absolute left-1/2 top-1/2 w-[70%] aspect-square -translate-x-1/2 -translate-y-1/2 rounded-full pointer-events-none"
-            style={{ background: 'radial-gradient(circle, rgba(169,235,96,0.16) 0%, transparent 65%)' }}
-          />
-          <div
             className={`absolute left-1/2 top-1/2 ${ease}`}
             style={{
               width: w * 0.92,
@@ -475,45 +471,36 @@ function FreshWord({ color, size }: { color: string; size: number | string }) {
   );
 }
 
-/* The logo is stamped into the card: a tone of the card's own colour,
-   a shade on its upper edge and a thin highlight on its lower edge, as
-   if pressed into the surface. Done with
-   drop-shadows so it works in every browser; the brand is still named
-   for screen readers. */
-type Engrave = { ink: string; cut: string; filter: string };
+/* The logo in a tone of the card's own colour; the brand is still
+   named for screen readers. */
+type Engrave = { ink: string; cut: string };
 /* Each ink clears 4.5:1 against the card behind it (measured on the
    colour where the lockup sits), so the logo and the "Q4 ’22 report"
-   text stay readable; the pressed-in look comes from the edges. */
+   text stay readable. */
 const ENGRAVE: Record<string, Engrave> = {
   'vault-split': {
     ink: '#A9EB60', // 11:1 on #16280F
     cut: '#16280F',
-    filter: 'drop-shadow(0 -1px 0 rgba(3,10,2,0.8)) drop-shadow(0 1px 0 rgba(220,250,190,0.14))',
   },
   'sary-design-leadership': {
     ink: '#0343F8', // 6.9:1 on #F2F3EE
     cut: '#F2F3EE',
-    filter: 'drop-shadow(0 1px 0 rgba(255,255,255,1)) drop-shadow(0 -1px 0 rgba(1,20,80,0.3))',
   },
   'sary-repeat-customers': {
     ink: '#C0C7DF', // 6.4:1 on #1D368D
     cut: '#1D368D',
-    filter: 'drop-shadow(0 -1px 0 rgba(4,10,40,0.75)) drop-shadow(0 1px 0 rgba(255,255,255,0.14))',
   },
   'sary-usability-report': {
     ink: '#4860A1', // 5.6:1 on #F2F6FB
     cut: '#F2F6FB',
-    filter: 'drop-shadow(0 1px 0 rgba(255,255,255,1)) drop-shadow(0 -1px 0 rgba(15,27,61,0.35))',
   },
   'sampo-ai-pricing': {
     ink: '#ACA8DF', // 6.8:1 on #211A60
     cut: '#211A60',
-    filter: 'drop-shadow(0 -1px 0 rgba(4,2,20,0.8)) drop-shadow(0 1px 0 rgba(207,203,255,0.16))',
   },
   'fresh-order-placed': {
     ink: '#2E7355', // 5.1:1 on #E6F6ED
     cut: '#E6F6ED',
-    filter: 'drop-shadow(0 1px 0 rgba(255,255,255,1)) drop-shadow(0 -1px 0 rgba(10,61,39,0.35))',
   },
 };
 
@@ -537,8 +524,8 @@ const LOCKUP: Record<string, (e: Engrave) => ReactNode> = {
   'sampo-ai-pricing': (e) => (
     <span className="inline-flex items-center gap-2.5">
       <SampoSquare size={32} color={e.ink} cut={e.cut} />
-      <b className="text-[16px] tracking-[0.12em]" style={{ color: e.ink }}>
-        SAMPO AI
+      <b className="text-[16px]" style={{ color: e.ink }}>
+        Sampo AI
       </b>
     </span>
   ),
@@ -576,7 +563,7 @@ type Theme = {
 const THEMES: Record<string, Theme> = {
   'vault-split': {
     // the product's own forest green and lime
-    bg: 'radial-gradient(ellipse 70% 80% at 85% 15%, #2A4A18 0%, transparent 62%), linear-gradient(160deg, #1A3010 0%, #0B1607 75%)',
+    bg: '#16280F',
     border: 'rgba(169,235,96,0.22)',
     kicker: 'rgba(221,245,194,0.7)',
     ink: '#FFFFFF',
@@ -589,7 +576,7 @@ const THEMES: Record<string, Theme> = {
   },
   'sary-design-leadership': {
     // the illustrations' own paper, ink and royal blue
-    bg: 'radial-gradient(ellipse 70% 80% at 88% 12%, rgba(3,67,248,0.10) 0%, transparent 60%), linear-gradient(160deg, #F2F3EE 0%, #E9E9E2 100%)',
+    bg: '#F2F3EE',
     border: 'rgba(16,18,22,0.12)',
     kicker: '#55565E',
     ink: '#101216',
@@ -601,7 +588,7 @@ const THEMES: Record<string, Theme> = {
     beatOff: 'rgba(16,18,22,0.14)',
   },
   'sary-repeat-customers': {
-    bg: 'radial-gradient(ellipse 80% 90% at 85% 10%, #2B4BC0 0%, transparent 62%), linear-gradient(160deg, #1D368D 0%, #0E1A47 70%)',
+    bg: '#1D368D',
     border: 'rgba(255,255,255,0.16)',
     kicker: 'rgba(255,255,255,0.66)', // 5.6:1 on the Sary navy
     ink: '#FFFFFF',
@@ -613,7 +600,7 @@ const THEMES: Record<string, Theme> = {
     beatOff: 'rgba(255,255,255,0.2)',
   },
   'sary-usability-report': {
-    bg: 'linear-gradient(180deg, #F4F8FC 0%, #E6EEF8 100%)',
+    bg: '#F2F6FB',
     border: 'rgba(30,58,138,0.14)',
     kicker: '#5B6478',
     ink: '#0F1B3D',
@@ -630,7 +617,7 @@ const THEMES: Record<string, Theme> = {
     ),
   },
   'sampo-ai-pricing': {
-    bg: 'radial-gradient(ellipse 70% 80% at 80% 20%, #4C3FD9 0%, transparent 62%), linear-gradient(160deg, #20185E 0%, #0B0820 75%)',
+    bg: '#211A60',
     border: 'rgba(139,133,255,0.28)',
     kicker: 'rgba(207,203,255,0.7)',
     ink: '#FFFFFF',
@@ -642,7 +629,7 @@ const THEMES: Record<string, Theme> = {
     beatOff: 'rgba(139,133,255,0.2)',
   },
   'fresh-order-placed': {
-    bg: 'radial-gradient(ellipse 70% 80% at 85% 15%, #CFF3DD 0%, transparent 60%), linear-gradient(160deg, #EAF8F0 0%, #D6F0E1 100%)',
+    bg: '#E6F6ED',
     border: 'rgba(14,122,78,0.18)',
     kicker: '#3E7A5C',
     ink: '#0A3D27',
@@ -780,7 +767,7 @@ function Card({
           <div>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mb-5 md:mb-6">
               {LOCKUP[project.id] && (
-                <span className="inline-flex" style={{ filter: ENGRAVE[project.id].filter }}>
+                <span className="inline-flex">
                   {LOCKUP[project.id](ENGRAVE[project.id])}
                 </span>
               )}

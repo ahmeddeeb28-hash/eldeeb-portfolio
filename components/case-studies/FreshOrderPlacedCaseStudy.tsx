@@ -30,13 +30,13 @@ const POSTER = '/images/case-studies/fresh/film-poster.webp';
 
 const CHAPTERS: Chapter[] = [
   { id: 'overview', num: '01', roman: 'I', label: 'Overview', beat: 'The screen after Pay.' },
-  { id: 'problem', num: '02', roman: 'II', label: 'Problem', beat: 'Where we saw it.' },
-  { id: 'insight', num: '03', roman: 'III', label: 'Insights', beat: 'What we learned.' },
+  { id: 'problem', num: '02', roman: 'II', label: 'Problem', beat: 'Where I saw it.' },
+  { id: 'insight', num: '03', roman: 'III', label: 'Insights', beat: 'What I learned.' },
   { id: 'standards', num: '04', roman: 'IV', label: 'Standards', beat: 'Rules for every screen.' },
   { id: 'screens', num: '05', roman: 'V', label: 'Screens', beat: 'Every state, side by side.' },
-  { id: 'cases', num: '06', roman: 'VI', label: 'Use Cases', beat: 'Each state and its design.' },
+  { id: 'cases', num: '06', roman: 'VI', label: 'Use cases', beat: 'Each state and its design.' },
   { id: 'motion', num: '07', roman: 'VII', label: 'Motion', beat: 'Try the five seconds yourself.' },
-  { id: 'impact', num: '08', roman: 'VIII', label: 'Impact', beat: 'What we measure.' },
+  { id: 'impact', num: '08', roman: 'VIII', label: 'Impact', beat: 'What gets measured.' },
 ];
 
 /* Where the problem showed up. Summaries, not quotes. */
@@ -72,7 +72,7 @@ const INSIGHTS = [
   {
     n: '02',
     t: 'Mistakes show up at the last second.',
-    d: 'An old address or a wrong quantity is easy to spot once the order feels final. That was the moment we had no fix for.',
+    d: 'An old address or a wrong quantity is easy to spot once the order feels final. That was the moment the app had no fix for.',
   },
   {
     n: '03',
@@ -203,7 +203,7 @@ const USE_CASES: UseCase[] = [
     id: 'late',
     title: 'Running late',
     state: 'late',
-    what: 'We tell people first: how late, why, and a credit added to their wallet.',
+    what: 'The app tells people first: how late, why, and a credit added to their wallet.',
     why: 'Telling people early keeps their trust.',
     shown: 'Orders behind the promised time',
     measured: '“Where’s my food?” contacts',
@@ -285,7 +285,7 @@ export function FreshOrderPlacedCaseStudy({ onBack, onNext }: CaseStudyComponent
               length="0:47"
               accent={ACCENT}
               buttonTint="#103F2D"
-              background="radial-gradient(ellipse 70% 80% at 50% 30%, #173a2b 0%, #0F1311 70%)"
+              background="#0F1311"
               fallback={<LoopingPhone width={200} />}
               decor="Order placed"
               ticker={['5 second window', 'Edit before cancel', 'Sent to Vapiano', 'fresh', 'Arrives 19:45']}
@@ -294,10 +294,10 @@ export function FreshOrderPlacedCaseStudy({ onBack, onNext }: CaseStudyComponent
           <MyPart
             accent={ACCENT}
             role="Product Designer (Freelance) at fresh"
-            did={<p>I used those seconds to let people fix the two most costly mistakes, a wrong address and wrong items, then sent them straight to tracking.</p>}
+            did={<p>I designed the whole moment, from the Figma storyboard to the coded prototype, with one clock for the ring and the cancel window.</p>}
             calls={[
-              { call: 'Turn the wait after Pay into a 5 second window', why: 'A wrong address is the most expensive mistake. This catches it before the kitchen starts.', instead: 'A spinner after Pay.' },
-              { call: 'Edit before cancel', why: 'If cancel is the only option, a quick correction turns into a lost order, a refund and often a ticket.', instead: 'Cancel as the only way to fix an order.' },
+              { call: 'Turn the wait after Pay into a 5 second window', why: 'People are already watching the screen, so it is the right moment to catch a wrong address or wrong items.', instead: 'A spinner after Pay.' },
+              { call: 'Edit before cancel', why: 'An edit pauses the clock and keeps the same order and payment.', instead: 'Cancel as the only way to fix an order.' },
             ]}
           />
         </section>
@@ -307,10 +307,10 @@ export function FreshOrderPlacedCaseStudy({ onBack, onNext }: CaseStudyComponent
         <section id="problem" className="mb-32 scroll-mt-24">
           <motion.div
             {...reveal}
-            className="relative rounded-[36px] border border-[#FF5F5F]/15 bg-gradient-to-b from-[#FF5F5F]/[0.04] to-transparent p-8 md:p-14 mb-16"
+            className="relative rounded-[36px] border border-[#FF5F5F]/15 bg-[#FF5F5F]/[0.04] p-8 md:p-14 mb-16"
           >
             <div className="flex items-center gap-2 mb-8">
-              <div className="w-1.5 h-1.5 rounded-full bg-[#FF5F5F] animate-pulse" />
+              <div className="w-1.5 h-1.5 rounded-full bg-[#FF5F5F]" />
               <span className="text-[#FF5F5F]/70 text-xs font-semibold">Problem statement</span>
             </div>
             <p className="text-white text-2xl md:text-4xl font-bold leading-[1.15] tracking-tight max-w-3xl mb-8">
@@ -321,7 +321,7 @@ export function FreshOrderPlacedCaseStudy({ onBack, onNext }: CaseStudyComponent
             </p>
           </motion.div>
 
-          <Eyebrow tone="#FF5F5F">How we detected it</Eyebrow>
+          <Eyebrow tone="#FF5F5F">How I spotted it</Eyebrow>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {SIGNALS.map((s, i) => (
               <motion.div
@@ -398,7 +398,7 @@ export function FreshOrderPlacedCaseStudy({ onBack, onNext }: CaseStudyComponent
             ))}
           </ol>
 
-          <Eyebrow>The numbers we chose to feature</Eyebrow>
+          <Eyebrow>The numbers I chose to feature</Eyebrow>
           <div className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_260px] gap-10 items-center">
             <div className="grid grid-cols-2 gap-3">
               {FEATURED.map((f, i) => (
@@ -452,11 +452,8 @@ export function FreshOrderPlacedCaseStudy({ onBack, onNext }: CaseStudyComponent
                 <MousePointerClick className="w-4 h-4" style={{ color: ACCENT }} />
                 Interactive prototype
               </span>
-              <span className="flex items-center gap-2 rounded-full border border-white/10 px-3 py-1 text-xs text-white/60 whitespace-nowrap">
-                <span className="relative flex w-1.5 h-1.5">
-                  <span className="absolute inset-0 rounded-full opacity-60 motion-safe:animate-ping" style={{ background: ACCENT }} />
-                  <span className="relative w-1.5 h-1.5 rounded-full" style={{ background: ACCENT }} />
-                </span>
+              <span className="inline-flex items-center gap-2 rounded-full border border-white/15 px-3 py-1 text-[13px] font-medium text-white/75 whitespace-nowrap">
+                <span className="w-1.5 h-1.5 rounded-full" style={{ background: ACCENT }} />
                 Live<span className="hidden sm:inline"> · tap to try</span>
               </span>
             </div>
@@ -469,7 +466,7 @@ export function FreshOrderPlacedCaseStudy({ onBack, onNext }: CaseStudyComponent
         {/* ── 08 IMPACT ── */}
         <ChapterTitle chapter={CHAPTERS[7]} />
         <section id="impact" className="mb-16 scroll-mt-24">
-          <LeadStats lead={SHIPPED[0]} note="Every moment between Pay and tracking, designed." rest={SHIPPED.slice(1)} accent={ACCENT} />
+          <LeadStats lead={SHIPPED[0]} note="What shipped." rest={SHIPPED.slice(1)} accent={ACCENT} />
 
           <motion.div {...reveal} className="grid md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-10 md:gap-16 mb-20">
             {(

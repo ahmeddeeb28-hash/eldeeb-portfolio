@@ -195,13 +195,6 @@ function CinemaStage({
 
   return (
     <div className="absolute inset-0 overflow-hidden">
-      {/* spotlight from above */}
-      <div
-        className="absolute inset-0"
-        style={{
-          background: `radial-gradient(ellipse 38% 70% at 50% 0%, ${accent}38 0%, transparent 70%)`,
-        }}
-      />
       {/* decorative lettering behind the phone */}
       <div className="absolute inset-0 flex items-center justify-center pointer-events-none" aria-hidden>
         <span
@@ -219,11 +212,6 @@ function CinemaStage({
       </div>
       {tickerRow(1, '7%')}
       {tickerRow(-1, '89%')}
-      {/* floor glow under the phone */}
-      <div
-        className="absolute left-1/2 -translate-x-1/2 bottom-[4%] w-[46%] h-[16%] rounded-[50%] blur-2xl"
-        style={{ background: `${accent}40` }}
-      />
       {/* the phone, centre stage, scaled to fill most of the frame's height */}
       <div ref={stage} className="absolute inset-0 flex items-center justify-center">
         <div ref={actor} className="origin-center" style={{ transform: `scale(${fit})` }}>
@@ -236,11 +224,7 @@ function CinemaStage({
           </motion.div>
         </div>
       </div>
-      {/* vignette and letterbox */}
-      <div
-        className="absolute inset-0 pointer-events-none"
-        style={{ background: 'radial-gradient(ellipse 75% 75% at 50% 50%, transparent 55%, rgba(0,0,0,.55) 100%)' }}
-      />
+      {/* letterbox */}
       <div className="absolute top-0 left-0 right-0 h-[3%] bg-black/70 pointer-events-none" />
       <div className="absolute bottom-0 left-0 right-0 h-[3%] bg-black/70 pointer-events-none" />
     </div>
@@ -284,10 +268,10 @@ export function UseCaseExplorer<T extends UseCase>({
               role="tab"
               aria-selected={i === active}
               onClick={() => setActive(i)}
-              className={`rounded-full px-4 py-2 text-xs font-bold transition-colors border ${
+              className={`inline-flex items-center rounded-full border px-3 py-1 text-[13px] font-medium transition-colors ${
                 i === active
                   ? 'bg-white text-black border-white'
-                  : 'border-white/10 text-white/60 hover:text-white hover:border-white/30'
+                  : 'border-white/15 text-white/75 hover:text-white hover:border-white/30'
               }`}
             >
               {u.code && <span className={i === active ? 'text-black/40' : 'text-white/30'}>{u.code} </span>}

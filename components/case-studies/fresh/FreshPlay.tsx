@@ -44,7 +44,7 @@ const PHONE: Record<Stage, PhoneState> = {
   cancelled: 'cancelled',
 };
 
-/* tappable parts glow while they can be tapped, and give way on press */
+/* tappable parts carry a thin ring while they can be tapped, and give way on press */
 const PLAY_CSS = `
 .fresh-play [data-act]{transition:transform .12s ease, box-shadow .2s ease}
 .fresh-play [data-act]:active{transform:scale(.95)}
@@ -52,9 +52,7 @@ const PLAY_CSS = `
 .fresh-play[data-stage="placing"] [data-act="items"],
 .fresh-play[data-stage="placing"] [data-act="cancel"],
 .fresh-play[data-stage="address"] [data-act="confirm"],
-.fresh-play[data-stage="items"] [data-act="confirm"]{cursor:pointer;animation:fresh-tap 1.4s ease-in-out infinite}
-@keyframes fresh-tap{0%,100%{box-shadow:0 0 0 0 rgba(31,157,99,.0)}50%{box-shadow:0 0 0 6px rgba(31,157,99,.28)}}
-@media (prefers-reduced-motion: reduce){.fresh-play [data-act]{animation:none!important}}
+.fresh-play[data-stage="items"] [data-act="confirm"]{cursor:pointer;box-shadow:0 0 0 1.5px rgba(31,157,99,.7)}
 `;
 
 export function FreshPlay({ width = 300 }: { width?: number }) {
@@ -168,7 +166,6 @@ export function FreshPlay({ width = 300 }: { width?: number }) {
           >
             <span className="absolute left-1/2 top-[74%] -translate-x-1/2 -translate-y-1/2 whitespace-nowrap inline-flex items-center gap-2.5 rounded-full bg-[#103F2D] text-white font-semibold text-[15px] pl-4 pr-5 py-3 shadow-[0_18px_40px_-12px_rgba(0,0,0,0.6)] group-hover:brightness-110 group-active:brightness-90 transition">
               <span className="relative flex w-2.5 h-2.5" aria-hidden>
-                <span className="absolute inset-0 rounded-full bg-[#5FE0A2] opacity-70 motion-safe:animate-ping" />
                 <span className="relative w-2.5 h-2.5 rounded-full bg-[#5FE0A2]" />
               </span>
               Tap to pay $24.19
@@ -180,7 +177,6 @@ export function FreshPlay({ width = 300 }: { width?: number }) {
         <span className="flex items-start gap-2.5 text-white/70 text-left max-w-[320px] sm:max-w-none">
           {!done && (
             <span className="relative flex w-2 h-2 flex-none mt-1.5" aria-hidden>
-              <span className="absolute inset-0 rounded-full bg-[#5FE0A2] opacity-60 motion-safe:animate-ping" />
               <span className="relative w-2 h-2 rounded-full bg-[#5FE0A2]" />
             </span>
           )}

@@ -2,6 +2,7 @@ import { motion, useReducedMotion } from 'motion/react';
 import { useRef } from 'react';
 import { ArrowLeft, ArrowRight, Linkedin } from 'lucide-react';
 import { useLang } from '../lib/i18n';
+import { SectionHeader } from './SectionHeader';
 
 /* ── Recommendations ─────────────────────────────────
    What people say about working with me, word for word from their
@@ -104,20 +105,22 @@ export function Testimonials() {
     <section id="recommendations" aria-labelledby="recommendations-title" className="relative bg-black py-24 md:py-32 overflow-hidden">
       <div className="mx-auto max-w-[1440px] px-4 md:px-6">
         <div className="flex flex-wrap items-end justify-between gap-6 mb-10 md:mb-14">
-          <div className="max-w-2xl">
-            <h2 id="recommendations-title" className="text-white font-extrabold tracking-[-0.045em] leading-[0.95]" style={{ fontSize: 'clamp(40px, 6vw, 80px)' }}>
-              {tr('In their words.', 'بلسان من عمل معي')}
-            </h2>
-            <p className="text-white/60 text-base md:text-xl leading-snug mt-4">
-              {tr('From Sary’s CEO, design and growth directors, and the designers who reported to me.', 'الرئيس التنفيذي لساري، ومديرو تصميم ونمو، ومصممون كانوا في فريقي. نقلتُ كلماتهم إلى العربية، والنص الأصلي على لينكدإن.')}
-            </p>
-          </div>
+          <SectionHeader
+            id="recommendations-title"
+            align="left"
+            title={tr('In their', 'بلسان')}
+            flourish={tr('words.', 'من عمل معي.')}
+            subtitle={tr('From Sary’s CEO, design and growth directors, and the designers who reported to me.', 'الرئيس التنفيذي لساري، ومديرو تصميم ونمو، ومصممون كانوا في فريقي. نقلتُ كلماتهم إلى العربية، والنص الأصلي على لينكدإن.')}
+            maxWidth={672}
+            marginBottom={0}
+            style={{ padding: 0 }}
+          />
           <div className="flex items-center gap-2">
             <a
               href={LINKEDIN_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 rounded-full border border-white/15 text-white/80 hover:text-white hover:border-white/30 text-sm font-medium px-4 py-2.5 me-2 transition-colors"
+              className="inline-flex items-center gap-2 text-white/70 hover:text-white text-[15px] font-medium me-4 transition-colors"
             >
               <Linkedin className="w-4 h-4" />
               {tr('All on LinkedIn', 'اقرأها على لينكدإن')}

@@ -39,9 +39,6 @@ export function PodcastPage({
             transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
             className="max-w-[680px] mx-auto text-center mb-12"
           >
-            <p className="text-sm mb-4" style={{ color: 'rgba(220,190,140,0.85)' }}>
-              Podcast
-            </p>
             <h1 className="text-white text-4xl md:text-6xl font-semibold tracking-[-0.04em] leading-[1.05]">
               Conversations about <span className="text-white/45">design.</span>
             </h1>

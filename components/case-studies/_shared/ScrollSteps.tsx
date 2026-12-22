@@ -112,7 +112,7 @@ export function ScrollSteps({ steps, accent, label }: { steps: Step[]; accent: s
                             className="flex flex-wrap gap-1.5 overflow-hidden pt-2.5"
                           >
                             {x.out.map((o) => (
-                              <span key={o} className="text-[11px] rounded-full px-2 py-0.5" style={{ color: '#CFCBFF', background: `${accent}1A` }}>
+                              <span key={o} className="inline-flex items-center rounded-full border border-white/15 px-3 py-1 text-[13px] font-medium text-white/75">
                                 {o}
                               </span>
                             ))}
@@ -137,7 +137,7 @@ export function ScrollSteps({ steps, accent, label }: { steps: Step[]; accent: s
         {/* the step on show */}
         <div
           className="relative overflow-hidden rounded-[24px] border border-white/[0.07] p-4 md:p-6 flex flex-col"
-          style={{ background: `radial-gradient(ellipse 70% 80% at 100% 0%, ${accent}1F 0%, transparent 60%), #0F0F12` }}
+          style={{ background: '#0F0F12' }}
           aria-live="polite"
         >
           <AnimatePresence mode="wait" initial={false}>
@@ -157,7 +157,7 @@ export function ScrollSteps({ steps, accent, label }: { steps: Step[]; accent: s
                 {s.out && (
                   <div className="flex flex-wrap gap-2 mt-4 md:hidden">
                     {s.out.map((o) => (
-                      <span key={o} className="text-xs font-medium rounded-full px-3 py-1.5" style={{ color: '#CFCBFF', background: `${accent}1A` }}>
+                      <span key={o} className="inline-flex items-center rounded-full border border-white/15 px-3 py-1 text-[13px] font-medium text-white/75">
                         {o}
                       </span>
                     ))}

@@ -1,11 +1,12 @@
 import { AnimatePresence, motion, useInView, useReducedMotion } from 'motion/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ArrowLeft, ArrowRight, Leaf, Pause, Play, RotateCcw, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Leaf, Maximize2, Pause, Play, RotateCcw, X } from 'lucide-react';
 import { useLang } from '../lib/i18n';
+import { SectionHeader } from './SectionHeader';
 import { LiveBasket } from './live/LiveBasket';
 import { LiveRoute } from './live/LiveRoute';
-import { isTouch, usePageScrolling } from './live/LiveKit';
+import { isTouch, stageStyle, usePageScrolling } from './live/LiveKit';
 
 /* ── Shots ────────────────────────────────────────────
    Project shots from the fresh and Sary Figma files, shown as
@@ -31,13 +32,28 @@ type Shot = {
   /** screens the main phone steps through in the animation (empty: none) */
   cycle: string[];
   palette: string[];
-  tags: string[];
   /** a coded, playable scene instead of the stepped screens */
   live?: 'route' | 'basket';
 };
 
 const F = '/images/case-studies/hooks/fresh/';
 const C = '/images/case-studies/hooks/courier/';
+
+/* plain names for each screen, shown under it and in the full size view */
+const SCREEN_NAMES: Record<string, [string, string]> = {
+  [C + 'customer']: ['On the way to the store', 'في الطريق إلى المتجر'],
+  [C + 'arrived']: ['Arrived at the store', 'الوصول إلى المتجر'],
+  [C + 'late']: ['Running late', 'التأخير عن الموعد'],
+  [F + 'hm-food']: ['Food home', 'رئيسية الطعام'],
+  [F + 'hm-grocery']: ['Grocery home', 'رئيسية البقالة'],
+  [F + 'hm-dine']: ['Dine out home', 'رئيسية المطاعم'],
+  [F + 'st-a']: ['Store layout A', 'تصميم المتجر أ'],
+  [F + 'st-b']: ['Store layout B', 'تصميم المتجر ب'],
+  [F + 'st-c']: ['Store layout C', 'تصميم المتجر ج'],
+  [F + 'st-d']: ['Store layout D', 'تصميم المتجر د'],
+  [F + 'st-e']: ['Store layout E', 'تصميم المتجر هـ'],
+  [F + 'st-f']: ['Store layout F', 'تصميم المتجر و'],
+};
 
 /* full scroll screens: how much of the image one phone screen shows */
 const TALL: Record<string, number> = {
@@ -52,9 +68,9 @@ const BRAND: Record<Project, { surface: string; accent: string; onAccent: string
   Sary: { surface: '#10175A', accent: '#F5B800', onAccent: '#141A33', glow: 'rgba(0,204,188,0.6)' },
 };
 
-const PROJECTS: Record<Project, { kind: [string, string]; platform: string }> = {
-  fresh: { kind: ['Food and grocery app', 'تطبيق طعام وبقالة'], platform: 'iOS' },
-  Sary: { kind: ['Driver app', 'تطبيق السائق'], platform: 'Android' },
+const PROJECTS: Record<Project, { kind: [string, string]; platform: string; accent: string }> = {
+  fresh: { kind: ['Food and grocery app', 'تطبيق طعام وبقالة'], platform: 'iOS', accent: '#0F7D53' },
+  Sary: { kind: ['Driver app', 'تطبيق السائق'], platform: 'Android', accent: '#1B2A8C' },
 };
 
 const SHOTS: Shot[] = [
@@ -68,7 +84,6 @@ const SHOTS: Shot[] = [
     screens: [C + 'customer', C + 'arrived'],
     cycle: [],
     palette: ['#1B2A8C', '#F5B800', '#2DA562', '#E8ECF7', '#0B1024'],
-    tags: ['Driver app', 'Live map', 'Interactive'],
     live: 'route',
   },
   {
@@ -81,7 +96,6 @@ const SHOTS: Shot[] = [
     screens: [F + 'hm-food', F + 'hm-grocery'],
     cycle: [],
     palette: ['#1E5B3C', '#0F7D53', '#E0483E', '#EFE9DC', '#121614'],
-    tags: ['Basket', 'Delivery goal', 'Interactive'],
     live: 'basket',
   },
   {
@@ -94,7 +108,6 @@ const SHOTS: Shot[] = [
     screens: [C + 'late'],
     cycle: [],
     palette: ['#D9483B', '#1B2A8C', '#F6DDD8', '#FFF6D6', '#0B1024'],
-    tags: ['Edge cases', 'Map', 'Delivery'],
   },
   {
     id: 'fresh-store',
@@ -106,7 +119,6 @@ const SHOTS: Shot[] = [
     screens: [F + 'st-a', F + 'st-b', F + 'st-c', F + 'st-d', F + 'st-e', F + 'st-f'],
     cycle: [F + 'st-a', F + 'st-b', F + 'st-c', F + 'st-d', F + 'st-e', F + 'st-f'],
     palette: ['#1E5B3C', '#E0483E', '#C9A24A', '#EFE9DC', '#121614'],
-    tags: ['Grocery', 'Iterations', 'Cards'],
   },
   {
     id: 'fresh-homes',
@@ -118,7 +130,6 @@ const SHOTS: Shot[] = [
     screens: [F + 'hm-food', F + 'hm-grocery', F + 'hm-dine'],
     cycle: [],
     palette: ['#1E5B3C', '#E0583A', '#F2B33D', '#F4EDE4', '#121614'],
-    tags: ['Home', 'Full scroll', 'Food delivery'],
   },
 ];
 
@@ -224,8 +235,8 @@ const WIDGETS: Record<string, Widget> = {
 
   'three-homes': {
     name: ['Three homes side by side', 'ثلاث رئيسيات جنباً إلى جنب'],
-    what: ['Food, Grocery and Dine out, each with its own rhythm of sections.', 'الطعام والبقالة والمطاعم، لكل منها إيقاع أقسامه.'],
-    why: ['Each kind of order gets the sections that help it, not one long mixed feed.', 'كل نوع طلب يحصل على الأقسام التي تخدمه، لا صفحة طويلة مختلطة.'],
+    what: ['The Food, Grocery and Dine out homes, scrolled from top to bottom.', 'رئيسيات الطعام والبقالة والمطاعم، من أعلى الصفحة لأسفلها.'],
+    why: ['A quick dinner and the weekly shop need different things first, so each home puts its own sections at the top.', 'عشاء سريع وتسوّق الأسبوع يحتاجان أشياء مختلفة أولاً، لذلك تبدأ كل رئيسية بأقسامها.'],
   },
 
   'st-a': {
@@ -251,7 +262,7 @@ const WIDGETS: Record<string, Widget> = {
   'st-e': {
     name: ['Logos that switch the store', 'شعارات تبدّل المتجر'],
     what: ['Logos on top switch the featured store below.', 'الشعارات في الأعلى تبدّل المتجر المعروض أسفلها.'],
-    why: ['Comparing stores is one tap, not a scroll.', 'مقارنة المتاجر بلمسة، لا بالتمرير.'],
+    why: ['Comparing stores takes one tap.', 'مقارنة المتاجر تحتاج لمسة واحدة.'],
   },
   'st-f': {
     name: ['One swipeable card per store', 'بطاقة لكل متجر تُسحب جانبياً'],
@@ -351,7 +362,7 @@ const OPEN: Record<Layout, Partial<Spot>[]> = {
 function Wall({ shot, active, playing, rise }: { shot: Shot; active: number | null; playing?: boolean; rise?: boolean }) {
   const reduce = useReducedMotion();
   return (
-    <div className="absolute inset-0 grid grid-cols-3 content-center gap-[3%] px-[6%]" style={{ background: shot.bg }}>
+    <div className="absolute inset-0 grid grid-cols-3 content-center gap-[3%] px-[6%]" style={stageStyle(shot.bg)}>
       {shot.screens.map((src, k) => {
         const on = active === null || active === k;
         return (
@@ -376,7 +387,7 @@ function Scene({ shot, open, ring, eager }: { shot: Shot; open?: boolean; ring: 
   const reduce = useReducedMotion();
   if (shot.layout === 'wall') return <Wall shot={shot} active={null} />;
   return (
-    <div className="absolute inset-0 overflow-hidden" style={{ background: shot.bg }}>
+    <div className="absolute inset-0 overflow-hidden" style={stageStyle(shot.bg)}>
       {shot.screens.map((src, k) => {
         const s = { ...SPOTS[shot.layout][k], ...(open && !reduce ? OPEN[shot.layout][k] : {}) };
         return (
@@ -426,7 +437,7 @@ function SteppedScene({ shot, ring, playing, runKey, onFocus }: SceneProps) {
       </div>
     );
   return (
-    <div key={shot.id + runKey} className="absolute inset-0 overflow-hidden" style={{ background: shot.bg }}>
+    <div key={shot.id + runKey} className="absolute inset-0 overflow-hidden" style={stageStyle(shot.bg)}>
       {shot.screens.map((src, k) => {
         const s = SPOTS[shot.layout][k];
         const main = k === 0 && shot.cycle.length > 1;
@@ -497,56 +508,62 @@ function Card({ shot, onOpen, paused, snap }: { shot: Shot; onOpen: () => void; 
   const scrolling = usePageScrolling();
   /* the live shots re-render every frame, so they also rest while the page scrolls */
   const run = inView && !paused && !scrolling;
+  /* the title and button rest out of sight and come up over a dark fade
+     on hover or focus; on a phone the first tap shows them, the next opens */
+  const [shown, setShown] = useState(false);
+  const armed = useRef(false);
+  useEffect(() => {
+    if (!inView) setShown(false);
+  }, [inView]);
+  const label = `${tr('View shot', 'شاهد اللقطة')}: ${shot.project}, ${tr(shot.title[0], shot.title[1])}`;
   return (
     <div
       ref={ref}
-      onClick={onOpen}
-      className={`${snap ? 'snap-start ' : ''}group block w-[86vw] max-w-[600px] shrink-0 cursor-pointer rounded-[28px] p-3 text-start transition-transform duration-500 hover:-translate-y-1 focus-within:ring-2 focus-within:ring-white/70 sm:w-[480px] lg:w-[580px]`}
-      style={{ background: '#121214', border: '1px solid rgba(255,255,255,0.09)', fontFamily: 'Inter, system-ui, sans-serif' }}
+      onPointerDownCapture={() => {
+        if (!isTouch()) return;
+        armed.current = shown;
+        setShown(true);
+      }}
+      onClick={() => {
+        if (isTouch() && !armed.current) return;
+        onOpen();
+      }}
+      data-shown={shown || undefined}
+      className={`${snap ? 'snap-start ' : ''}group relative block w-[86vw] max-w-[600px] shrink-0 cursor-pointer overflow-hidden rounded-[24px] text-start transition-transform duration-500 hover:-translate-y-1 focus-within:ring-2 focus-within:ring-white/70 sm:w-[480px] lg:w-[580px]`}
+      style={{ background: '#121214', fontFamily: 'Inter, system-ui, sans-serif', isolation: 'isolate' }}
     >
-      <div className="flex h-[64px] items-center justify-center pb-3">
-        <div className="flex items-center gap-3" title={`${shot.project} · ${tr(meta.kind[0], meta.kind[1])}`}>
-          <span className="relative">
-            <span
-              className="absolute -inset-[4px] rounded-full opacity-60 transition-all duration-500 group-hover:opacity-100"
-              style={{ boxShadow: `0 0 0 1.5px ${brand.accent}` }}
-            />
-            <span className="block transition-transform duration-500 group-hover:rotate-[-8deg]">
-              <Logo project={shot.project} size={40} round />
-            </span>
-          </span>
-          <span className="text-start">
-            <span className="block text-[18px] font-semibold leading-tight tracking-[-0.015em] text-white">{shot.project}</span>
-            <span className="block whitespace-nowrap text-[13px] leading-snug text-white/50">{tr(meta.kind[0], meta.kind[1])}</span>
-          </span>
+      <div className={`relative w-full ${shot.live ? 'aspect-[4/5] sm:aspect-[5/4]' : 'aspect-[5/4]'}`}>
+        <div className="absolute inset-0 transition-transform duration-[1200ms] ease-[cubic-bezier(.22,1,.36,1)] group-hover:scale-[1.03] group-data-[shown]:scale-[1.03]">
+          {shot.live ? (
+            shot.live === 'route' ? <LiveRoute playing={live && run} still={!!reduce} /> : <LiveBasket playing={live && run} still={!!reduce} />
+          ) : live ? (
+            <AnimatedScene shot={shot} ring={4} playing={inView && !paused} runKey={0} />
+          ) : (
+            <Scene shot={shot} ring={4} />
+          )}
         </div>
-      </div>
-      <div className="relative">
-      <div className={`relative w-full overflow-hidden rounded-[18px] ${shot.live ? 'aspect-[4/5] sm:aspect-[4/3]' : 'aspect-[4/3]'}`}>
-        <div className="absolute inset-0 transition-transform duration-[1200ms] ease-[cubic-bezier(.22,1,.36,1)] group-hover:scale-[1.025]">
-        {shot.live ? (
-          shot.live === 'route' ? <LiveRoute playing={live && run} still={!!reduce} /> : <LiveBasket playing={live && run} still={!!reduce} />
-        ) : live ? (
-          <AnimatedScene shot={shot} ring={4} playing={inView && !paused} runKey={0} />
-        ) : (
-          <Scene shot={shot} ring={4} />
-        )}
-        </div>
-      </div>
       </div>
 
-      <div className="flex h-[92px] items-center gap-4 px-2 pt-3">
+      {/* who it's for: a small chip that stays, so the card still says whose it is */}
+      <div
+        className="pointer-events-none absolute left-3 top-3 z-[2] flex items-center gap-2 rounded-full bg-white py-1 pl-1 pr-3 text-[12.5px] font-semibold text-[#0D0C22] transition-opacity duration-300"
+        style={{ boxShadow: '0 4px 14px -6px rgba(0,0,0,0.35)' }}
+      >
+        <Logo project={shot.project} size={24} round />
+        {shot.project}
+      </div>
+
+      {/* dark fade from the bottom, under the title */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 bottom-0 z-[1] h-[72%] opacity-0 transition-opacity duration-500 group-focus-within:opacity-100 group-hover:opacity-100 group-data-[shown]:opacity-100"
+        style={{ background: 'linear-gradient(to top, rgba(8,8,10,0.96) 0%, rgba(8,8,10,0.86) 30%, rgba(8,8,10,0.45) 62%, rgba(8,8,10,0) 100%)' }}
+      />
+
+      <div className="absolute inset-x-0 bottom-0 z-[2] flex translate-y-4 items-end gap-4 p-5 opacity-0 transition-all duration-500 ease-[cubic-bezier(.22,1,.36,1)] group-focus-within:translate-y-0 group-focus-within:opacity-100 group-hover:translate-y-0 group-hover:opacity-100 group-data-[shown]:translate-y-0 group-data-[shown]:opacity-100 sm:p-6">
         <div className="min-w-0 flex-1">
-          <div className="overflow-hidden pb-1">
-            <motion.div
-              initial={reduce ? false : { y: '110%' }}
-              animate={seen ? { y: '0%' } : undefined}
-              transition={{ duration: 0.9, delay: 0.2, ease: EASE }}
-              className="line-clamp-2 text-[17px] font-semibold leading-[1.18] tracking-[-0.025em] text-white min-[375px]:text-[19px] sm:text-[22px]"
-            >
-              {tr(shot.title[0], shot.title[1])}
-            </motion.div>
-          </div>
+          <div className="mb-1 text-[13px] text-white/65">{tr(meta.kind[0], meta.kind[1])}</div>
+          <div className="line-clamp-2 text-[19px] font-semibold leading-[1.18] tracking-[-0.025em] text-white sm:text-[23px]">{tr(shot.title[0], shot.title[1])}</div>
         </div>
         <button
           type="button"
@@ -554,12 +571,12 @@ function Card({ shot, onOpen, paused, snap }: { shot: Shot; onOpen: () => void; 
             e.stopPropagation();
             onOpen();
           }}
-          aria-label={`${tr('View shot', 'شاهد اللقطة')}: ${shot.project}, ${tr(shot.title[0], shot.title[1])}`}
-          className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full px-3.5 text-[13px] font-semibold outline-none transition-transform group-hover:scale-105 sm:px-4"
+          aria-label={label}
+          className="inline-flex h-11 shrink-0 items-center gap-2 rounded-full px-4 text-[14px] font-semibold outline-none transition-transform hover:scale-105"
           style={{ background: brand.accent, color: brand.onAccent }}
         >
-          <Play size={13} fill="currentColor" className="transition-transform duration-300 group-hover:translate-x-0.5" />
-          <span className="hidden sm:inline">{tr('View shot', 'شاهد اللقطة')}</span>
+          <Play size={13} fill="currentColor" />
+          {tr('View shot', 'شاهد اللقطة')}
         </button>
       </div>
     </div>
@@ -576,7 +593,20 @@ function Viewer({ index, onClose, onGo }: { index: number; onClose: () => void; 
   const [playing, setPlaying] = useState(true);
   const [run, setRun] = useState(0);
   const [focus, setFocus] = useState(shot.widgets[0]);
+  const [zoom, setZoom] = useState<number | null>(null);
+  const screensN = new Set([...shot.screens, ...shot.cycle]).size;
   const panel = useRef<HTMLDivElement>(null);
+  const rail = useRef<HTMLDivElement>(null);
+  const step = Math.max(0, shot.widgets.indexOf(focus));
+
+  /* keep the playing step in view inside the rail, without moving the page */
+  useEffect(() => {
+    const r = rail.current;
+    const b = r?.querySelector<HTMLElement>('[data-on]');
+    if (!r || !b) return;
+    const rr = r.getBoundingClientRect(), br = b.getBoundingClientRect();
+    r.scrollTo({ left: r.scrollLeft + br.left - rr.left - (rr.width - br.width) / 2, behavior: reduce ? 'auto' : 'smooth' });
+  }, [step, reduce]);
 
   const go = useCallback((d: number) => onGo((index + d + SHOTS.length) % SHOTS.length), [index, onGo]);
 
@@ -591,16 +621,23 @@ function Viewer({ index, onClose, onGo }: { index: number; onClose: () => void; 
 
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
+      if (zoom !== null) {
+        if (e.key === 'Escape') setZoom(null);
+        if (e.key === 'ArrowRight') setZoom((z) => (z === null ? z : (z + 1) % screensN));
+        if (e.key === 'ArrowLeft') setZoom((z) => (z === null ? z : (z - 1 + screensN) % screensN));
+        return;
+      }
       if (e.key === 'Escape') onClose();
       if (e.key === 'ArrowRight') go(1);
       if (e.key === 'ArrowLeft') go(-1);
     };
     window.addEventListener('keydown', k);
     return () => window.removeEventListener('keydown', k);
-  }, [go, onClose]);
+  }, [go, onClose, zoom, screensN]);
 
   useEffect(() => {
     setPlaying(true);
+    setZoom(null);
     setFocus(SHOTS[index].widgets[0]);
     panel.current?.scrollTo({ top: 0 });
   }, [index]);
@@ -621,6 +658,56 @@ function Viewer({ index, onClose, onGo }: { index: number; onClose: () => void; 
       aria-label={`${shot.project}: ${tr(shot.title[0], shot.title[1])}`}
     >
       <div className="absolute inset-0 bg-black/80 backdrop-blur-sm" onClick={onClose} />
+
+      <AnimatePresence>
+        {zoom !== null && screens[zoom] && (
+          <motion.div
+            className="fixed inset-0 z-[10] flex items-center justify-center bg-black/85 p-4"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            onClick={() => setZoom(null)}
+          >
+            <div className="flex max-h-full flex-col items-center gap-3" onClick={(e) => e.stopPropagation()}>
+              <div className="flex w-[min(400px,88vw)] items-center justify-between gap-3 text-white">
+                <span className="truncate text-[14px]">
+                  <span className="me-2 tabular-nums text-white/60">{zoom + 1}/{screens.length}</span>
+                  {SCREEN_NAMES[screens[zoom]] ? tr(SCREEN_NAMES[screens[zoom]][0], SCREEN_NAMES[screens[zoom]][1]) : ''}
+                </span>
+                <button onClick={() => setZoom(null)} aria-label={tr('Close', 'إغلاق')} className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white/10 hover:bg-white/20">
+                  <X size={16} />
+                </button>
+              </div>
+              <motion.div
+                key={screens[zoom]}
+                initial={{ opacity: 0, scale: 0.97 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ duration: 0.25, ease: EASE }}
+                className="w-[min(400px,88vw)] overflow-y-auto overscroll-contain rounded-[28px] bg-white"
+                style={{ maxHeight: 'calc(100dvh - 120px)' }}
+              >
+                <img src={screens[zoom] + '.webp'} alt="" className="block w-full select-none" draggable={false} />
+              </motion.div>
+              {TALL[screens[zoom]] && <span className="text-[12.5px] text-white/60">{tr('Scroll to see the whole page', 'مرّر لرؤية الصفحة كاملة')}</span>}
+            </div>
+            {screens.length > 1 &&
+              [-1, 1].map((d) => (
+                <button
+                  key={d}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setZoom((z) => (z === null ? z : (z + d + screens.length) % screens.length));
+                  }}
+                  aria-label={d < 0 ? tr('Previous screen', 'الشاشة السابقة') : tr('Next screen', 'الشاشة التالية')}
+                  className={`absolute top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-white/15 text-white hover:bg-white/25 ${d < 0 ? 'left-2 sm:left-8' : 'right-2 sm:right-8'}`}
+                >
+                  {d < 0 ? <ArrowLeft size={18} /> : <ArrowRight size={18} />}
+                </button>
+              ))}
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {[-1, 1].map((d) => (
         <button
@@ -659,21 +746,26 @@ function Viewer({ index, onClose, onGo }: { index: number; onClose: () => void; 
         </div>
 
         <div className="px-3 pb-12 sm:px-10">
-          <div className="mb-3 flex items-center justify-between gap-2">
+          <div className="mb-3 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+            <span />
             <div className="inline-flex rounded-full bg-[#F3F3F4] p-1">
               {(['anim', 'shot'] as const).map((v) => (
                 <button
                   key={v}
                   onClick={() => setView(v)}
-                  className="rounded-full px-4 py-1.5 text-[13px] font-medium transition-colors"
-                  style={{ background: view === v ? '#fff' : 'transparent', boxShadow: view === v ? '0 1px 3px rgba(0,0,0,0.12)' : 'none', color: view === v ? '#0D0C22' : '#6E6D7A' }}
+                  aria-pressed={view === v}
+                  className="relative rounded-full px-5 py-1.5 text-[13.5px] font-medium transition-colors"
+                  style={{ color: view === v ? '#0D0C22' : '#6E6D7A' }}
                 >
-                  {v === 'anim' ? tr('Animation', 'الحركة') : tr('Shot', 'اللقطة')}
+                  {view === v && (
+                    <motion.span layoutId="viewPill" className="absolute inset-0 rounded-full bg-white" style={{ boxShadow: '0 1px 3px rgba(0,0,0,0.12)' }} transition={{ type: 'spring', stiffness: 500, damping: 38 }} />
+                  )}
+                  <span className="relative">{v === 'anim' ? tr('Animation', 'الحركة') : tr('Shot', 'اللقطة')}</span>
                 </button>
               ))}
             </div>
             {view === 'anim' && (
-              <div className="flex gap-1.5">
+              <div className="flex gap-1.5 justify-self-end">
                 <button onClick={() => setPlaying((p) => !p)} aria-label={playing ? tr('Pause', 'إيقاف') : tr('Play', 'تشغيل')} className="grid h-9 w-9 place-items-center rounded-full bg-[#F3F3F4] hover:bg-[#E7E7E9]">
                   {playing ? <Pause size={15} /> : <Play size={15} />}
                 </button>
@@ -686,71 +778,144 @@ function Viewer({ index, onClose, onGo }: { index: number; onClose: () => void; 
 
           <div className={`relative w-full overflow-hidden rounded-[12px] ${shot.live && view === 'anim' ? 'aspect-[3/4] sm:aspect-[4/3]' : 'aspect-[4/3]'}`}>
             {view === 'anim' ? <AnimatedScene shot={shot} ring={6} playing={playing} runKey={run} onFocus={setFocus} /> : <Scene shot={shot} ring={6} eager />}
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div
+                key={view === 'anim' ? focus : 'shot'}
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -4 }}
+                transition={{ duration: 0.25 }}
+                className="pointer-events-none absolute left-3 top-3 z-[6] flex max-w-[calc(100%-24px)] items-center gap-2 rounded-full bg-white px-3 py-1.5 text-[12.5px] font-medium text-[#0D0C22] sm:left-4 sm:top-4"
+                style={{ boxShadow: '0 4px 14px -6px rgba(0,0,0,0.3)' }}
+              >
+                {view === 'anim' && shot.widgets.length > 1 && (
+                  <span className="tabular-nums text-[#8A8A96]">{String(Math.max(0, shot.widgets.indexOf(focus)) + 1).padStart(2, '0')}/{String(shot.widgets.length).padStart(2, '0')}</span>
+                )}
+                <span className="truncate">{view === 'anim' ? tr(widget.name[0], widget.name[1]) : tr(shot.title[0], shot.title[1])}</span>
+              </motion.div>
+            </AnimatePresence>
           </div>
 
-          <div className="mx-auto mt-8 max-w-[680px]">
             {shot.widgets.length > 1 && (
-              <div className="mb-5 flex flex-wrap gap-1.5">
-                {shot.widgets.map((k) => (
-                  <button
-                    key={k}
-                    type="button"
-                    onClick={() => setFocus(k)}
-                    aria-pressed={focus === k}
-                    className="rounded-full px-3 py-1 text-[13px] font-medium transition-colors"
-                    style={{ background: focus === k ? '#0D0C22' : '#F3F3F4', color: focus === k ? '#fff' : '#3D3D4E' }}
-                  >
-                    {tr(WIDGETS[k].name[0], WIDGETS[k].name[1])}
-                  </button>
-                ))}
+              <div className="mx-auto mt-8 max-w-[1120px]">
+                <div className="mb-2.5 flex items-baseline justify-between text-[13px] text-[#8A8A96]">
+                  <span>{tr('Step', 'الخطوة')} <span className="tabular-nums text-[#0D0C22]">{step + 1}</span> / <span className="tabular-nums">{shot.widgets.length}</span></span>
+                  <span className="hidden sm:inline">{tr('Tap a step to jump to it', 'اضغط خطوة للانتقال إليها')}</span>
+                </div>
+                <div className="mb-3 flex gap-1" aria-hidden>
+                  {shot.widgets.map((k, n) => (
+                    <span key={k} className="h-[3px] flex-1 rounded-full transition-colors duration-300" style={{ background: n <= step ? meta.accent : '#E7E7E9' }} />
+                  ))}
+                </div>
+                <div ref={rail} className="-mx-1 flex gap-1.5 overflow-x-auto px-1 py-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" style={{ maskImage: 'linear-gradient(90deg, transparent, #000 16px, #000 calc(100% - 28px), transparent)', WebkitMaskImage: 'linear-gradient(90deg, transparent, #000 16px, #000 calc(100% - 28px), transparent)' }}>
+                  <div className="mx-auto flex w-max gap-2">
+                  {shot.widgets.map((k, n) => {
+                    const on = n === step;
+                    const done = n < step;
+                    return (
+                      <button
+                        key={k}
+                        type="button"
+                        data-on={on || undefined}
+                        onClick={() => setFocus(k)}
+                        aria-current={on ? 'step' : undefined}
+                        className="relative flex shrink-0 items-center gap-2 rounded-full border py-1.5 pl-1.5 pr-4 text-[14px] font-medium transition-[color,border-color,transform] duration-200 hover:-translate-y-px"
+                        style={{ borderColor: on ? 'transparent' : '#E7E7E9', color: on ? '#fff' : done ? '#0D0C22' : '#8A8A96', background: on ? 'transparent' : '#fff' }}
+                      >
+                        {on && (
+                          <motion.span
+                            layoutId={`stepPill-${shot.id}`}
+                            className="absolute inset-[-1px] rounded-full"
+                            style={{ background: meta.accent, boxShadow: `0 8px 20px -10px ${meta.accent}` }}
+                            transition={{ type: 'spring', stiffness: 420, damping: 36 }}
+                          />
+                        )}
+                        <span
+                          className="relative grid h-[24px] w-[24px] place-items-center rounded-full text-[11.5px] font-semibold tabular-nums transition-colors duration-200"
+                          style={{ background: on ? '#fff' : done ? meta.accent : '#F3F3F4', color: on ? meta.accent : done ? '#fff' : '#8A8A96' }}
+                        >
+                          {done ? '✓' : n + 1}
+                        </span>
+                        <span className="relative">{tr(WIDGETS[k].name[0], WIDGETS[k].name[1])}</span>
+                      </button>
+                    );
+                  })}
+                  </div>
+                </div>
               </div>
             )}
+          <div className="mx-auto mt-8 max-w-[680px]">
             <AnimatePresence mode="wait" initial={false}>
               <motion.div key={focus} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.22 }}>
-                <div className="text-[19px] font-semibold tracking-[-0.01em] text-[#0D0C22]">{tr(widget.name[0], widget.name[1])}</div>
-                <p className="mt-1 text-[15.5px] leading-[1.6] text-[#3D3D4E]">{tr(widget.what[0], widget.what[1])}</p>
-                <dl className="mt-5 grid gap-4 border-t border-[#E7E7E9] pt-5 sm:grid-cols-3">
-                  {(
-                    [
-                      [tr('Why it exists', 'لماذا وُجد'), widget.why],
-                      [tr('Shown to', 'لمن يظهر'), widget.shown],
-                      [tr('Measured by', 'كيف يُقاس'), widget.measured],
-                    ] as const
-                  )
-                    .filter(([, v]) => v)
-                    .map(([label, v]) => (
-                      <div key={label}>
-                        <dt className="text-[13px] text-[#6E6D7A]">{label}</dt>
-                        <dd className="mt-1 text-[15px] leading-[1.5] text-[#0D0C22]">{tr(v![0], v![1])}</dd>
+                <div className="grid gap-x-12 gap-y-8 md:grid-cols-[minmax(0,1fr)_240px]">
+                  <div>
+                    <h3 className="text-[22px] font-semibold leading-[1.25] tracking-[-0.015em] text-[#0D0C22]">{tr(widget.name[0], widget.name[1])}</h3>
+                    <p className="mt-2 text-[16px] leading-[1.6] text-[#4A4A5A]">{tr(widget.what[0], widget.what[1])}</p>
+                    {widget.why && (
+                      <div className="mt-7">
+                        <div className="text-[13px] font-medium text-[#8A8A96]">{tr('Why I designed it this way', 'لماذا صمّمته هكذا')}</div>
+                        <p className="mt-1.5 text-[17px] leading-[1.55] text-[#0D0C22]">{tr(widget.why[0], widget.why[1])}</p>
                       </div>
-                    ))}
-                </dl>
+                    )}
+                  </div>
+                  <dl className={`self-start border-t border-[#E7E7E9] text-[14px] ${widget.shown || widget.measured ? '' : 'hidden'}`}>
+                    {(
+                      [
+                        [tr('Who sees it', 'لمن يظهر'), widget.shown && tr(widget.shown[0], widget.shown[1])],
+                        [tr('How I’d measure it', 'كيف يُقاس'), widget.measured && tr(widget.measured[0], widget.measured[1])],
+                      ] as const
+                    )
+                      .filter(([, v]) => v)
+                      .map(([label, v]) => (
+                        <div key={label} className="flex items-baseline justify-between gap-4 border-b border-[#E7E7E9] py-2.5">
+                          <dt className="shrink-0 text-[#8A8A96]">{label}</dt>
+                          <dd className="text-end text-[#0D0C22]">{v}</dd>
+                        </div>
+                      ))}
+                  </dl>
+                </div>
               </motion.div>
             </AnimatePresence>
 
-            <div className="mt-6 flex flex-wrap items-center gap-2">
-              {shot.palette.map((c) => (
-                <span key={c} title={c} className="h-6 w-6 rounded-full" style={{ background: c, boxShadow: 'inset 0 0 0 1px rgba(0,0,0,0.08)' }} />
-              ))}
-              <span className="mx-2 h-5 w-px bg-[#E7E7E9]" />
-              {shot.tags.map((t) => (
-                <span key={t} className="rounded-full bg-[#F3F3F4] px-3 py-1 text-[12.5px] text-[#3D3D4E]">
-                  {t}
-                </span>
-              ))}
-            </div>
+          </div>
 
-            <div className="mt-10">
-              <div className="mb-3 text-[14px] font-semibold">{tr('Screens', 'الشاشات')}</div>
-              <div className="flex gap-3 overflow-x-auto pb-2 [scrollbar-width:thin]">
-                {screens.map((src) => (
-                  <div key={src} className="relative w-[120px] shrink-0 overflow-hidden rounded-[12px] bg-[#F3F3F4]" style={{ aspectRatio: '440 / 956' }}>
-                    <Screen src={src} />
-                  </div>
-                ))}
+          <section className="mx-auto mt-14 max-w-[1120px]">
+            <div className="mb-5 text-center">
+              <h4 className="text-[20px] font-semibold tracking-[-0.01em] text-[#0D0C22]">{tr('The screens', 'الشاشات')}</h4>
+              <p className="mt-1 text-[14px] text-[#6E6D7A]">
+                {screens.length === 1 ? tr('1 screen', 'شاشة واحدة') : tr(`${screens.length} screens`, `${screens.length} شاشات`)} · {tr('tap one to open it full size', 'اضغط على شاشة لفتحها بالحجم الكامل')}
+              </p>
+            </div>
+            <div className="overflow-x-auto rounded-[16px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" style={stageStyle(shot.bg)}>
+              <div className="mx-auto flex w-max gap-5 px-6 py-9 sm:gap-8 sm:px-10 sm:py-12">
+                {screens.map((src, n) => {
+                  const name = SCREEN_NAMES[src];
+                  return (
+                    <button
+                      key={src}
+                      type="button"
+                      onClick={() => setZoom(n)}
+                      aria-label={`${tr('Open', 'افتح')} ${name ? tr(name[0], name[1]) : n + 1}`}
+                      className="group flex w-[150px] shrink-0 flex-col items-center gap-4 sm:w-[210px]"
+                    >
+                      <div className="relative w-full transition-transform duration-300 ease-out group-hover:-translate-y-1.5">
+                        <Phone ring={3}>
+                          <Screen src={src} />
+                        </Phone>
+                        <span className="absolute right-2.5 top-2.5 grid h-8 w-8 place-items-center rounded-full bg-white text-[#0D0C22] opacity-0 shadow-[0_4px_12px_-4px_rgba(0,0,0,0.35)] transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100">
+                          <Maximize2 size={14} />
+                        </span>
+                      </div>
+                      <span className="flex max-w-full items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-[12.5px] font-medium text-[#0D0C22] shadow-[0_4px_14px_-6px_rgba(0,0,0,0.3)]">
+                        <span className="tabular-nums text-[#8A8A96]">{String(n + 1).padStart(2, '0')}</span>
+                        <span className="truncate">{name ? tr(name[0], name[1]) : tr('Screen', 'شاشة')}</span>
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
-          </div>
+          </section>
 
           {more.length > 0 && (
             <div className="mt-12 border-t border-[#E7E7E9] pt-8">
@@ -833,27 +998,13 @@ export function VisualHooks() {
   return (
     <div className="relative w-full" style={{ marginBottom: 104 }}>
       <div className="mx-auto mb-10 flex max-w-[1320px] flex-col items-center px-4 text-center md:px-8">
-        <motion.h2
-          initial={{ opacity: 0, y: 26 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: '-60px' }}
-          transition={{ duration: 1.0, ease: EASE }}
-          className="m-0"
-          style={{ fontSize: 'clamp(40px, 5.6vw, 80px)', fontFamily: "'Inter Tight', Inter, system-ui, sans-serif", fontWeight: 600, letterSpacing: '-0.045em', lineHeight: 1 }}
-        >
-          <span style={{ color: '#fff' }}>{tr('Shots', 'لقطات')}</span>{' '}
-          <span style={{ color: 'rgba(255,255,255,0.42)' }}>{tr('that move.', 'تتحرك.')}</span>
-        </motion.h2>
-        <motion.p
-          initial={{ opacity: 0, y: 14 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: '-60px' }}
-          transition={{ duration: 0.9, delay: 0.15, ease: EASE }}
-          className="mx-auto mt-5 max-w-[560px] text-[16px] leading-[1.6] text-white/60"
-          style={{ fontFamily: 'Inter, system-ui, sans-serif' }}
-        >
-          {tr('Real screens from two products I designed. Open any shot to watch the flow play out.', 'شاشات حقيقية من منتجين صمّمتهما. افتح أي لقطة لتشاهد التجربة تتحرك.')}
-        </motion.p>
+        <SectionHeader
+          title={tr('Shots', 'لقطات')}
+          flourish={tr('that move.', 'تتحرك.')}
+          subtitle={tr('Real screens from two products I designed. Open any shot to watch the flow play out.', 'شاشات حقيقية من منتجين صمّمتهما. افتح أي لقطة لتشاهد التجربة تتحرك.')}
+          marginBottom={0}
+          style={{ padding: 0 }}
+        />
         <div className="mt-7 flex flex-wrap items-center justify-center gap-2" role="group" aria-label={tr('Filter shots by project', 'تصفية اللقطات حسب المشروع')} style={{ fontFamily: 'Inter, system-ui, sans-serif' }}>
           {([null, 'fresh', 'Sary'] as const).map((p) => {
             const on = only === p;

@@ -339,7 +339,7 @@ export function SaryCaseStudy({ onBack, onNext }: CaseStudyComponentProps) {
               length="1:00"
               accent={ACCENT}
               buttonTint="#1D368D"
-              background="radial-gradient(ellipse 70% 80% at 50% 30%, #1f3474 0%, #0b1022 70%)"
+              background="#0b1022"
               fallback={<SaryAddAllLoop width={200} />}
               decor="Buy again"
               ticker={['Restock in one tap', 'Running low', 'Weekly routine', 'Sary', 'Al Amana Grocery · Riyadh']}
@@ -424,7 +424,7 @@ export function SaryCaseStudy({ onBack, onNext }: CaseStudyComponentProps) {
             calls={[
               { call: 'Make the usual basket the first screen', why: 'Returning stores aren’t browsing. Reordering should start on the first screen, not after a search.' },
               { call: 'Let owners watch their own products go into the cart', why: 'Owners trust what they can see. Adding 18 items at once only feels safe when they watch their own products go in.' },
-              { call: 'Say when to reorder, not only what', why: 'Running out costs a store sales. The app knows the cycle, so it should say when.' },
+              { call: 'Say when to reorder, not only what', why: 'A store loses sales when a shelf runs empty, so the flag has to come first.' },
             ]}
           />
         </section>
@@ -459,11 +459,8 @@ export function SaryCaseStudy({ onBack, onNext }: CaseStudyComponentProps) {
                 <MousePointerClick className="w-4 h-4" style={{ color: ACCENT }} />
                 Interactive prototype
               </span>
-              <span className="flex items-center gap-2 rounded-full border border-white/10 px-3 py-1 text-xs text-white/60 whitespace-nowrap">
-                <span className="relative flex w-1.5 h-1.5">
-                  <span className="absolute inset-0 rounded-full opacity-60 motion-safe:animate-ping" style={{ background: ACCENT }} />
-                  <span className="relative w-1.5 h-1.5 rounded-full" style={{ background: ACCENT }} />
-                </span>
+              <span className="inline-flex items-center gap-2 rounded-full border border-white/15 px-3 py-1 text-[13px] font-medium text-white/75 whitespace-nowrap">
+                <span className="w-1.5 h-1.5 rounded-full" style={{ background: ACCENT }} />
                 Live<span className="hidden sm:inline"> · tap to try</span>
               </span>
             </div>

@@ -110,10 +110,8 @@ export function Takeaway({ accent, deep, label = 'What I carry forward', childre
   return (
     <motion.div
       {...reveal}
-      className="relative overflow-hidden rounded-[28px] border border-white/[0.07] px-7 py-10 md:px-14 md:py-16"
-      style={{
-        background: `radial-gradient(ellipse 60% 90% at 88% 10%, ${accent}2E 0%, transparent 60%), radial-gradient(ellipse 50% 70% at 0% 100%, ${deep}55 0%, transparent 65%), #0F1117`,
-      }}
+      className="relative overflow-hidden rounded-[28px] border border-white/10 px-7 py-10 md:px-14 md:py-16"
+      style={{ background: `color-mix(in srgb, ${accent} 8%, #0F1117)` }}
     >
       <span aria-hidden className="absolute right-6 md:right-12 -top-6 md:-top-10 text-[160px] md:text-[240px] leading-none font-semibold select-none" style={{ color: `${accent}26` }}>
         “

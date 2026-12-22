@@ -22,7 +22,7 @@ import {
   UnderstandView,
 } from './sampo/SampoUI';
 
-/* ── Sampo AI · Pricing that thinks ──────────────────
+/* ── Sampo AI · AI pricing ──────────────────
    Pricing strategies for an AI pricing engine used by Saudi
    e-commerce stores. Sources: the 12 case study boards in
    Figma (cover, Trust Ladder, five flows, components,
@@ -38,13 +38,13 @@ const POSTER = '/images/case-studies/sampo/film-poster.webp';
 
 const CHAPTERS: Chapter[] = [
   { id: 'overview', num: '01', roman: 'I', label: 'Overview', beat: 'Handing an AI the price tag.' },
-  { id: 'problem', num: '02', roman: 'II', label: 'Problem', beat: 'Trust, not capability.' },
+  { id: 'problem', num: '02', roman: 'II', label: 'Problem', beat: 'A black box.' },
   { id: 'concept', num: '03', roman: 'III', label: 'Concept', beat: 'A ladder of trust.' },
   { id: 'process', num: '04', roman: 'IV', label: 'Process', beat: 'Agreed, prototyped, tested.' },
   { id: 'decisions', num: '05', roman: 'V', label: 'Decisions', beat: 'What I changed, and why.' },
   { id: 'screens', num: '06', roman: 'VI', label: 'Screens', beat: 'The whole product, side by side.' },
-  { id: 'flows', num: '07', roman: 'VII', label: 'The Flows', beat: 'Five rungs, five screens.' },
-  { id: 'dashboard', num: '08', roman: 'VIII', label: 'Dashboard', beat: 'Answers before decoration.' },
+  { id: 'flows', num: '07', roman: 'VII', label: 'Flows', beat: 'Five rungs, five screens.' },
+  { id: 'dashboard', num: '08', roman: 'VIII', label: 'Dashboard', beat: 'Four numbers first.' },
 ];
 
 const GLANCE: [string, string][] = [
@@ -143,7 +143,7 @@ const RUNGS: Rung[] = [
     n: '05',
     t: 'Reverse',
     q: 'Can I take it back?',
-    head: 'Every door opens both ways.',
+    head: 'Every change can be undone.',
     h: 460,
     scenes: [{ node: <ReverseView />, active: 'yours', url: 'app.sampo.ai/strategies/returning-visitor' }],
     steps: [
@@ -171,7 +171,7 @@ const DASH_STEPS: FocusStep[] = [
 const PROCESS: { t: string; d: string; out: string[] }[] = [
   {
     t: 'Shared the diagnosis with the other teams',
-    d: 'I walked product, data and engineering through the problem as one story: merchants did not distrust the math, they could not see it.',
+    d: 'I walked product, data and engineering through the problem as one story: the engine worked, but merchants could not see how it decided.',
     out: ['Problem board', 'Trust ladder'],
   },
   {
@@ -181,7 +181,7 @@ const PROCESS: { t: string; d: string; out: string[] }[] = [
   },
   {
     t: 'Built the prototype with AI',
-    d: 'I built the clickable prototype with Claude: every flow, the mode selector and the dashboard as working screens, not static frames. It is the prototype you can use on this page.',
+    d: 'I built the clickable prototype with Claude: every flow, the mode selector and the dashboard as working screens. It is the prototype you can use on this page.',
     out: ['Claude', 'Working prototype', 'All five flows'],
   },
   {
@@ -190,7 +190,7 @@ const PROCESS: { t: string; d: string; out: string[] }[] = [
     out: ['Team feedback', 'Fix list'],
   },
   {
-    t: 'Handed over rules, not just screens',
+    t: 'Handed over screens and the rules behind them',
     d: 'The team kept building with four components, one status chip and four placement rules for every pop-up.',
     out: ['4 components', '4 rules', '1 status system'],
   },
@@ -292,7 +292,7 @@ function Flows() {
 function Dashboard() {
   return (
     <>
-      <h2 className="text-white text-2xl md:text-4xl font-semibold tracking-[-0.03em] max-w-2xl mb-6">A dashboard that answers before it decorates.</h2>
+      <h2 className="text-white text-2xl md:text-4xl font-semibold tracking-[-0.03em] max-w-2xl mb-6">The dashboard shows four numbers first, then revenue, Sampo’s share and profit.</h2>
       <FocusFilm scenes={[{ node: <DashboardView />, active: 'dashboard', url: 'app.sampo.ai/dashboard' }]} steps={DASH_STEPS} h={780} accent={ACCENT} />
     </>
   );
@@ -320,7 +320,7 @@ const DECISIONS: Decision[] = [
   },
   {
     n: '02',
-    title: 'A test, not a promise.',
+    title: 'A test instead of a forecast.',
     before: { img: '/images/case-studies/sampo/iteration-toggle.webp', cap: 'Next version: one Enable switch and a predicted gain of +28% revenue and +47% profit.' },
     saw: 'One number reads as a promise the engine can’t keep. One switch makes trying it feel permanent, so doing nothing stayed the safest choice.',
     weighed: 'A single forecast with a confidence note, or three paces shown as ranges and settled by a real test.',
@@ -432,7 +432,7 @@ export function SampoCaseStudy({ onBack, onNext }: CaseStudyComponentProps) {
               meta={[
                 ['Company', 'Sampo AI'],
                 ['Role', 'Product Design Consultant (Contract)'],
-                ['Year', 'Nov 2024 – Dec 2025'],
+                ['Year', 'Nov 2024 to Dec 2025'],
               ]}
               glance={{ problem: "Merchants wouldn’t hand their prices to an AI they couldn’t see into.", role: "Design consultant, leading the design team", result: "Five flows, a dashboard and a prototype tested with the team, handed to engineering." }}
               title="AI pricing merchants can trust, test and undo."
@@ -445,11 +445,7 @@ export function SampoCaseStudy({ onBack, onNext }: CaseStudyComponentProps) {
                 The engine worked, but merchants hesitated to hand it their prices. They couldn’t see why it would change a
                 price, what it would do to their store, or how to take it back, so doing nothing felt safest.
               </p>
-              <p>
-                I came in as a consultant and led the design team. I got product, data and engineering to agree on the feature
-                and how we’d measure it, built the prototype with Claude, tested it with the team flow by flow, and handed over
-                the rules to keep building with.
-              </p>
+              <p>The work was to make every price change readable, testable and undoable before a merchant let the engine run.</p>
               <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-10 gap-y-5 mt-4 pt-8 border-t border-white/10 text-base">
                 {GLANCE.map(([k, v]) => (
                   <div key={k}>
@@ -466,18 +462,18 @@ export function SampoCaseStudy({ onBack, onNext }: CaseStudyComponentProps) {
               length="1:12"
               accent={ACCENT}
               buttonTint="#4338CA"
-              background="radial-gradient(ellipse 70% 80% at 50% 25%, #2A1C8F 0%, #08061C 70%)"
+              background="#0E0A2E"
               fallback={<SampoLoop style={{ width: 640 }} />}
-              decor="Pricing that thinks"
+              decor="AI pricing"
               ticker={['Explainable', 'Previewable', 'Reversible', 'Sampo AI', 'SAR 289']}
             />
           </motion.div>
           <MyPart
             accent={ACCENT}
-            role="Product Design Consultant (Contract) at Sampo AI, Nov 2024 – Dec 2025"
+            role="Product Design Consultant (Contract) at Sampo AI, Nov 2024 to Dec 2025"
             did={<p>I came in as a consultant and led the design team. I got product, data and engineering to agree on the feature and how we’d measure it, built the prototype with Claude, tested it with the team flow by flow, and handed over the rules to keep building with.</p>}
             calls={[
-              { call: 'Explain the engine before asking for the keys', why: 'Merchants did not distrust the math, they could not see it.' },
+              { call: 'Explain the engine before asking for the keys', why: 'Merchants couldn’t see why the engine would change a price, or how it decided.' },
               { call: 'Turn a risky decision into a choice of temperament', why: 'Control is handed over one rung at a time: Careful, Balanced or High Impact, each previewed before it goes live.' },
               { call: 'Name every action for what it does', why: 'Destructive is named and red, so “Keep strategy” or “Disable strategy” can’t be confused.', instead: '“Yes, Disable” next to “Yes, Cancel”.' },
             ]}
@@ -499,8 +495,8 @@ export function SampoCaseStudy({ onBack, onNext }: CaseStudyComponentProps) {
             ))}
           </div>
           <motion.p {...reveal} className="text-2xl md:text-3xl font-bold tracking-tight text-white/90">
-            The goal: every price change{' '}
-            <span style={{ color: ACCENT }}>explainable, previewable and reversible.</span>
+            The goal:{' '}
+            <span style={{ color: ACCENT }}>every price change explained, previewed and undoable.</span>
           </motion.p>
         </section>
 
@@ -603,13 +599,13 @@ export function SampoCaseStudy({ onBack, onNext }: CaseStudyComponentProps) {
 
           <Learnings accent={ACCENT}>
             <p>
-              Most of the work was agreement, not screens. Once product, data and engineering shared one plan and one way to
+              Most of the work was getting agreement. Once product, data and engineering shared one plan and one way to
               measure it, each design decision could be tested against the same goal instead of argued from taste. With an AI
               that touches people’s prices, that shared definition of success mattered as much as the interface.
             </p>
           </Learnings>
-          <Takeaway accent={ACCENT} deep="#2A1C8F" label="What held it together" note="All figures are sample data from the design boards.">
-            <span style={{ color: ACCENT }}>Explain before you ask.</span> Show ranges, not promises. Make leaving cheap. Let
+          <Takeaway accent={ACCENT} deep="#2A1C8F" label="What held it together" note="Figures on the screens are sample data from the design boards.">
+            <span style={{ color: ACCENT }}>Explain before you ask.</span> Show ranges instead of one forecast. Make leaving cheap. Let
             status travel.
           </Takeaway>
         </section>

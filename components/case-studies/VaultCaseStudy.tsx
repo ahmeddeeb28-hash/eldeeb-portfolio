@@ -6,6 +6,7 @@ import { CaseShell } from './_shared/CaseShell';
 import { ChapterTitle } from './_shared/ChapterTitle';
 import { CaseIntro, MyPart, Takeaway, Learnings } from './_shared/CaseLayout';
 import { CaseFilm, reveal } from './_shared/CaseBits';
+import { Section as ChapterSection } from './_shared/Section';
 import type { Chapter, CaseStudyComponentProps } from './_shared/types';
 
 /* ── Vault Split · see your real plan before you buy ──
@@ -53,26 +54,8 @@ const CHAPTERS: Chapter[] = [
 ];
 const TOTAL = 'IX';
 
-function Section({ i, tone, title, lead, children }: { i: number; tone?: 'teal'; title: string; lead?: string; children: ReactNode }) {
-  const c = CHAPTERS[i];
-  return (
-    <>
-      <ChapterTitle chapter={c} total={TOTAL} tone={tone} />
-      <section id={c.id} className="mb-28 md:mb-36 scroll-mt-24">
-        <motion.h2 {...reveal} className="text-white text-3xl md:text-5xl font-semibold tracking-[-0.03em] leading-[1.05] max-w-3xl">
-          {title}
-        </motion.h2>
-        {lead && (
-          <motion.p {...reveal} className="text-white/55 text-base md:text-lg leading-relaxed max-w-2xl mt-4">
-            {lead}
-          </motion.p>
-        )}
-        <motion.div {...reveal} className="mt-10 md:mt-12">
-          {children}
-        </motion.div>
-      </section>
-    </>
-  );
+function Section({ i, ...rest }: { i: number; tone?: 'teal'; title: string; lead?: string; children: ReactNode }) {
+  return <ChapterSection chapter={CHAPTERS[i]} total={TOTAL} {...rest} />;
 }
 
 /* one phone screen from the Figma file, with its caption */
@@ -269,7 +252,7 @@ function PlayPanel() {
   return (
     <div
       className="rounded-[28px] border overflow-hidden grid grid-cols-[minmax(0,1fr)] md:grid-cols-[minmax(0,1fr)_minmax(0,380px)] gap-10 md:gap-14 items-center px-5 md:px-12 py-10 md:py-14"
-      style={{ borderColor: LINE, background: `radial-gradient(ellipse 50% 60% at 75% 50%, #22401433 0%, transparent 70%), ${PANEL}` }}
+      style={{ borderColor: LINE, background: PANEL }}
     >
       <div className="max-w-md">
         <div className="flex items-center gap-3 mb-7">
@@ -367,9 +350,9 @@ export function VaultCaseStudy({ onBack, onNext }: CaseStudyComponentProps) {
           >
             <p>
               Buy now, pay later lets shoppers split a purchase into interest-free payments. But shoppers only see their real
-              plan after they’ve committed, and that’s where trust breaks.
+              plan after they’ve committed.
             </p>
-            <p>I took it from discovery to a working prototype: problem framing, flows, UI, prototype and motion.</p>
+            <p>An independent concept for shoppers in Saudi Arabia and the GCC: show the real first payment, and why, on the product page.</p>
           </CaseIntro>
           {/* the prototype walkthrough film: each step with what changes now
               and how it worked before; loops silently, plays with sound */}
@@ -381,7 +364,7 @@ export function VaultCaseStudy({ onBack, onNext }: CaseStudyComponentProps) {
               length="0:30"
               accent={LIME}
               buttonTint={DEEP}
-              background={`radial-gradient(ellipse 60% 70% at 50% 35%, #2E5219 0%, transparent 70%), ${DEEP}`}
+              background={DEEP}
               fallback={
                 <img
                   src={`${IMG}/plan-reason.webp`}
@@ -403,8 +386,8 @@ export function VaultCaseStudy({ onBack, onNext }: CaseStudyComponentProps) {
               </>
             }
             calls={[
-              { call: 'Show the real plan on the product page', why: 'Even when a number is technically shown, shoppers don’t see it at the moment they decide. The problem isn’t disclosure, it’s timing.', instead: 'The ideal plan, which assumes everyone has a full limit.' },
-              { call: 'Design the declines and missed payments, not just the happy path', why: 'They are where trust is won or lost, so each one says what happened, what didn’t, and what to do now.' },
+              { call: 'Show the real plan on the product page', why: 'Even when a number is technically shown, shoppers don’t see it at the moment they decide.', instead: 'The ideal plan, which assumes everyone has a full limit.' },
+              { call: 'Design the declines and missed payments too', why: 'Each one says what happened and what to do next.' },
             ]}
             tradeoff="Honesty can lower the headline conversion. The bet is that fewer surprises and fewer abandoned checkouts win it back, with risk rates as the guardrail."
           />
@@ -466,8 +449,7 @@ export function VaultCaseStudy({ onBack, onNext }: CaseStudyComponentProps) {
               Insight
             </p>
             <p className="text-white text-xl md:text-2xl leading-snug">
-              Even when a number is technically shown, shoppers don’t see it at the moment they decide. The problem isn’t
-              disclosure, it’s timing.
+              The number is shown, but too late.
             </p>
           </div>
           <p className="text-white/35 text-xs leading-relaxed mt-4 max-w-3xl">
@@ -520,7 +502,7 @@ export function VaultCaseStudy({ onBack, onNext }: CaseStudyComponentProps) {
                 style={{ borderColor: LINE, background: PANEL }}
               >
                 {/* portrait band in the shopper's own colour */}
-                <div className="relative h-24 flex-none" style={{ background: `linear-gradient(160deg, ${p.tint}40 0%, ${p.tint}14 75%)` }}>
+                <div className="relative h-24 flex-none" style={{ background: `${p.tint}26` }}>
                   <span className="absolute right-6 top-5 text-xs font-semibold tabular-nums text-white/50">
                     {String(k + 1).padStart(2, '0')} / 04
                   </span>
@@ -537,7 +519,7 @@ export function VaultCaseStudy({ onBack, onNext }: CaseStudyComponentProps) {
                 </div>
                 {/* the plan story: what goes wrong today, then what Vault Split does */}
                 <ol className="relative flex-1 flex flex-col p-6 pt-6 gap-5">
-                  <span aria-hidden className="absolute left-[33px] top-9 bottom-16 w-px" style={{ background: `linear-gradient(${'#FF9C8F'}66, ${LIME}99)` }} />
+                  <span aria-hidden className="absolute left-[33px] top-9 bottom-16 w-px" style={{ background: 'rgba(255,255,255,0.1)' }} />
                   <li className="relative pl-9">
                     <span aria-hidden className="absolute left-0 top-0.5 w-5 h-5 rounded-full grid place-items-center" style={{ background: '#FF9C8F22', boxShadow: 'inset 0 0 0 1.5px #FF9C8F' }}>
                       <span className="w-1.5 h-1.5 rounded-full" style={{ background: '#FF9C8F' }} />
@@ -588,7 +570,7 @@ export function VaultCaseStudy({ onBack, onNext }: CaseStudyComponentProps) {
               ['plan-reason', 'The real plan, with a reason', 'SAR 2,499 today, and exactly why it isn’t SAR 999.75.'],
               ['raise-limit', 'Fix it, right there', 'A 1-minute salary check raises the limit to SAR 2,500.'],
               ['plan-updated', 'The plan updates live', 'SAR 1,499 today. Every choice recalculates on the page.'],
-              ['checkout', 'Same plan at checkout', 'A “Same plan you saw” badge. No new numbers, ever.'],
+              ['checkout', 'Same plan at checkout', 'A “Same plan you saw” badge. The same numbers as the product page.'],
             ]}
           />
         </Section>
@@ -610,8 +592,7 @@ export function VaultCaseStudy({ onBack, onNext }: CaseStudyComponentProps) {
           />
           <h3 className="text-white text-2xl md:text-3xl font-semibold tracking-[-0.02em] mt-20 mb-3">Every state ends with a next step.</h3>
           <p className="text-white/55 leading-relaxed max-w-2xl mb-10">
-            Declines, timeouts and missed payments are where trust is won or lost, so each one says what happened, what didn’t,
-            and what to do now.
+            Declines, timeouts and missed payments each say what happened, what didn’t, and what the shopper can do now.
           </p>
           <Screens
             cols={4}
@@ -670,7 +651,7 @@ export function VaultCaseStudy({ onBack, onNext }: CaseStudyComponentProps) {
         <Section i={8} title="What I’d do next.">
           <div className="grid md:grid-cols-3 gap-4 mb-16">
             {[
-              ['Test first', 'A 5-second test of “range” vs. “ideal” pricing on the product page, then a prototype test of the plan reveal with 6–8 Saudi BNPL users.'],
+              ['Test first', 'A 5-second test of “range” vs. “ideal” pricing on the product page, then a prototype test of the plan reveal with 6 to 8 Saudi BNPL users.'],
               ['The trade-off', 'Honesty can lower the headline conversion. The bet is that fewer surprises and fewer abandoned checkouts win it back, with risk rates as the guardrail.'],
               ['Next', 'An Arabic-first, right-to-left version, merchant-side analytics, and a soft eligibility check that works without full ID verification.'],
             ].map(([t, d]) => (

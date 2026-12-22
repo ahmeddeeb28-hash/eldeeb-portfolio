@@ -8,10 +8,8 @@ import type { Chapter } from './case-studies/_shared/types';
    Where to find me, on a page of its own with the same floating nav
    as My Story and Podcast: a short intro, the newest Deeb Talks
    episode as the hero, every channel as a card with its round app
-   icon, and one clear way to work together.
-
-   Channels without a link yet (X, SoundCloud, Apple Music) stay out
-   until their URL is filled in below. */
+   icon, and one clear way to work together. A channel with an empty
+   href is left out. */
 
 const CHAPTERS: Chapter[] = [{ id: 'connect', num: '01', roman: 'I', label: 'Connect', beat: 'Where to find me.' }];
 const IMG = '/images/connect';
@@ -99,9 +97,6 @@ const CHANNELS: Channel[] = [
     href: 'https://music.youtube.com/playlist?list=PLBbS8w9V89YU',
     icon: <YouTubeMusicIcon />,
   },
-  // add the URL to show each of these
-  { label: 'Apple Music', sub: 'Deeb Talks on Apple', href: '', icon: <Round src={`${ICON}/apple-music.webp`} /> },
-  { label: 'SoundCloud', sub: 'Audio episodes', href: '', icon: <Round src={`${ICON}/soundcloud.webp`} /> },
   { label: 'X', sub: 'Short notes on design', href: 'https://x.com/eldeeb422', icon: <Round src={`${ICON}/x.webp`} /> },
   { label: 'Facebook', sub: 'Updates and new episodes', href: 'https://www.facebook.com/ahmed.eldeeb.7587/', icon: <FacebookIcon /> },
 ].filter((c) => c.href);
@@ -136,7 +131,7 @@ export function ConnectPage({
             <div className="relative mb-7">
               <img
                 src={`${IMG}/portrait.webp`}
-                alt="Ahmed Eldeeb"
+                alt="Ahmad Eldeeb"
                 width={224}
                 height={280}
                 className="w-[200px] md:w-[224px] aspect-[4/5] rounded-[28px] object-cover"
@@ -147,7 +142,7 @@ export function ConnectPage({
                 Host of Deeb Talks
               </span>
             </div>
-            <p className="text-white/50 text-sm mb-3">Ahmed Eldeeb · Product designer</p>
+            <p className="text-white/50 text-sm mb-3">Ahmad Eldeeb · Product designer</p>
             <h1 className="text-white text-[44px] md:text-6xl font-semibold tracking-[-0.045em] leading-[1.02]">
               Let’s <span className="text-white/40">connect.</span>
             </h1>
@@ -188,7 +183,7 @@ export function ConnectPage({
             >
               <img
                 src={`${IMG}/together-ep01.webp`}
-                alt="Let’s Make It Together, EP.01 cover: Ahmed Eldeeb holding a football next to a stadium seat map"
+                alt="Let’s Make It Together, EP.01 cover: Ahmad Eldeeb holding a football next to a stadium seat map"
                 className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"
               />
               <span className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-transparent" />

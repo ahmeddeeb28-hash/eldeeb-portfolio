@@ -203,7 +203,7 @@ function RecordPlayer({ ep, playing, progress, onToggle, speed, setSpeed, volume
         <path d="M0 9 H43 A41 41 0 0 1 43 91 H0 Z" fill="none" stroke="rgba(0,0,0,.2)" strokeWidth=".5" />
         {/* maker plate */}
         <text x="66" y="95" fontFamily="'Fraunces', Georgia, serif" fontStyle="italic" fontSize="3.2" fill={d.ink}>Deeb · Model 33</text>
-        <circle cx="94" cy="95" r="1.1" fill={playing ? TEAL : 'rgba(0,0,0,.3)'} style={{ filter: playing ? `drop-shadow(0 0 1.5px ${TEAL})` : 'none' }} />
+        <circle cx="94" cy="95" r="1.1" fill={playing ? TEAL : 'rgba(0,0,0,.3)'} />
         <text x="89.5" y="31" fontFamily="Inter, sans-serif" fontWeight="600" fontSize="2.6" fill={d.ink}>Speed</text>
         <text x="80.5" y="77.5" fontFamily="Inter, sans-serif" fontWeight="600" fontSize="2.6" fill={d.ink}>Volume</text>
       </svg>
@@ -295,7 +295,7 @@ function HeadphonesView({ ep, playing, onToggle }: { ep: Episode; playing: boole
   const reduced = useReducedMotion();
   return (
     <div className="relative w-full aspect-square max-w-[460px] mx-auto rounded-[28px] overflow-hidden grid place-items-center"
-      style={{ background: `radial-gradient(circle at 50% 45%, ${SHOWS[ep.show].deck.body[0]}66 0%, transparent 60%), linear-gradient(160deg, ${SHOWS[ep.show].deck.body[2]}55 0%, rgba(0,0,0,0.45) 100%)`, boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.12), 0 40px 80px -40px rgba(0,0,0,0.9)', backdropFilter: 'blur(2px)' }}
+      style={{ background: `${SHOWS[ep.show].deck.body[2]}40`, boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.12), 0 40px 80px -40px rgba(0,0,0,0.9)' }}
     >
       <div className="relative w-[78%] aspect-square">
         <svg viewBox="0 0 200 200" className="absolute inset-0 w-full h-full" aria-hidden>
@@ -307,7 +307,7 @@ function HeadphonesView({ ep, playing, onToggle }: { ep: Episode; playing: boole
             style={{
               [side]: '6%',
               background: 'linear-gradient(180deg, #2F3335, #16191A)',
-              boxShadow: playing ? '0 0 0 2px rgba(74,242,229,0.55), 0 0 30px rgba(74,242,229,0.35)' : '0 0 0 2px rgba(255,255,255,0.06)',
+              boxShadow: playing ? '0 0 0 2px rgba(74,242,229,0.55)' : '0 0 0 2px rgba(255,255,255,0.06)',
               transition: 'box-shadow .6s',
             }}
           />
@@ -418,8 +418,6 @@ export function PodcastDeck({ variant = 'band', lead }: { variant?: 'hero' | 'ba
     io.observe(mainRef.current);
     return () => io.disconnect();
   }, [variant]);
-  // a tiny, pre-blurred copy of the cover: cheap to scale and animate
-  const backdrop = (ep.cover ?? show.art).replace('/images/podcasts/', '/images/podcasts/bg/');
   const slide = reduced ? {} : { initial: { x: dir * 60, opacity: 0 }, animate: { x: 0, opacity: 1 }, exit: { x: -dir * 60, opacity: 0 } };
 
   const cardLike = variant !== 'hero';
@@ -428,26 +426,6 @@ export function PodcastDeck({ variant = 'band', lead }: { variant?: 'hero' | 'ba
     if (e.key === 'ArrowRight') go(cur + 1);
     if (e.key === 'ArrowLeft') go(cur - 1);
   };
-
-  const glow = (
-    <div className="absolute inset-0 -z-10 overflow-hidden pointer-events-none" aria-hidden
-      style={variant === 'hero' ? undefined : { WebkitMaskImage: 'radial-gradient(closest-side, #000 30%, transparent 100%)', maskImage: 'radial-gradient(closest-side, #000 30%, transparent 100%)' }}
-    >
-      <AnimatePresence initial={false}>
-        <motion.img
-          key={backdrop} src={backdrop} alt=""
-          initial={{ opacity: 0 }} animate={{ opacity: variant === 'hero' ? 0.9 : 0.55 }} exit={{ opacity: 0 }}
-          transition={{ duration: 1.1, ease: 'easeInOut' }}
-          className="absolute left-1/2 top-1/2 w-[140%] h-[140%] max-w-none object-cover"
-          style={{
-            transform: 'translate(-50%,-50%)', filter: 'blur(30px) saturate(1.3)', willChange: 'transform, opacity',
-            animation: reduced ? 'none' : 'pd-drift 22s ease-in-out infinite alternate', animationPlayState: playing ? 'running' : 'paused',
-          }}
-        />
-      </AnimatePresence>
-      {variant === 'hero' && <div className="absolute inset-0" style={{ background: 'radial-gradient(ellipse 90% 80% at 30% 50%, rgba(10,10,10,0.15) 0%, rgba(10,10,10,0.55) 100%)' }} />}
-    </div>
-  );
 
   const instrument = (
     <div className="relative min-w-0">
@@ -621,7 +599,6 @@ export function PodcastDeck({ variant = 'band', lead }: { variant?: 'hero' | 'ba
   const styles = (
     <style>{`
       @keyframes pd-spin { to { transform: rotate(360deg) } }
-      @keyframes pd-drift { from { transform: translate(-50%,-50%) scale(1) rotate(0deg) } to { transform: translate(-50%,-50%) scale(1.18) rotate(10deg) } }
       @keyframes pd-eq { 0% { transform: scaleY(.15) } 100% { transform: scaleY(1) } }
       .pd-range { -webkit-appearance: none; appearance: none; background: transparent; width: 100%; height: 22px; cursor: pointer }
       .pd-range::-webkit-slider-runnable-track { height: 4px; border-radius: 4px; background: linear-gradient(90deg, rgba(255,255,255,.9) var(--p), rgba(255,255,255,.18) var(--p)) }
@@ -644,7 +621,6 @@ export function PodcastDeck({ variant = 'band', lead }: { variant?: 'hero' | 'ba
         <section ref={mainRef} dir="ltr" aria-label="Podcast player" className="relative mx-auto max-w-[680px] rounded-[28px] overflow-hidden px-6 py-10 sm:px-12 sm:py-12 flex flex-col gap-10"
           style={{ border: '1px solid rgba(255,255,255,0.12)', background: '#0B0B0B', isolation: 'isolate' }}
         >
-          {glow}
           <div>{instrument}</div>
           <div className="min-w-0">{panel}</div>
         </section>
@@ -690,7 +666,7 @@ export function PodcastDeck({ variant = 'band', lead }: { variant?: 'hero' | 'ba
             >
               <div
                 className="relative overflow-hidden rounded-2xl flex items-center gap-3 p-2.5 pr-3"
-                style={{ background: 'rgba(20,20,22,0.88)', backdropFilter: 'blur(18px)', WebkitBackdropFilter: 'blur(18px)', boxShadow: '0 0 0 1px rgba(255,255,255,0.12), 0 20px 40px -16px rgba(0,0,0,0.8)' }}
+                style={{ background: '#141416', boxShadow: '0 0 0 1px rgba(255,255,255,0.12), 0 20px 40px -16px rgba(0,0,0,0.8)' }}
               >
                 <button type="button" onClick={() => mainRef.current?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center' })}
                   aria-label="Back to the full player" className="relative flex-none w-12 h-12 rounded-xl overflow-hidden"
@@ -738,7 +714,6 @@ export function PodcastDeck({ variant = 'band', lead }: { variant?: 'hero' | 'ba
         <section dir="ltr" aria-label="Podcast" className="relative mt-14 lg:mt-16 rounded-[28px] overflow-hidden p-6 sm:p-10 lg:p-12 grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] gap-10 lg:gap-14 items-center"
           style={{ border: '1px solid rgba(255,255,255,0.12)', background: '#0B0B0B', isolation: 'isolate' }}
         >
-          {glow}
           <div>{instrument}</div>
           <div className="min-w-0">{panel}</div>
         </section>
@@ -756,7 +731,6 @@ export function PodcastDeck({ variant = 'band', lead }: { variant?: 'hero' | 'ba
       aria-label="Podcast" onKeyDown={keys}
     >
       {styles}<audio ref={audio} preload="none" />
-      {glow}
       {variant === 'closer' && <p className="text-center text-white/50 text-sm mb-8">Listen in</p>}
       <div dir="ltr" className="grid md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] gap-8 md:gap-14 items-center py-6 md:py-12">
         {instrument}

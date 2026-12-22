@@ -31,12 +31,12 @@ type Area = {
 };
 
 const AREAS: Area[] = [
-  { id: 'strategy', icon: Compass, title: 'Product & Design Strategy', keywords: 'Vision · Roadmaps · Prioritization', image: '/images/leadership/01-strategy.webp' },
-  { id: 'operations', icon: Users, title: 'Design Operations & Leadership', keywords: 'Teams · Workflows · Mentorship', image: '/images/leadership/02-operations.webp' },
-  { id: 'systems', icon: Boxes, title: 'Design Systems & Governance', keywords: 'Architecture · Tokens · Standards', image: '/images/leadership/03-systems.webp' },
-  { id: 'analytics', icon: BarChart3, title: 'Product Analytics & Business Impact', keywords: 'KPIs · Retention · ROI', image: '/images/leadership/04-analytics.webp' },
-  { id: 'research', icon: FlaskConical, title: 'Research & Decision Frameworks', keywords: 'Discovery · Testing · Trade-offs', image: '/images/leadership/05-research.webp' },
-  { id: 'playbooks', icon: BookOpen, title: 'Leadership Playbooks & Case Studies', keywords: 'Challenges · Scaling · Lessons', image: '/images/leadership/06-playbooks.webp' },
+  { id: 'strategy', icon: Compass, title: 'Product & design strategy', keywords: 'Vision · Roadmaps · Prioritization', image: '/images/leadership/01-strategy.webp' },
+  { id: 'operations', icon: Users, title: 'Design operations & leadership', keywords: 'Teams · Workflows · Mentorship', image: '/images/leadership/02-operations.webp' },
+  { id: 'systems', icon: Boxes, title: 'Design systems & governance', keywords: 'Architecture · Tokens · Standards', image: '/images/leadership/03-systems.webp' },
+  { id: 'analytics', icon: BarChart3, title: 'Product analytics & business impact', keywords: 'KPIs · Retention · ROI', image: '/images/leadership/04-analytics.webp' },
+  { id: 'research', icon: FlaskConical, title: 'Research & decision frameworks', keywords: 'Discovery · Testing · Trade-offs', image: '/images/leadership/05-research.webp' },
+  { id: 'playbooks', icon: BookOpen, title: 'Leadership playbooks & case studies', keywords: 'Challenges · Scaling · Lessons', image: '/images/leadership/06-playbooks.webp' },
 ];
 
 const AREAS_AR: Record<string, { title: string; keywords: string }> = {
@@ -50,16 +50,13 @@ const AREAS_AR: Record<string, { title: string; keywords: string }> = {
 
 const GOLD = '#DCBE8C';
 
-/* Stand-in until a real image is added: a blurred document silhouette, so
+/* Stand-in until a real image is added: a document silhouette, so
    the card already hints at "private material inside". */
 function PlaceholderArt() {
   return (
     <div
       className="absolute inset-0"
-      style={{
-        background:
-          'radial-gradient(90% 80% at 20% 0%, rgba(220,190,140,0.10), transparent 60%), linear-gradient(160deg, #161616, #0E0E0E)',
-      }}
+      style={{ background: '#121212' }}
     >
       <div
         aria-hidden="true"
@@ -67,7 +64,6 @@ function PlaceholderArt() {
         style={{
           background: 'rgba(255,255,255,0.035)',
           border: '1px solid rgba(255,255,255,0.06)',
-          filter: 'blur(0.6px)',
           padding: '18px 20px',
         }}
       >
@@ -109,7 +105,7 @@ function AreaImage({ area, featured }: { area: Area; featured?: boolean }) {
       <span
         aria-hidden="true"
         className="absolute bottom-3 right-3 flex h-8 items-center gap-1.5 overflow-hidden rounded-full px-[9px] text-[12px] font-semibold transition-all duration-300"
-        style={{ background: 'rgba(0,0,0,0.78)', border: '1px solid rgba(220,190,140,0.45)', backdropFilter: 'blur(8px)', color: GOLD }}
+        style={{ background: '#0A0A0A', border: '1px solid rgba(220,190,140,0.45)', color: GOLD }}
       >
         <Lock className="h-3.5 w-3.5 shrink-0" />
         <span className="max-w-0 opacity-0 transition-all duration-300 group-hover:max-w-[60px] group-hover:opacity-100 group-focus-visible:max-w-[60px] group-focus-visible:opacity-100">
@@ -297,14 +293,14 @@ function AccessDialog({
 
               <Dialog.Close
                 className="absolute right-3 top-3 flex h-10 w-10 items-center justify-center rounded-full text-white transition-colors hover:bg-black/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#4AF2E5]"
-                style={{ background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(8px)' }}
+                style={{ background: 'rgba(0,0,0,0.7)' }}
                 aria-label="Close"
               >
                 <X className="h-4 w-4" />
               </Dialog.Close>
 
               <div className="px-6 pb-6 pt-3">
-                <p style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '0.16em', textTransform: 'uppercase', color: GOLD }}>
+                <p className="text-sm font-semibold text-white/60">
                   Selected leadership work
                 </p>
                 <Dialog.Title className="mt-1.5 font-semibold" style={{ fontSize: '21px', lineHeight: 1.25, letterSpacing: '-0.01em', color: '#FFFFFF' }}>
@@ -332,7 +328,7 @@ function AccessDialog({
                       </ul>
                     ) : (
                       <p style={{ fontSize: '14px', lineHeight: 1.55, color: 'rgba(255,255,255,0.72)' }}>
-                        Resources for this area are being prepared. The other areas are open to you in the meantime.
+                        Nothing is shared for this area yet. The other areas are open.
                       </p>
                     )}
                   </div>
@@ -468,11 +464,11 @@ function AccessDialog({
                   /* ── Intro: what's inside, why it's restricted, how to get in ── */
                   <div id="workspace-dialog-description">
                     <p className="mt-2" style={{ fontSize: '14.5px', lineHeight: 1.55, color: 'rgba(255,255,255,0.78)' }}>
-                      A closer look at how I lead design teams, shape product decisions, and build scalable design practices.
+                      Real examples from my work in this area, with private company details removed.
                     </p>
                     <p className="mt-3 flex gap-2" style={{ fontSize: '13px', lineHeight: 1.5, color: 'rgba(255,255,255,0.62)' }}>
                       <Lock className="mt-[3px] h-3.5 w-3.5 shrink-0" style={{ color: GOLD }} aria-hidden="true" />
-                      Approved, sanitized examples of strategy frameworks, design operations, decision-making and business impact, shared on request.
+                      Shared on request.
                     </p>
 
                     {view === 'password' ? (
@@ -591,10 +587,9 @@ export function LeadershipStrategy() {
         className="relative mx-auto max-w-7xl"
       >
         <SectionHeader
-          eyebrow={tr("Private Workspace", "خلف الكواليس")}
           title={tr("Leadership &", "كيف أقود")}
           flourish={tr("strategy.", "الفرق والقرارات")}
-          subtitle={tr("Beyond designing experiences, I focus on building the teams, strategies, and systems that make great products possible. Explore how I approach leadership, product decisions, operational excellence, and measurable business impact.", "التصميم الجيد وحده لا يكفي. وراء كل منتج ناجح فريق متماسك، واستراتيجية واضحة، ونظام يحمي الجودة. هنا أشارك كيف أبني ذلك: القيادة، وقرارات المنتج، وتشغيل التصميم، والأثر الذي يُقاس.")}
+          subtitle={tr("How I run design teams, make product calls and measure the results. Available on request.", "كيف أدير فرق التصميم، وأتخذ قرارات المنتج، وأقيس النتائج. متاح عند الطلب.")}
         />
 
         {/* ── Stage: covers in a row, the middle one in focus ── */}
@@ -647,7 +642,7 @@ export function LeadershipStrategy() {
                     x: `${-50 + d * 62}%`,
                     scale: isActive ? 1 : abs === 1 ? 0.72 : 0.56,
                     opacity: hidden ? 0 : isActive ? 1 : abs === 1 ? 0.38 : 0.12,
-                    filter: isActive ? 'blur(0px) saturate(1)' : `blur(${abs === 1 ? 1 : 2}px) saturate(0.7)`,
+                    filter: isActive ? 'saturate(1)' : 'saturate(0.7)',
                   }}
                   transition={reduceMotion ? { duration: 0 } : { type: 'spring', stiffness: 170, damping: 26, mass: 0.9 }}
                   style={{
@@ -655,7 +650,7 @@ export function LeadershipStrategy() {
                     pointerEvents: hidden ? 'none' : 'auto',
                     cursor: isActive ? 'pointer' : 'pointer',
                     boxShadow: isActive
-                      ? '0 0 0 1px rgba(220,190,140,0.55), 0 30px 80px -30px rgba(0,0,0,0.95), 0 0 70px -20px rgba(186,170,255,0.35)'
+                      ? '0 0 0 1px rgba(220,190,140,0.55), 0 30px 80px -30px rgba(0,0,0,0.95)'
                       : '0 20px 50px -30px rgba(0,0,0,0.9)',
                   }}
                 >
@@ -677,7 +672,7 @@ export function LeadershipStrategy() {
                 onClick={() => go(step)}
                 aria-label={label}
                 className="pointer-events-auto flex h-11 w-11 items-center justify-center rounded-full text-white/80 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#4AF2E5]"
-                style={{ background: 'rgba(12,12,12,0.7)', border: '1px solid rgba(255,255,255,0.14)', backdropFilter: 'blur(8px)' }}
+                style={{ background: '#0C0C0C', border: '1px solid rgba(255,255,255,0.14)' }}
               >
                 <Icon className="h-4 w-4" />
               </button>
@@ -695,7 +690,7 @@ export function LeadershipStrategy() {
               exit={{ opacity: 0, y: -6 }}
               transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
             >
-              <p dir="ltr" style={{ fontSize: '12px', fontWeight: 700, letterSpacing: '0.16em', color: GOLD, fontVariantNumeric: 'tabular-nums' }}>
+              <p dir="ltr" style={{ fontSize: '13px', fontWeight: 600, color: GOLD, fontVariantNumeric: 'tabular-nums' }}>
                 {String(active + 1).padStart(2, '0')} / {String(count).padStart(2, '0')}
               </p>
               <h3 className="mt-2 font-semibold" style={{ fontSize: '20px', color: 'rgba(255,255,255,0.95)' }}>

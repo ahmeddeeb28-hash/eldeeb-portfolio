@@ -16,7 +16,7 @@ const reveal = {
 };
 
 const LIVE: { id: string; t: string; d: string }[] = [
-  { id: 'funnel', t: 'The funnel', d: 'Drawn from the report’s counts. Point at a step for what we found.' },
+  { id: 'funnel', t: 'The funnel', d: 'Drawn from the report’s counts. Point at a step for what I found.' },
   { id: 'conversion', t: 'Conversion tiles', d: 'Switch between Q3 and Q4 to compare.' },
   { id: 'heatmaps', t: 'Heatmap reel', d: 'The board’s four heatmaps, zoomed to each hot spot.' },
 ];

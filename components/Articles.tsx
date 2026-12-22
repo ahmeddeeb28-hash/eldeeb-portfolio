@@ -30,7 +30,7 @@ const ARTICLES = [
     meta: ['Medium', 'Part 1'],
     title: 'Design Critique Fundamentals',
     summary:
-      "A deep dive into the foundations of effective design critique: how to give, receive, and structure feedback that elevates the entire team's output.",
+      "Part 1 on design critique: how to give feedback, how to take it, and how to structure it.",
   },
   {
     href: 'https://medium.com/design-bootcamp/mastering-the-art-of-asking-targeted-questions-c6e5fd2f5b87',
@@ -39,7 +39,7 @@ const ARTICLES = [
     meta: ['Design Bootcamp', 'Medium'],
     title: 'Mastering the Art of Asking Targeted Questions',
     summary:
-      'How precise, intentional questioning unlocks deeper user insights and drives more impactful design decisions across product teams.',
+      'How to ask focused questions that get useful answers, from users and from product teams.',
   },
   {
     href: 'https://medium.com/@ahmedmohammedeldeeb/redefining-design-leadership-navigating-uncharted-responsibilities-114c5ce3ba0c',
@@ -48,14 +48,14 @@ const ARTICLES = [
     meta: ['Medium', 'Leadership'],
     title: 'Redefining Design Leadership: Navigating Uncharted Responsibilities',
     summary:
-      'Exploring the evolving role of design leaders, from craft to strategy, mentorship, and navigating responsibilities that no one prepared you for.',
+      'How the design lead role changes, from craft to strategy and mentoring, and the responsibilities nobody prepares you for.',
   },
 ] as const;
 
 const ARTICLES_AR = [
-  { tag: 'نقد التصميم', meta: ['ميديوم', 'الجزء الأول'], title: 'أساسيات نقد التصميم', summary: 'كيف تقدّم الملاحظة وتتلقاها وترتّبها، بحيث يرفع النقد مستوى الفريق كله بدل أن يثقله.' },
-  { tag: 'البحث', meta: ['Design Bootcamp', 'ميديوم'], title: 'فن طرح الأسئلة الدقيقة', summary: 'السؤال المقصود يفتح فهمًا أعمق للمستخدم، ويقود فرق المنتج إلى قرارات تصميم أقوى.' },
-  { tag: 'القيادة', meta: ['ميديوم', 'القيادة'], title: 'إعادة تعريف قيادة التصميم: مسؤوليات لم يُعدّك لها أحد', summary: 'كيف يتحول دور قائد التصميم من الحرفة إلى الاستراتيجية والإرشاد، وكيف تتعامل مع ما لم يخبرك به أحد.' },
+  { tag: 'نقد التصميم', meta: ['ميديوم', 'الجزء الأول'], title: 'أساسيات نقد التصميم', summary: 'الجزء الأول عن نقد التصميم: كيف تقدّم الملاحظة، وكيف تتلقاها، وكيف ترتّبها.' },
+  { tag: 'البحث', meta: ['Design Bootcamp', 'ميديوم'], title: 'فن طرح الأسئلة الدقيقة', summary: 'كيف تطرح أسئلة محددة تحصل منها على إجابات مفيدة، من المستخدمين ومن فرق المنتج.' },
+  { tag: 'القيادة', meta: ['ميديوم', 'القيادة'], title: 'إعادة تعريف قيادة التصميم: مسؤوليات لم يُعدّك لها أحد', summary: 'كيف يتغير دور قائد التصميم من الحرفة إلى الاستراتيجية والإرشاد، والمسؤوليات التي لا يُعدّك لها أحد.' },
 ] as const;
 
 export function Articles() {
@@ -64,10 +64,8 @@ export function Articles() {
     <section id="articles-activities" className="bg-black py-[88px] border-t border-white/[0.03]">
       <div className="container mx-auto px-10 max-w-[1560px]">
         <SectionHeader
-          eyebrow={tr("Perspectives", "أكتب لأفكّر")}
-          title={tr("Articles &", "مقالات")}
-          flourish={tr("activities.", "وتأملات")}
-          subtitle={tr("Essays and field notes on design critique, research, and what it takes to lead product teams through ambiguity.", "ما تعلّمته عن نقد التصميم، والبحث، وقيادة فرق المنتج حين لا يكون الطريق واضحًا. كتبتها بالإنجليزية على ميديوم.")}
+          title={tr("Articles.", "مقالات.")}
+          subtitle={tr("What I’ve written on Medium about design critique, asking better questions and design leadership.", "ما كتبته بالإنجليزية على ميديوم عن نقد التصميم، وطرح الأسئلة الدقيقة، وقيادة التصميم.")}
         />
 
         {/* Articles Grid - Editorial Strip */}
@@ -94,14 +92,14 @@ export function Articles() {
                   loading="lazy"
                 />
                 <div className="absolute bottom-6 start-6 z-10">
-                  <span className="px-4 py-1.5 rounded-full bg-black/60 backdrop-blur-xl border border-white/10 text-[#4AF2E5] text-[10px] font-black uppercase tracking-widest">
+                  <span className="inline-flex items-center rounded-full border border-white/15 bg-black px-3 py-1 text-[13px] font-medium text-white/75">
                     {article.tag}
                   </span>
                 </div>
               </div>
 
               <div className="flex flex-col flex-grow">
-                <div className="flex items-center gap-4 mb-4 text-white/40 text-[10px] font-black uppercase tracking-widest">
+                <div className="flex items-center gap-4 mb-4 text-white/50 text-[13px] font-medium">
                   <div className="flex items-center gap-2">
                     <Calendar className="w-3.5 h-3.5" />
                     <span>{article.meta[0]}</span>
@@ -109,15 +107,15 @@ export function Articles() {
                   <span className="w-1 h-1 rounded-full bg-white/10" />
                   <span>{article.meta[1]}</span>
                 </div>
-                <h3 className="text-white text-2xl md:text-3xl font-black uppercase leading-tight tracking-tighter rtl:leading-snug mb-4 group-hover:text-[#4AF2E5] transition-colors duration-500">
+                <h3 className="text-white text-2xl md:text-3xl font-semibold leading-tight tracking-[-0.02em] rtl:leading-snug mb-4 group-hover:text-[#4AF2E5] transition-colors duration-500">
                   {article.title}
                 </h3>
                 <p className="text-white/40 text-lg leading-relaxed font-medium mb-8 flex-grow">
                   {article.summary}
                 </p>
                 <div className="pt-6 border-t border-white/[0.05] flex items-center justify-between group-hover:border-[#4AF2E5]/20 transition-colors">
-                  <span className="text-white/20 group-hover:text-white transition-colors text-[10px] font-black uppercase tracking-widest">
-                    {tr('Read Full Article', 'اقرأ المقال كاملًا')}
+                  <span className="text-white/70 group-hover:text-white transition-colors text-[15px] font-medium">
+                    {tr('Read article', 'اقرأ المقال')}
                     <span className="sr-only"> on Medium (opens in a new tab)</span>
                   </span>
                   <div className="w-10 h-10 rounded-full border border-white/10 flex items-center justify-center transform group-hover:translate-x-2 rtl:group-hover:-translate-x-2 group-hover:border-[#4AF2E5]/40 transition-all duration-500">
