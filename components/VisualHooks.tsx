@@ -52,9 +52,9 @@ const BRAND: Record<Project, { surface: string; accent: string; onAccent: string
   Sary: { surface: '#10175A', accent: '#F5B800', onAccent: '#141A33', glow: 'rgba(0,204,188,0.6)' },
 };
 
-const PROJECTS: Record<Project, { kind: [string, string]; platform: string }> = {
-  fresh: { kind: ['Food and grocery app', 'تطبيق طعام وبقالة'], platform: 'iOS' },
-  Sary: { kind: ['Driver app', 'تطبيق السائق'], platform: 'Android' },
+const PROJECTS: Record<Project, { kind: [string, string]; platform: string; accent: string }> = {
+  fresh: { kind: ['Food and grocery app', 'تطبيق طعام وبقالة'], platform: 'iOS', accent: '#0F7D53' },
+  Sary: { kind: ['Driver app', 'تطبيق السائق'], platform: 'Android', accent: '#1B2A8C' },
 };
 
 const SHOTS: Shot[] = [
@@ -580,7 +580,8 @@ function Viewer({ index, onClose, onGo }: { index: number; onClose: () => void; 
     const r = rail.current;
     const b = r?.querySelector<HTMLElement>('[data-on]');
     if (!r || !b) return;
-    r.scrollTo({ left: b.offsetLeft - r.offsetLeft - (r.clientWidth - b.offsetWidth) / 2, behavior: reduce ? 'auto' : 'smooth' });
+    const rr = r.getBoundingClientRect(), br = b.getBoundingClientRect();
+    r.scrollTo({ left: r.scrollLeft + br.left - rr.left - (rr.width - br.width) / 2, behavior: reduce ? 'auto' : 'smooth' });
   }, [step, reduce]);
 
   const go = useCallback((d: number) => onGo((index + d + SHOTS.length) % SHOTS.length), [index, onGo]);
@@ -664,21 +665,26 @@ function Viewer({ index, onClose, onGo }: { index: number; onClose: () => void; 
         </div>
 
         <div className="px-3 pb-12 sm:px-10">
-          <div className="mb-3 flex items-center justify-between gap-2">
+          <div className="mb-3 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+            <span />
             <div className="inline-flex rounded-full bg-[#F3F3F4] p-1">
               {(['anim', 'shot'] as const).map((v) => (
                 <button
                   key={v}
                   onClick={() => setView(v)}
-                  className="rounded-full px-4 py-1.5 text-[13px] font-medium transition-colors"
-                  style={{ background: view === v ? '#fff' : 'transparent', boxShadow: view === v ? '0 1px 3px rgba(0,0,0,0.12)' : 'none', color: view === v ? '#0D0C22' : '#6E6D7A' }}
+                  aria-pressed={view === v}
+                  className="relative rounded-full px-5 py-1.5 text-[13.5px] font-medium transition-colors"
+                  style={{ color: view === v ? '#0D0C22' : '#6E6D7A' }}
                 >
-                  {v === 'anim' ? tr('Animation', 'الحركة') : tr('Shot', 'اللقطة')}
+                  {view === v && (
+                    <motion.span layoutId="viewPill" className="absolute inset-0 rounded-full bg-white" style={{ boxShadow: '0 1px 3px rgba(0,0,0,0.12)' }} transition={{ type: 'spring', stiffness: 500, damping: 38 }} />
+                  )}
+                  <span className="relative">{v === 'anim' ? tr('Animation', 'الحركة') : tr('Shot', 'اللقطة')}</span>
                 </button>
               ))}
             </div>
             {view === 'anim' && (
-              <div className="flex gap-1.5">
+              <div className="flex gap-1.5 justify-self-end">
                 <button onClick={() => setPlaying((p) => !p)} aria-label={playing ? tr('Pause', 'إيقاف') : tr('Play', 'تشغيل')} className="grid h-9 w-9 place-items-center rounded-full bg-[#F3F3F4] hover:bg-[#E7E7E9]">
                   {playing ? <Pause size={15} /> : <Play size={15} />}
                 </button>
@@ -709,19 +715,19 @@ function Viewer({ index, onClose, onGo }: { index: number; onClose: () => void; 
             </AnimatePresence>
           </div>
 
-          <div className="mx-auto mt-8 max-w-[680px]">
             {shot.widgets.length > 1 && (
-              <div className="mb-7">
+              <div className="mx-auto mt-8 max-w-[1120px]">
                 <div className="mb-2.5 flex items-baseline justify-between text-[13px] text-[#8A8A96]">
                   <span>{tr('Step', 'الخطوة')} <span className="tabular-nums text-[#0D0C22]">{step + 1}</span> / <span className="tabular-nums">{shot.widgets.length}</span></span>
                   <span className="hidden sm:inline">{tr('Tap a step to jump to it', 'اضغط خطوة للانتقال إليها')}</span>
                 </div>
                 <div className="mb-3 flex gap-1" aria-hidden>
                   {shot.widgets.map((k, n) => (
-                    <span key={k} className="h-[3px] flex-1 rounded-full transition-colors duration-300" style={{ background: n <= step ? '#0D0C22' : '#E7E7E9' }} />
+                    <span key={k} className="h-[3px] flex-1 rounded-full transition-colors duration-300" style={{ background: n <= step ? meta.accent : '#E7E7E9' }} />
                   ))}
                 </div>
                 <div ref={rail} className="-mx-1 flex gap-1.5 overflow-x-auto px-1 py-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" style={{ maskImage: 'linear-gradient(90deg, transparent, #000 16px, #000 calc(100% - 28px), transparent)', WebkitMaskImage: 'linear-gradient(90deg, transparent, #000 16px, #000 calc(100% - 28px), transparent)' }}>
+                  <div className="mx-auto flex w-max gap-2">
                   {shot.widgets.map((k, n) => {
                     const on = n === step;
                     const done = n < step;
@@ -732,22 +738,32 @@ function Viewer({ index, onClose, onGo }: { index: number; onClose: () => void; 
                         data-on={on || undefined}
                         onClick={() => setFocus(k)}
                         aria-current={on ? 'step' : undefined}
-                        className="flex shrink-0 items-center gap-2 rounded-full py-1.5 pl-1.5 pr-3.5 text-[13.5px] font-medium transition-colors duration-200"
-                        style={{ background: on ? '#0D0C22' : '#F3F3F4', color: on ? '#fff' : done ? '#3D3D4E' : '#8A8A96' }}
+                        className="relative flex shrink-0 items-center gap-2 rounded-full border py-1.5 pl-1.5 pr-4 text-[14px] font-medium transition-[color,border-color,transform] duration-200 hover:-translate-y-px"
+                        style={{ borderColor: on ? 'transparent' : '#E7E7E9', color: on ? '#fff' : done ? '#0D0C22' : '#8A8A96', background: on ? 'transparent' : '#fff' }}
                       >
+                        {on && (
+                          <motion.span
+                            layoutId={`stepPill-${shot.id}`}
+                            className="absolute inset-[-1px] rounded-full"
+                            style={{ background: meta.accent, boxShadow: `0 8px 20px -10px ${meta.accent}` }}
+                            transition={{ type: 'spring', stiffness: 420, damping: 36 }}
+                          />
+                        )}
                         <span
-                          className="grid h-[22px] w-[22px] place-items-center rounded-full text-[11.5px] font-semibold tabular-nums"
-                          style={{ background: on ? '#fff' : done ? '#0D0C22' : '#fff', color: on ? '#0D0C22' : done ? '#fff' : '#8A8A96' }}
+                          className="relative grid h-[24px] w-[24px] place-items-center rounded-full text-[11.5px] font-semibold tabular-nums transition-colors duration-200"
+                          style={{ background: on ? '#fff' : done ? meta.accent : '#F3F3F4', color: on ? meta.accent : done ? '#fff' : '#8A8A96' }}
                         >
-                          {n + 1}
+                          {done ? '✓' : n + 1}
                         </span>
-                        {tr(WIDGETS[k].name[0], WIDGETS[k].name[1])}
+                        <span className="relative">{tr(WIDGETS[k].name[0], WIDGETS[k].name[1])}</span>
                       </button>
                     );
                   })}
+                  </div>
                 </div>
               </div>
             )}
+          <div className="mx-auto mt-8 max-w-[680px]">
             <AnimatePresence mode="wait" initial={false}>
               <motion.div key={focus} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.22 }}>
                 <div className="grid gap-x-12 gap-y-8 md:grid-cols-[minmax(0,1fr)_240px]">
@@ -761,7 +777,7 @@ function Viewer({ index, onClose, onGo }: { index: number; onClose: () => void; 
                       </div>
                     )}
                   </div>
-                  <dl className="self-start border-t border-[#E7E7E9] text-[14px]">
+                  <dl className={`self-start border-t border-[#E7E7E9] text-[14px] ${widget.shown || widget.measured ? '' : 'hidden'}`}>
                     {(
                       [
                         [tr('Who sees it', 'لمن يظهر'), widget.shown && tr(widget.shown[0], widget.shown[1])],
