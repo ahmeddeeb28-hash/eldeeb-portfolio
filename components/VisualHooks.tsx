@@ -6,6 +6,7 @@ import { useLang } from '../lib/i18n';
 import { SectionHeader } from './SectionHeader';
 import { LiveBasket } from './live/LiveBasket';
 import { LiveRoute } from './live/LiveRoute';
+import { LiveHomes } from './live/LiveHomes';
 import { isTouch, stageStyle, usePageScrolling } from './live/LiveKit';
 
 /* ── Shots ────────────────────────────────────────────
@@ -33,7 +34,7 @@ type Shot = {
   cycle: string[];
   palette: string[];
   /** a coded, playable scene instead of the stepped screens */
-  live?: 'route' | 'basket';
+  live?: 'route' | 'basket' | 'homes';
 };
 
 const F = '/images/case-studies/hooks/fresh/';
@@ -137,6 +138,7 @@ const SHOTS: Shot[] = [
     screens: [F + 'p-food', F + 'p-grocery', F + 'p-dine'],
     cycle: [],
     palette: ['#1E5B3C', '#E0583A', '#F2B33D', '#F4EDE4', '#121614'],
+    live: 'homes',
   },
 ];
 
@@ -437,6 +439,7 @@ type SceneProps = { shot: Shot; ring: number; playing: boolean; runKey: number; 
 function AnimatedScene({ shot, ring, playing, runKey, onFocus }: SceneProps) {
   if (shot.live === 'route') return <LiveRoute key={runKey} playing={playing} onFocus={onFocus} />;
   if (shot.live === 'basket') return <LiveBasket key={runKey} playing={playing} full={ring > 4} onFocus={onFocus} />;
+  if (shot.live === 'homes') return <LiveHomes key={runKey} playing={playing} onFocus={onFocus} />;
   return <SteppedScene shot={shot} ring={ring} playing={playing} runKey={runKey} onFocus={onFocus} />;
 }
 
@@ -558,7 +561,13 @@ function Card({ shot, onOpen, paused, snap }: { shot: Shot; onOpen: () => void; 
       <div className={`relative w-full ${shot.live ? 'aspect-[4/5] sm:aspect-[5/4]' : 'aspect-[5/4]'}`}>
         <div className="absolute inset-0 transition-transform duration-[1200ms] ease-[cubic-bezier(.22,1,.36,1)] group-hover:scale-[1.03] group-data-[shown]:scale-[1.03]">
           {shot.live ? (
-            shot.live === 'route' ? <LiveRoute playing={live && run} still={!!reduce} /> : <LiveBasket playing={live && run} still={!!reduce} />
+            shot.live === 'route' ? (
+              <LiveRoute playing={live && run} still={!!reduce} />
+            ) : shot.live === 'homes' ? (
+              <LiveHomes playing={live && run} still={!!reduce} />
+            ) : (
+              <LiveBasket playing={live && run} still={!!reduce} />
+            )
           ) : live ? (
             <AnimatedScene shot={shot} ring={4} playing={inView && !paused} runKey={0} />
           ) : (

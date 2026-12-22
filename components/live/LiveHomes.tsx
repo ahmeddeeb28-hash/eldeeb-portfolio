@@ -1,0 +1,588 @@
+import { AnimatePresence, motion } from 'motion/react';
+import { useEffect, useRef, useState } from 'react';
+import { Clock, Heart, Home as HomeIcon, MapPin, Mic, Plus, Receipt, Search, ShoppingBag, User } from 'lucide-react';
+import { Finger, LiveProps, Stage, useFocus } from './LiveKit';
+
+/* ── fresh: one Home per purpose, live ────────────────
+   The three Homes from the Figma file (Grocery · Sunday restock,
+   Food · Late night craving, Dine out · Weekend brunch), rebuilt so
+   they can be switched. The service tabs move between Homes: the band,
+   its colours, the search and the rail slide across together. Inside a
+   Home, the category tabs switch the band: the tab slides under the new
+   category, the title and the photo change, and the rail brings that
+   category's items to the front.
+
+   It taps through on its own; any tap takes over for a few seconds.
+   Copy, prices and photos come from the Figma frames. */
+
+const I = '/images/case-studies/hooks/fresh/hm/';
+const DISPLAY = '"Bricolage Grotesque", Inter, system-ui, sans-serif';
+const UI = 'Manrope, Inter, system-ui, sans-serif';
+const INK = '#111512';
+const MUTED = '#667068';
+const GREEN = '#103F2D';
+
+type Cat = { label: string; img: string; t1: string; t2: string; title: string; tint: string; hot?: boolean };
+type Item = {
+  cats: number[];
+  img: string;
+  tag?: string;
+  size: string;
+  price: string;
+  was?: string;
+  save?: string;
+  name: string;
+  time: string;
+  meta: string;
+  attr: string;
+};
+type HomeId = 'food' | 'grocery' | 'dine';
+type Home = {
+  id: HomeId;
+  tab: [string, string, string];
+  search: string;
+  kicker: string;
+  kickerColor: string;
+  titleColor: string;
+  stops: [string, string];
+  stroke: string;
+  ticket: [string, string];
+  side: string;
+  book?: boolean;
+  metaIcon: 'pin' | 'bag';
+  link: string;
+  cats: Cat[];
+  items: Item[];
+};
+
+const HOMES: Home[] = [
+  {
+    id: 'food',
+    tab: ['Food', '25 min', 'burger'],
+    search: 'Search burgers, sushi or a place',
+    kicker: 'CRAVING SOMETHING?',
+    kickerColor: '#D9483B',
+    titleColor: '#C93A2E',
+    stops: ['#FFEBE3', '#FFF8F5'],
+    stroke: '#F0A894',
+    ticket: ['#FBE4DC', '#A33A22'],
+    side: 'pasta',
+    metaIcon: 'pin',
+    link: 'More like this ›',
+    cats: [
+      { label: 'Burgers', img: 'burger', t1: 'Under', t2: '$10', title: 'Late night bites', tint: '#FFD6C7' },
+      { label: 'Pizza', img: 'pizza', t1: '2 for', t2: '$20', title: 'Pizza, 2 for $20', tint: '#FFD0C2', hot: true },
+      { label: 'Sushi', img: 'sushi', t1: 'From', t2: '$9', title: 'Sushi from $9', tint: '#FFDCCF' },
+      { label: 'Pasta', img: 'pasta', t1: 'Under', t2: '$10', title: 'Pasta under $10', tint: '#FFD9C4' },
+      { label: 'Wraps', img: 'wrap', t1: 'Under', t2: '$8', title: 'Wraps under $8', tint: '#FCE0C6' },
+    ],
+    items: [
+      { cats: [0], img: 'burger', tag: 'Bestseller', size: '1 burger', price: '$8.90', was: '$10.40', save: '$1.50 off', name: 'Double smash burger with cheese', time: '25 min', meta: '1.2 km', attr: 'Beef · Spicy' },
+      { cats: [1], img: 'pizza', size: '12 in', price: '$12.50', name: 'Pepperoni pizza, thin crust', time: '30 min', meta: '2.0 km', attr: 'Stone oven · Share' },
+      { cats: [2], img: 'sushi', tag: 'New', size: '8 pcs', price: '$14.00', was: '$16.00', save: '$2.00 off', name: 'Salmon sushi set', time: '35 min', meta: '3.1 km', attr: 'Raw · Rice' },
+      { cats: [3], img: 'pasta', size: '1 plate', price: '$9.80', name: 'Spaghetti al pomodoro', time: '25 min', meta: '1.8 km', attr: 'Veggie · Basil' },
+      { cats: [4], img: 'wrap', size: '1 wrap', price: '$6.23', was: '$8.90', save: '$2.67 off', name: 'Peri-peri chicken wrap', time: '20 min', meta: 'Nando’s', attr: 'Free delivery' },
+    ],
+  },
+  {
+    id: 'grocery',
+    tab: ['Grocery', '15 min', 'salad'],
+    search: 'Search milk, eggs or bread',
+    kicker: 'CELEBRATE',
+    kickerColor: '#E35D3B',
+    titleColor: '#D0532F',
+    stops: ['#F7ECDB', '#FBF7F1'],
+    stroke: '#E0C49A',
+    ticket: ['#F2E7E2', '#994A1F'],
+    side: 'muffin',
+    metaIcon: 'bag',
+    link: 'More like this ›',
+    cats: [
+      { label: 'Bread', img: 'bread', t1: 'Under', t2: '$5', title: 'Holiday baking', tint: '#F3E1C4' },
+      { label: 'Pastries', img: 'croissant', t1: 'Under', t2: '$4', title: 'Pastries under $4', tint: '#F5DDB8' },
+      { label: 'Cakes', img: 'cheesecake', t1: 'From', t2: '$6', title: 'Cakes and desserts', tint: '#F6DAD2' },
+      { label: 'Coffee', img: 'beans', t1: 'Save', t2: '20%', title: 'Coffee, 20% off', tint: '#E9D8C4', hot: true },
+      { label: 'Hampers', img: 'hamper', t1: 'From', t2: '$25', title: 'Gift hampers', tint: '#EFE2C2' },
+    ],
+    items: [
+      { cats: [0], img: 'sourdough', tag: 'Trending', size: '800 g', price: '$4.20', was: '$5.00', save: '$0.80 off', name: 'Sourdough loaf, stone baked', time: '15 min', meta: '3 left', attr: 'Organic · Vegan' },
+      { cats: [1], img: 'croissant', size: '4 pcs', price: '$3.60', was: '$4.10', save: '$0.50 off', name: 'Butter croissants, pack of 4', time: '15 min', meta: '6 left', attr: 'Fresh · Butter' },
+      { cats: [2], img: 'cinnamon', size: '2 pcs', price: '$3.20', name: 'Cinnamon rolls with icing', time: '15 min', meta: '2 left', attr: 'Sweet · Warm' },
+      { cats: [2], img: 'muffin', size: '4 pcs', price: '$3.90', name: 'Blueberry muffins', time: '15 min', meta: '5 left', attr: 'Fresh · Berries' },
+    ],
+  },
+  {
+    id: 'dine',
+    tab: ['Dine out', 'Book a table', 'latte'],
+    search: 'Search a place or a cuisine',
+    kicker: 'BOOK A TABLE',
+    kickerColor: '#2F6B47',
+    titleColor: '#1E5B3C',
+    stops: ['#EAF2EA', '#F8FBF7'],
+    stroke: '#9FC7AA',
+    ticket: ['#E4F0E6', '#1E6B45'],
+    side: 'croissant',
+    book: true,
+    metaIcon: 'pin',
+    link: 'Similar places ›',
+    cats: [
+      { label: 'Brunch', img: 'salad', t1: 'From', t2: '$14', title: 'Brunch club', tint: '#D6E7D8' },
+      { label: 'Coffee', img: 'latte', t1: 'Under', t2: '$6', title: 'Coffee under $6', tint: '#E2E4D2' },
+      { label: 'Desserts', img: 'cheesecake', t1: 'From', t2: '$7', title: 'Desserts from $7', tint: '#E8DCD6' },
+      { label: 'Italian', img: 'pasta', t1: 'From', t2: '$18', title: 'Italian from $18', tint: '#EADBCB' },
+      { label: 'Sushi', img: 'sushi', t1: 'From', t2: '$22', title: 'Sushi from $22', tint: '#DCE4DE' },
+    ],
+    items: [
+      { cats: [0], img: 'salad', tag: 'Open now', size: 'For 2', price: '$24', was: '$30', save: '20% off the bill', name: 'Sunday brunch at Mercer Café', time: '11:00', meta: '12 min', attr: 'Outdoor · Wifi' },
+      { cats: [1, 2], img: 'cheesecake', size: 'For 2', price: '$12', name: 'Cake and coffee at Bakehouse', time: '16:30', meta: '8 min', attr: 'Cosy · Quiet' },
+      { cats: [3], img: 'pasta', tag: 'Popular', size: 'For 4', price: '$18', was: '$22', save: 'Free dessert', name: 'Pasta night at Vapiano', time: '12:30', meta: '15 min', attr: 'Family · Indoor' },
+      { cats: [4], img: 'sushi', size: 'For 2', price: '$28', name: 'Sushi counter at Wagamama', time: '21:00', meta: '20 min', attr: 'Counter · Late' },
+    ],
+  },
+];
+
+/* layout, in the 440 x 956 screen */
+const TABS_Y = 114;
+const BAND_Y = 178;
+const BAND_H = 298;
+const ROW_Y = 129; // the category row, inside the band
+const RAIL_Y = BAND_Y + BAND_H + 18;
+const CHIP = 101.5;
+const chipX = (i: number, shift: number) => 11 + i * CHIP + shift;
+const tabX = (i: number) => 18 + i * 138;
+const EASE = [0.22, 1, 0.36, 1] as const;
+
+type Act = { svc?: number; cat?: number };
+/* the demo: a few categories in each Home, then on to the next Home */
+const SCRIPT: Act[] = [{ cat: 1 }, { cat: 2 }, { cat: 3 }, { svc: 1 }, { cat: 1 }, { cat: 2 }, { cat: 4 }, { svc: 2 }, { cat: 1 }, { cat: 3 }, { cat: 4 }, { svc: 0 }];
+
+let fontsAsked = false;
+function useFreshFonts() {
+  useEffect(() => {
+    if (fontsAsked || typeof document === 'undefined') return;
+    fontsAsked = true;
+    const l = document.createElement('link');
+    l.rel = 'stylesheet';
+    l.href = 'https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,800&family=Manrope:wght@500;600;700;800&display=swap';
+    document.head.appendChild(l);
+  }, []);
+}
+
+export function LiveHomes({ playing, still, onFocus }: LiveProps) {
+  useFreshFonts();
+  const [svc, setSvc] = useState(still ? 1 : 0);
+  const [cat, setCat] = useState(0);
+  const [dir, setDir] = useState(1);
+  const [catDir, setCatDir] = useState(1);
+  const [finger, setFinger] = useState<{ x: number; y: number } | null>(null);
+  const [press, setPress] = useState(false);
+  const hold = useRef(0); // auto play waits until this time after a hand tap
+  const step = useRef(0);
+  const home = HOMES[svc];
+  useFocus('p-' + home.id, onFocus);
+
+  const goSvc = (i: number) => {
+    if (i === svc) return;
+    setDir(i > svc ? 1 : -1);
+    setSvc(i);
+    setCat(0);
+  };
+  const goCat = (i: number) => {
+    if (i === cat) return;
+    setCatDir(i > cat ? 1 : -1);
+    setCat(i);
+  };
+
+  /* the demo finger */
+  const state = useRef({ svc, cat });
+  state.current = { svc, cat };
+  useEffect(() => {
+    if (!playing || still) return;
+    let alive = true;
+    const timers: number[] = [];
+    const at = (ms: number, f: () => void) => timers.push(window.setTimeout(() => alive && f(), ms));
+    const tick = () => {
+      if (Date.now() < hold.current) {
+        setFinger(null);
+        at(800, tick);
+        return;
+      }
+      const a = SCRIPT[step.current % SCRIPT.length];
+      step.current++;
+      const { cat: c } = state.current;
+      const shift = (a.cat ?? c) >= 4 ? -CHIP : 0;
+      const p = a.svc !== undefined ? { x: tabX(a.svc) + 64, y: TABS_Y + 27 } : { x: chipX(a.cat!, shift) + 47, y: BAND_Y + ROW_Y + 58 };
+      setFinger(p);
+      at(650, () => setPress(true));
+      at(780, () => {
+        if (a.svc !== undefined) goSvcRef.current(a.svc);
+        else goCatRef.current(a.cat!);
+      });
+      at(900, () => setPress(false));
+      at(a.svc !== undefined ? 2600 : 2000, tick);
+    };
+    at(900, tick);
+    return () => {
+      alive = false;
+      timers.forEach(clearTimeout);
+      setFinger(null);
+      setPress(false);
+    };
+  }, [playing, still]);
+  const goSvcRef = useRef(goSvc);
+  goSvcRef.current = goSvc;
+  const goCatRef = useRef(goCat);
+  goCatRef.current = goCat;
+
+  const byHand = (f: () => void) => (e: React.MouseEvent) => {
+    e.stopPropagation();
+    hold.current = Date.now() + 6000;
+    setFinger(null);
+    f();
+  };
+
+  return (
+    <Stage bg="#E3EEE6">
+      {() => (
+        <div className="absolute inset-0 select-none overflow-hidden bg-white" style={{ fontFamily: UI, color: INK }}>
+          {/* status bar */}
+          <div className="absolute left-0 right-0 top-0 flex h-[50px] items-center justify-between px-[44px] pt-[6px] text-[16px] font-semibold" style={{ fontFamily: 'Inter, system-ui, sans-serif' }}>
+            <span>13:13</span>
+            <span className="flex items-center gap-[6px]">
+              <svg width="19" height="12" viewBox="0 0 19 12" aria-hidden>
+                {[0, 1, 2, 3].map((k) => (
+                  <rect key={k} x={k * 5} y={9 - k * 3} width="3.4" height={3 + k * 3} rx="1" fill={INK} />
+                ))}
+              </svg>
+              <svg width="26" height="13" viewBox="0 0 26 13" aria-hidden>
+                <rect x="0.5" y="0.5" width="22" height="12" rx="3.5" fill="none" stroke={INK} opacity="0.4" />
+                <rect x="2.5" y="2.5" width="18" height="8" rx="2" fill={INK} />
+                <rect x="24" y="4.5" width="1.6" height="4" rx="0.8" fill={INK} opacity="0.4" />
+              </svg>
+            </span>
+          </div>
+
+          {/* search */}
+          <div className="absolute left-[18px] right-[18px] top-[56px] flex h-[50px] items-center gap-[12px] rounded-[16px] bg-[#F3F3F1] px-[16px]">
+            <Search size={20} strokeWidth={2.2} />
+            <div className="relative h-[22px] flex-1 overflow-hidden">
+              <AnimatePresence initial={false} custom={dir}>
+                <motion.span
+                  key={home.search}
+                  className="absolute inset-0 truncate text-[16px] font-medium text-[#6F746F]"
+                  initial={{ y: 22, opacity: 0 }}
+                  animate={{ y: 0, opacity: 1 }}
+                  exit={{ y: -22, opacity: 0 }}
+                  transition={{ duration: 0.35, ease: EASE }}
+                >
+                  {home.search}
+                </motion.span>
+              </AnimatePresence>
+            </div>
+            <Mic size={19} color="#6F746F" />
+          </div>
+
+          {/* service tabs: one Home each */}
+          <div className="absolute left-0 right-0" style={{ top: TABS_Y, height: 54 }}>
+            {HOMES.map((h, i) => (
+              <button
+                key={h.id}
+                type="button"
+                onClick={byHand(() => goSvc(i))}
+                className="absolute flex h-[54px] w-[128px] items-center gap-[9px] rounded-[18px] pl-[8px] text-start"
+                style={{ left: tabX(i) }}
+              >
+                {i === svc && (
+                  <motion.span
+                    layoutId="fresh-svc"
+                    className="absolute inset-0 rounded-[18px] border-[1.5px]"
+                    style={{ background: h.stops[1], borderColor: h.stroke }}
+                    transition={{ type: 'spring', stiffness: 380, damping: 34 }}
+                  />
+                )}
+                <span className="relative grid h-[38px] w-[38px] shrink-0 place-items-center overflow-hidden rounded-full bg-[#F4F1EC]">
+                  <img src={I + h.tab[2] + '.webp'} alt="" className="h-[32px] w-[32px] object-contain" draggable={false} />
+                </span>
+                <span className="relative min-w-0 leading-tight">
+                  <span className="block text-[14.5px] font-extrabold">{h.tab[0]}</span>
+                  <span className="block truncate text-[11.5px] font-semibold" style={{ color: i === svc ? '#087F55' : MUTED }}>
+                    {h.tab[1]}
+                  </span>
+                </span>
+              </button>
+            ))}
+          </div>
+
+          {/* the Home: band and rail, sliding as one when the service changes */}
+          <div className="absolute inset-x-0 overflow-hidden" style={{ top: BAND_Y, height: 956 - BAND_Y - 86 }}>
+            <AnimatePresence initial={false} custom={dir}>
+              <motion.div
+                key={home.id}
+                className="absolute inset-0"
+                custom={dir}
+                variants={{ in: (d: number) => ({ x: d * 440 }), on: { x: 0 }, out: (d: number) => ({ x: -d * 160, opacity: 0 }) }}
+                initial="in"
+                animate="on"
+                exit="out"
+                transition={{ duration: 0.6, ease: EASE }}
+              >
+                <Band home={home} cat={cat} catDir={catDir} onCat={(i) => byHand(() => goCat(i))} />
+                <Rail home={home} cat={cat} />
+                {/* the Home goes on: the next section, as designed */}
+                <img src={I + 'next-' + home.id + '.webp'} alt="" draggable={false} className="absolute left-0 w-[440px]" style={{ top: RAIL_Y - BAND_Y + 316 }} />
+              </motion.div>
+            </AnimatePresence>
+          </div>
+
+          {/* tab bar */}
+          <div className="absolute inset-x-0 bottom-0 h-[86px] border-t border-black/[0.06] bg-white">
+            <div className="grid grid-cols-4 pt-[12px] text-center text-[12.5px] font-semibold" style={{ color: MUTED }}>
+              {[
+                [HomeIcon, 'Home'],
+                [Search, 'Search'],
+                [Receipt, 'Orders'],
+                [User, 'Account'],
+              ].map(([Icon, label], k) => {
+                const C = Icon as typeof HomeIcon;
+                return (
+                  <span key={label as string} className="flex flex-col items-center gap-[3px]" style={{ color: k === 0 ? GREEN : undefined }}>
+                    <C size={24} strokeWidth={2} />
+                    {label as string}
+                  </span>
+                );
+              })}
+            </div>
+            <span className="absolute bottom-[8px] left-1/2 h-[5px] w-[140px] -translate-x-1/2 rounded-full bg-[#111]" />
+          </div>
+
+          <Finger at={finger} press={press} />
+        </div>
+      )}
+    </Stage>
+  );
+}
+
+/* the themed band with its category tabs */
+function Band({ home, cat, catDir, onCat }: { home: Home; cat: number; catDir: number; onCat: (i: number) => (e: React.MouseEvent) => void }) {
+  const c = home.cats[cat];
+  const shift = cat >= 4 ? -CHIP : 0;
+  const tx = chipX(cat, shift) - 23;
+  return (
+    <div className="absolute inset-x-0 top-0 overflow-hidden" style={{ height: BAND_H }}>
+      <motion.div
+        className="absolute inset-0"
+        initial={false}
+        animate={{ background: `linear-gradient(180deg, ${c.tint} 0%, ${home.stops[0]} 50%, ${home.stops[1]} 100%)` }}
+        transition={{ duration: 0.6 }}
+      />
+      {/* scalloped top edge */}
+      <svg className="absolute left-0 top-0" width="440" height="9" aria-hidden>
+        {Array.from({ length: 29 }, (_, k) => (
+          <circle key={k} cx={3 + k * 15.8} cy={0} r={8} fill="#fff" />
+        ))}
+      </svg>
+
+      {/* the category's photo on the left, the Home's on the right */}
+      <AnimatePresence initial={false} custom={catDir}>
+        <motion.img
+          key={c.img}
+          src={I + c.img + '.webp'}
+          alt=""
+          draggable={false}
+          className="absolute object-contain"
+          style={{ left: -26, top: 22, width: 112, height: 84 }}
+          custom={catDir}
+          variants={{ in: (d: number) => ({ x: -70 * d, rotate: -24, opacity: 0, scale: 0.8 }), on: { x: 0, rotate: -8, opacity: 1, scale: 1 }, out: { x: -60, rotate: 10, opacity: 0, scale: 0.85 } }}
+          initial="in"
+          animate="on"
+          exit="out"
+          transition={{ type: 'spring', stiffness: 170, damping: 20 }}
+        />
+      </AnimatePresence>
+      <img src={I + home.side + '.webp'} alt="" draggable={false} className="absolute object-contain" style={{ right: -22, top: 22, width: 104, height: 88, transform: 'rotate(6deg)' }} />
+
+      <p className="absolute inset-x-0 top-[41px] text-center text-[13.5px] font-extrabold" style={{ color: home.kickerColor, letterSpacing: '0.14em' }}>
+        {home.kicker}
+      </p>
+      <div className="absolute inset-x-[70px] top-[66px] h-[46px] overflow-hidden">
+        <AnimatePresence initial={false} custom={catDir}>
+          <motion.p
+            key={c.title}
+            className="absolute inset-0 whitespace-nowrap text-center text-[34px] leading-[46px]"
+            style={{ fontFamily: DISPLAY, fontWeight: 800, color: home.titleColor, letterSpacing: '-0.02em' }}
+            custom={catDir}
+            variants={{ in: (d: number) => ({ y: 30, opacity: 0, x: 24 * d }), on: { y: 0, opacity: 1, x: 0 }, out: { y: -30, opacity: 0 } }}
+            initial="in"
+            animate="on"
+            exit="out"
+            transition={{ duration: 0.45, ease: EASE }}
+          >
+            {c.title}
+          </motion.p>
+        </AnimatePresence>
+      </div>
+
+      {/* the category row and its folder tab */}
+      <div className="absolute inset-x-0" style={{ top: ROW_Y, height: BAND_H - ROW_Y }}>
+        <div className="absolute inset-x-0 bottom-0 h-[1.5px]" style={{ background: home.stroke }} />
+        <motion.svg
+          className="absolute top-0"
+          width="142"
+          height={BAND_H - ROW_Y}
+          initial={false}
+          animate={{ x: tx }}
+          transition={{ type: 'spring', stiffness: 260, damping: 28 }}
+          aria-hidden
+        >
+          <defs>
+            <linearGradient id={`tabfill-${home.id}`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor="#fff" stopOpacity="0.55" />
+              <stop offset="1" stopColor="#fff" stopOpacity="1" />
+            </linearGradient>
+          </defs>
+          <path
+            d={`M0,${BAND_H - ROW_Y} Q10,${BAND_H - ROW_Y} 10,${BAND_H - ROW_Y - 10} L10,22 Q10,1 31,1 L111,1 Q132,1 132,22 L132,${BAND_H - ROW_Y - 10} Q132,${BAND_H - ROW_Y} 142,${BAND_H - ROW_Y} Z`}
+            fill={`url(#tabfill-${home.id})`}
+            stroke={home.stroke}
+            strokeWidth="1.5"
+          />
+          <rect x="1" y={BAND_H - ROW_Y - 1.5} width="140" height="2" fill="#fff" />
+        </motion.svg>
+
+        <motion.div className="absolute inset-0" initial={false} animate={{ x: shift }} transition={{ type: 'spring', stiffness: 220, damping: 28 }}>
+          {home.cats.map((k, i) => {
+            const on = i === cat;
+            return (
+              <button key={k.label} type="button" onClick={onCat(i)} className="absolute top-0 h-full w-[95px]" style={{ left: chipX(i, 0) }}>
+                <motion.span
+                  className="absolute left-[7px] top-[16px] h-[81px] w-[81px] rounded-full"
+                  style={{ background: `linear-gradient(180deg, rgba(255,255,255,0.75), ${k.tint})` }}
+                  initial={false}
+                  animate={{ opacity: on ? 0 : 1, scale: on ? 0.8 : 1 }}
+                  transition={{ duration: 0.3 }}
+                />
+                <motion.img
+                  src={I + k.img + '.webp'}
+                  alt=""
+                  draggable={false}
+                  className="absolute left-[12px] top-[22px] h-[70px] w-[70px] object-contain"
+                  initial={false}
+                  animate={{ scale: on ? 1.16 : 0.92, y: on ? -3 : 0 }}
+                  transition={{ type: 'spring', stiffness: 300, damping: 18 }}
+                />
+                <Ticket t1={k.t1} t2={k.t2} hot={k.hot} colors={home.ticket} />
+                <span className="absolute inset-x-0 top-[122px] text-center text-[14px]" style={{ fontWeight: on ? 800 : 600, color: INK }}>
+                  {k.label}
+                </span>
+              </button>
+            );
+          })}
+        </motion.div>
+      </div>
+    </div>
+  );
+}
+
+function Ticket({ t1, t2, hot, colors }: { t1: string; t2: string; hot?: boolean; colors: [string, string] }) {
+  const bg = hot ? '#C2335A' : colors[0];
+  const fg = hot ? '#fff' : colors[1];
+  return (
+    <span className="absolute left-1/2 top-[79px] h-[36px] w-[52px] -translate-x-1/2">
+      <svg className="absolute inset-0" width="52" height="36" viewBox="0 0 52 36" aria-hidden>
+        <path d="M6,0 H46 A6,6 0 0 0 52,6 V14 A4,4 0 0 0 52,22 V30 A6,6 0 0 0 46,36 H6 A6,6 0 0 0 0,30 V22 A4,4 0 0 0 0,14 V6 A6,6 0 0 0 6,0 Z" fill={bg} stroke="#fff" strokeWidth="1.5" />
+      </svg>
+      <span className="relative block pt-[4px] text-center text-[9.5px] font-bold leading-[12px]" style={{ color: fg, opacity: 0.85 }}>
+        {t1}
+      </span>
+      <span className="relative block text-center text-[14px] font-extrabold leading-[16px]" style={{ color: fg }}>
+        {t2}
+      </span>
+    </span>
+  );
+}
+
+/* the rail: the chosen category's items come to the front */
+function Rail({ home, cat }: { home: Home; cat: number }) {
+  const order = [...home.items.map((it, k) => ({ it, k }))].sort((a, b) => Number(b.it.cats.includes(cat)) - Number(a.it.cats.includes(cat)) || a.k - b.k);
+  return (
+    <div className="absolute inset-x-0" style={{ top: RAIL_Y - BAND_Y, height: 320 }}>
+      <AnimatePresence mode="wait" initial={false}>
+      <motion.div key={cat} className="absolute inset-0" exit={{ opacity: 0, x: -24, transition: { duration: 0.16 } }}>
+      {order.map(({ it, k }, pos) => {
+        const hit = it.cats.includes(cat);
+        return (
+          <motion.div
+            key={k}
+            className="absolute top-0 w-[126px]"
+            style={{ left: 18 + pos * 138 }}
+            initial={{ opacity: 0, x: 36 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.42, ease: EASE, delay: pos * 0.06 }}
+          >
+            <motion.div
+              className="relative h-[135px] overflow-hidden rounded-[18px] bg-[#F3F4F1]"
+              initial={false}
+              animate={{ boxShadow: hit ? `inset 0 0 0 1.5px ${home.stroke}` : 'inset 0 0 0 0px rgba(0,0,0,0)' }}
+              transition={{ duration: 0.3 }}
+            >
+              <motion.img
+                key={hit ? `${k}-${cat}` : k}
+                src={I + it.img + '.webp'}
+                alt=""
+                draggable={false}
+                className="absolute left-[14px] top-[18px] h-[90px] w-[98px] object-contain"
+                initial={hit ? { scale: 0.8, rotate: -6 } : false}
+                animate={{ scale: 1, rotate: 0 }}
+                transition={{ type: 'spring', stiffness: 260, damping: 14 }}
+              />
+              {it.tag && (
+                <span className="absolute left-0 top-0 rounded-br-[10px] px-[9px] py-[4px] text-[11px] font-extrabold" style={{ background: home.book ? '#E2F1E6' : '#FCE3C9', color: home.book ? '#1E6B45' : '#9A4A1E' }}>
+                  {it.tag}
+                </span>
+              )}
+              <span className="absolute right-[6px] top-[6px] grid h-[32px] w-[32px] place-items-center rounded-full bg-white/90">
+                <Heart size={16} strokeWidth={2.2} />
+              </span>
+              <span className="absolute bottom-[10px] left-[7px] rounded-[7px] bg-white px-[7px] py-[3px] text-[12px] font-extrabold">{it.size}</span>
+              {home.book ? (
+                <span className="absolute bottom-[8px] right-[7px] rounded-[11px] px-[12px] py-[8px] text-[13px] font-extrabold text-white" style={{ background: GREEN }}>
+                  Book
+                </span>
+              ) : (
+                <span className="absolute bottom-[8px] right-[7px] grid h-[36px] w-[36px] place-items-center rounded-[11px] text-white" style={{ background: GREEN }}>
+                  <Plus size={18} strokeWidth={2.6} />
+                </span>
+              )}
+            </motion.div>
+            <p className="mt-[13px] flex items-baseline gap-[6px]">
+              <span className="text-[18px] font-extrabold">{it.price}</span>
+              {it.was && <span className="text-[13px] font-bold text-[#9AA39D] line-through decoration-1">{it.was}</span>}
+            </p>
+            <div className="h-[26px] pt-[3px]">
+              {it.save && (
+                <span className="inline-block rounded-[7px] px-[7px] py-[2px] text-[12px] font-extrabold" style={home.book ? { background: '#E2F1E6', color: '#1E6B45' } : { background: 'rgba(194,51,90,0.1)', color: '#C2335A' }}>
+                  {it.save}
+                </span>
+              )}
+            </div>
+            <p className="mt-[2px] line-clamp-2 h-[40px] text-[15px] font-bold leading-[20px]">{it.name}</p>
+            <p className="mt-[4px] flex items-center gap-[4px] whitespace-nowrap text-[12.5px] font-bold">
+              <Clock size={14} strokeWidth={2.2} />
+              {it.time}
+              <span className="ms-[6px] inline-flex items-center gap-[3px]" style={{ color: home.metaIcon === 'bag' ? '#C2335A' : INK, fontWeight: home.metaIcon === 'bag' ? 800 : 700 }}>
+                {home.metaIcon === 'bag' ? <ShoppingBag size={13} strokeWidth={2.2} /> : <MapPin size={13} strokeWidth={2.2} />}
+                {it.meta}
+              </span>
+            </p>
+            <p className="mt-[3px] truncate text-[12.5px] font-semibold" style={{ color: MUTED }}>
+              {it.attr}
+            </p>
+            <p className="mt-[3px] whitespace-nowrap text-[13.5px] font-extrabold text-[#087F55]">{home.link}</p>
+          </motion.div>
+        );
+      })}
+      </motion.div>
+      </AnimatePresence>
+    </div>
+  );
+}
