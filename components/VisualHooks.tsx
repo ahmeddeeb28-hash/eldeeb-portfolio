@@ -508,56 +508,62 @@ function Card({ shot, onOpen, paused, snap }: { shot: Shot; onOpen: () => void; 
   const scrolling = usePageScrolling();
   /* the live shots re-render every frame, so they also rest while the page scrolls */
   const run = inView && !paused && !scrolling;
+  /* the title and button rest out of sight and come up over a dark fade
+     on hover or focus; on a phone the first tap shows them, the next opens */
+  const [shown, setShown] = useState(false);
+  const armed = useRef(false);
+  useEffect(() => {
+    if (!inView) setShown(false);
+  }, [inView]);
+  const label = `${tr('View shot', 'شاهد اللقطة')}: ${shot.project}, ${tr(shot.title[0], shot.title[1])}`;
   return (
     <div
       ref={ref}
-      onClick={onOpen}
-      className={`${snap ? 'snap-start ' : ''}group block w-[86vw] max-w-[600px] shrink-0 cursor-pointer rounded-[28px] p-3 text-start transition-transform duration-500 hover:-translate-y-1 focus-within:ring-2 focus-within:ring-white/70 sm:w-[480px] lg:w-[580px]`}
-      style={{ background: '#121214', border: '1px solid rgba(255,255,255,0.09)', fontFamily: 'Inter, system-ui, sans-serif' }}
+      onPointerDownCapture={() => {
+        if (!isTouch()) return;
+        armed.current = shown;
+        setShown(true);
+      }}
+      onClick={() => {
+        if (isTouch() && !armed.current) return;
+        onOpen();
+      }}
+      data-shown={shown || undefined}
+      className={`${snap ? 'snap-start ' : ''}group relative block w-[86vw] max-w-[600px] shrink-0 cursor-pointer overflow-hidden rounded-[24px] text-start transition-transform duration-500 hover:-translate-y-1 focus-within:ring-2 focus-within:ring-white/70 sm:w-[480px] lg:w-[580px]`}
+      style={{ background: '#121214', fontFamily: 'Inter, system-ui, sans-serif', isolation: 'isolate' }}
     >
-      <div className="flex h-[64px] items-center justify-center pb-3">
-        <div className="flex items-center gap-3" title={`${shot.project} · ${tr(meta.kind[0], meta.kind[1])}`}>
-          <span className="relative">
-            <span
-              className="absolute -inset-[4px] rounded-full opacity-60 transition-all duration-500 group-hover:opacity-100"
-              style={{ boxShadow: `0 0 0 1.5px ${brand.accent}` }}
-            />
-            <span className="block transition-transform duration-500 group-hover:rotate-[-8deg]">
-              <Logo project={shot.project} size={40} round />
-            </span>
-          </span>
-          <span className="text-start">
-            <span className="block text-[18px] font-semibold leading-tight tracking-[-0.015em] text-white">{shot.project}</span>
-            <span className="block whitespace-nowrap text-[13px] leading-snug text-white/50">{tr(meta.kind[0], meta.kind[1])}</span>
-          </span>
+      <div className={`relative w-full ${shot.live ? 'aspect-[4/5] sm:aspect-[5/4]' : 'aspect-[5/4]'}`}>
+        <div className="absolute inset-0 transition-transform duration-[1200ms] ease-[cubic-bezier(.22,1,.36,1)] group-hover:scale-[1.03] group-data-[shown]:scale-[1.03]">
+          {shot.live ? (
+            shot.live === 'route' ? <LiveRoute playing={live && run} still={!!reduce} /> : <LiveBasket playing={live && run} still={!!reduce} />
+          ) : live ? (
+            <AnimatedScene shot={shot} ring={4} playing={inView && !paused} runKey={0} />
+          ) : (
+            <Scene shot={shot} ring={4} />
+          )}
         </div>
-      </div>
-      <div className="relative">
-      <div className={`relative w-full overflow-hidden rounded-[18px] ${shot.live ? 'aspect-[4/5] sm:aspect-[4/3]' : 'aspect-[4/3]'}`}>
-        <div className="absolute inset-0 transition-transform duration-[1200ms] ease-[cubic-bezier(.22,1,.36,1)] group-hover:scale-[1.025]">
-        {shot.live ? (
-          shot.live === 'route' ? <LiveRoute playing={live && run} still={!!reduce} /> : <LiveBasket playing={live && run} still={!!reduce} />
-        ) : live ? (
-          <AnimatedScene shot={shot} ring={4} playing={inView && !paused} runKey={0} />
-        ) : (
-          <Scene shot={shot} ring={4} />
-        )}
-        </div>
-      </div>
       </div>
 
-      <div className="flex h-[92px] items-center gap-4 px-2 pt-3">
+      {/* who it's for: a small chip that stays, so the card still says whose it is */}
+      <div
+        className="pointer-events-none absolute left-3 top-3 z-[2] flex items-center gap-2 rounded-full bg-white py-1 pl-1 pr-3 text-[12.5px] font-semibold text-[#0D0C22] transition-opacity duration-300"
+        style={{ boxShadow: '0 4px 14px -6px rgba(0,0,0,0.35)' }}
+      >
+        <Logo project={shot.project} size={24} round />
+        {shot.project}
+      </div>
+
+      {/* dark fade from the bottom, under the title */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 bottom-0 z-[1] h-[72%] opacity-0 transition-opacity duration-500 group-focus-within:opacity-100 group-hover:opacity-100 group-data-[shown]:opacity-100"
+        style={{ background: 'linear-gradient(to top, rgba(8,8,10,0.96) 0%, rgba(8,8,10,0.86) 30%, rgba(8,8,10,0.45) 62%, rgba(8,8,10,0) 100%)' }}
+      />
+
+      <div className="absolute inset-x-0 bottom-0 z-[2] flex translate-y-4 items-end gap-4 p-5 opacity-0 transition-all duration-500 ease-[cubic-bezier(.22,1,.36,1)] group-focus-within:translate-y-0 group-focus-within:opacity-100 group-hover:translate-y-0 group-hover:opacity-100 group-data-[shown]:translate-y-0 group-data-[shown]:opacity-100 sm:p-6">
         <div className="min-w-0 flex-1">
-          <div className="overflow-hidden pb-1">
-            <motion.div
-              initial={reduce ? false : { y: '110%' }}
-              animate={seen ? { y: '0%' } : undefined}
-              transition={{ duration: 0.9, delay: 0.2, ease: EASE }}
-              className="line-clamp-2 text-[17px] font-semibold leading-[1.18] tracking-[-0.025em] text-white min-[375px]:text-[19px] sm:text-[22px]"
-            >
-              {tr(shot.title[0], shot.title[1])}
-            </motion.div>
-          </div>
+          <div className="mb-1 text-[13px] text-white/65">{tr(meta.kind[0], meta.kind[1])}</div>
+          <div className="line-clamp-2 text-[19px] font-semibold leading-[1.18] tracking-[-0.025em] text-white sm:text-[23px]">{tr(shot.title[0], shot.title[1])}</div>
         </div>
         <button
           type="button"
@@ -565,12 +571,12 @@ function Card({ shot, onOpen, paused, snap }: { shot: Shot; onOpen: () => void; 
             e.stopPropagation();
             onOpen();
           }}
-          aria-label={`${tr('View shot', 'شاهد اللقطة')}: ${shot.project}, ${tr(shot.title[0], shot.title[1])}`}
-          className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full px-3.5 text-[13px] font-semibold outline-none transition-transform group-hover:scale-105 sm:px-4"
+          aria-label={label}
+          className="inline-flex h-11 shrink-0 items-center gap-2 rounded-full px-4 text-[14px] font-semibold outline-none transition-transform hover:scale-105"
           style={{ background: brand.accent, color: brand.onAccent }}
         >
-          <Play size={13} fill="currentColor" className="transition-transform duration-300 group-hover:translate-x-0.5" />
-          <span className="hidden sm:inline">{tr('View shot', 'شاهد اللقطة')}</span>
+          <Play size={13} fill="currentColor" />
+          {tr('View shot', 'شاهد اللقطة')}
         </button>
       </div>
     </div>
