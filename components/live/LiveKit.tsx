@@ -9,11 +9,7 @@ import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } fr
 /* The stage behind a shot: the shot's colour with a faint dot grid, like
    a design canvas. A pattern, not a gradient: dots on a 18px grid. */
 export function stageStyle(bg: string): React.CSSProperties {
-  const n = parseInt(bg.replace('#', '').slice(0, 6), 16);
-  const lum = ((n >> 16) & 255) * 0.299 + ((n >> 8) & 255) * 0.587 + (n & 255) * 0.114;
-  const dot = lum < 110 ? 'rgba(255,255,255,0.16)' : 'rgba(13,12,34,0.09)';
-  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='18' height='18'><circle cx='1.5' cy='1.5' r='1.1' fill='${dot}'/></svg>`;
-  return { backgroundColor: bg, backgroundImage: `url("data:image/svg+xml,${encodeURIComponent(svg)}")`, backgroundSize: '18px 18px', backgroundPosition: '6px 6px' };
+  return { backgroundColor: bg };
 }
 
 export const W = 1200;

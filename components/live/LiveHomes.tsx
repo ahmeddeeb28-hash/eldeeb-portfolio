@@ -295,8 +295,8 @@ export function LiveHomes({ playing, still, onFocus }: LiveProps) {
                 {i === svc && (
                   <motion.span
                     layoutId="fresh-svc"
-                    className="absolute inset-0 rounded-[18px] border-[1.5px]"
-                    style={{ background: h.stops[1], borderColor: h.stroke }}
+                    className="absolute inset-0 rounded-[18px]"
+                    style={{ background: h.stops[0] }}
                     transition={{ type: 'spring', stiffness: 380, damping: 34 }}
                   />
                 )}
@@ -313,18 +313,17 @@ export function LiveHomes({ playing, still, onFocus }: LiveProps) {
             ))}
           </div>
 
-          {/* the Home: band and rail, sliding as one when the service changes */}
+          {/* the Home: a new one opens out of the tab that was tapped, over the old one */}
           <div className="absolute inset-x-0 overflow-hidden" style={{ top: BAND_Y, height: 956 - BAND_Y - 86 }}>
-            <AnimatePresence initial={false} custom={dir}>
+            <AnimatePresence initial={false}>
               <motion.div
                 key={home.id}
-                className="absolute inset-0"
-                custom={dir}
-                variants={{ in: (d: number) => ({ x: d * 440 }), on: { x: 0 }, out: (d: number) => ({ x: -d * 160, opacity: 0 }) }}
-                initial="in"
-                animate="on"
-                exit="out"
-                transition={{ duration: 0.6, ease: EASE }}
+                className="absolute inset-0 bg-white"
+                style={{ zIndex: 2 }}
+                initial={{ clipPath: `circle(0px at ${tabX(svc) + 64}px -30px)` }}
+                animate={{ clipPath: `circle(1100px at ${tabX(svc) + 64}px -30px)`, zIndex: 2 }}
+                exit={{ zIndex: 1, transition: { duration: 0.8 } }}
+                transition={{ duration: 0.8, ease: [0.65, 0, 0.35, 1] }}
               >
                 <Band home={home} cat={cat} catDir={catDir} onCat={(i) => byHand(() => goCat(i))} />
                 <Rail home={home} cat={cat} />
@@ -335,7 +334,7 @@ export function LiveHomes({ playing, still, onFocus }: LiveProps) {
           </div>
 
           {/* tab bar */}
-          <div className="absolute inset-x-0 bottom-0 h-[86px] border-t border-black/[0.06] bg-white">
+          <div className="absolute inset-x-0 bottom-0 h-[86px] bg-white">
             <div className="grid grid-cols-4 pt-[12px] text-center text-[12.5px] font-semibold" style={{ color: MUTED }}>
               {[
                 [HomeIcon, 'Home'],
@@ -408,45 +407,41 @@ function Band({ home, cat, catDir, onCat }: { home: Home; cat: number; catDir: n
         <AnimatePresence initial={false} custom={catDir}>
           <motion.p
             key={c.title}
-            className="absolute inset-0 whitespace-nowrap text-center text-[34px] leading-[46px]"
+            aria-label={c.title}
+            className="absolute inset-0 whitespace-pre text-center text-[34px] leading-[46px]"
             style={{ fontFamily: DISPLAY, fontWeight: 800, color: home.titleColor, letterSpacing: '-0.02em' }}
-            custom={catDir}
-            variants={{ in: (d: number) => ({ y: 30, opacity: 0, x: 24 * d }), on: { y: 0, opacity: 1, x: 0 }, out: { y: -30, opacity: 0 } }}
-            initial="in"
-            animate="on"
-            exit="out"
-            transition={{ duration: 0.45, ease: EASE }}
+            exit={{ opacity: 0, y: -14, filter: 'blur(3px)', transition: { duration: 0.18 } }}
           >
-            {c.title}
+            {[...c.title].map((ch, n) => (
+              <motion.span
+                key={n}
+                className="inline-block"
+                initial={{ y: 38, rotate: 8 * catDir, opacity: 0 }}
+                animate={{ y: 0, rotate: 0, opacity: 1 }}
+                transition={{ type: 'spring', stiffness: 420, damping: 24, delay: 0.12 + n * 0.022 }}
+              >
+                {ch}
+              </motion.span>
+            ))}
           </motion.p>
         </AnimatePresence>
       </div>
 
       {/* the category row and its folder tab */}
       <div className="absolute inset-x-0" style={{ top: ROW_Y, height: BAND_H - ROW_Y }}>
-        <div className="absolute inset-x-0 bottom-0 h-[1.5px]" style={{ background: home.stroke }} />
         <motion.svg
           className="absolute top-0"
           width="142"
           height={BAND_H - ROW_Y}
           initial={false}
           animate={{ x: tx }}
-          transition={{ type: 'spring', stiffness: 260, damping: 28 }}
+          transition={{ type: 'spring', stiffness: 230, damping: 24 }}
           aria-hidden
         >
-          <defs>
-            <linearGradient id={`tabfill-${home.id}`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#fff" stopOpacity="0.55" />
-              <stop offset="1" stopColor="#fff" stopOpacity="1" />
-            </linearGradient>
-          </defs>
           <path
-            d={`M0,${BAND_H - ROW_Y} Q10,${BAND_H - ROW_Y} 10,${BAND_H - ROW_Y - 10} L10,22 Q10,1 31,1 L111,1 Q132,1 132,22 L132,${BAND_H - ROW_Y - 10} Q132,${BAND_H - ROW_Y} 142,${BAND_H - ROW_Y} Z`}
-            fill={`url(#tabfill-${home.id})`}
-            stroke={home.stroke}
-            strokeWidth="1.5"
+            d={`M0,${BAND_H - ROW_Y} Q10,${BAND_H - ROW_Y} 10,${BAND_H - ROW_Y - 10} L10,24 Q10,2 32,2 L110,2 Q132,2 132,24 L132,${BAND_H - ROW_Y - 10} Q132,${BAND_H - ROW_Y} 142,${BAND_H - ROW_Y} Z`}
+            fill="#fff"
           />
-          <rect x="1" y={BAND_H - ROW_Y - 1.5} width="140" height="2" fill="#fff" />
         </motion.svg>
 
         <motion.div className="absolute inset-0" initial={false} animate={{ x: shift }} transition={{ type: 'spring', stiffness: 220, damping: 28 }}>
@@ -467,10 +462,12 @@ function Band({ home, cat, catDir, onCat }: { home: Home; cat: number; catDir: n
                   draggable={false}
                   className="absolute left-[12px] top-[22px] h-[70px] w-[70px] object-contain"
                   initial={false}
-                  animate={{ scale: on ? 1.16 : 0.92, y: on ? -3 : 0 }}
-                  transition={{ type: 'spring', stiffness: 300, damping: 18 }}
+                  animate={on ? { scale: 1.18, y: [0, -16, -3], rotate: [0, -8, 0] } : { scale: 0.92, y: 0, rotate: 0 }}
+                  transition={on ? { duration: 0.55, ease: EASE, scale: { type: 'spring', stiffness: 300, damping: 14 } } : { duration: 0.3 }}
                 />
-                <Ticket t1={k.t1} t2={k.t2} hot={k.hot} colors={home.ticket} />
+                <motion.span className="absolute inset-0" initial={false} animate={on ? { rotate: [0, -10, 6, 0] } : { rotate: 0 }} transition={{ duration: 0.6, delay: 0.1 }} style={{ transformOrigin: '47px 79px' }}>
+                  <Ticket t1={k.t1} t2={k.t2} hot={k.hot} colors={home.ticket} />
+                </motion.span>
                 <span className="absolute inset-x-0 top-[122px] text-center text-[14px]" style={{ fontWeight: on ? 800 : 600, color: INK }}>
                   {k.label}
                 </span>
@@ -507,24 +504,19 @@ function Rail({ home, cat }: { home: Home; cat: number }) {
   return (
     <div className="absolute inset-x-0" style={{ top: RAIL_Y - BAND_Y, height: 320 }}>
       <AnimatePresence mode="wait" initial={false}>
-      <motion.div key={cat} className="absolute inset-0" exit={{ opacity: 0, x: -24, transition: { duration: 0.16 } }}>
+      <motion.div key={cat} className="absolute inset-0" exit={{ opacity: 0, y: -16, transition: { duration: 0.16 } }}>
       {order.map(({ it, k }, pos) => {
         const hit = it.cats.includes(cat);
         return (
           <motion.div
             key={k}
             className="absolute top-0 w-[126px]"
-            style={{ left: 18 + pos * 138 }}
-            initial={{ opacity: 0, x: 36 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.42, ease: EASE, delay: pos * 0.06 }}
+            initial={{ opacity: 0, y: 70, rotate: 7, scale: 0.94 }}
+            animate={{ opacity: 1, y: 0, rotate: 0, scale: 1 }}
+            transition={{ type: 'spring', stiffness: 210, damping: 21, delay: 0.08 + pos * 0.07 }}
+            style={{ left: 18 + pos * 138, transformOrigin: '50% 100%' }}
           >
-            <motion.div
-              className="relative h-[135px] overflow-hidden rounded-[18px] bg-[#F3F4F1]"
-              initial={false}
-              animate={{ boxShadow: hit ? `inset 0 0 0 1.5px ${home.stroke}` : 'inset 0 0 0 0px rgba(0,0,0,0)' }}
-              transition={{ duration: 0.3 }}
-            >
+            <div className="relative h-[135px] overflow-hidden rounded-[18px] bg-[#F3F4F1]">
               <motion.img
                 key={hit ? `${k}-${cat}` : k}
                 src={I + it.img + '.webp'}
@@ -553,7 +545,7 @@ function Rail({ home, cat }: { home: Home; cat: number }) {
                   <Plus size={18} strokeWidth={2.6} />
                 </span>
               )}
-            </motion.div>
+            </div>
             <p className="mt-[13px] flex items-baseline gap-[6px]">
               <span className="text-[18px] font-extrabold">{it.price}</span>
               {it.was && <span className="text-[13px] font-bold text-[#9AA39D] line-through decoration-1">{it.was}</span>}
