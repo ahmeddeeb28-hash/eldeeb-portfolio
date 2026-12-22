@@ -463,10 +463,10 @@ export function LiveHomes({ playing, still, onFocus }: LiveProps) {
    A diamond grows out of the tapped tab and floods the screen, the dish spins
    onto its plate while the name rises out of a mask, then the screen breaks
    into four triangles that fly apart and open a diamond onto the new Home. */
-const OPEN: Record<HomeId, { bg: string; ink: string; plate: string; ring: string }> = {
-  food: { bg: '#E2402A', ink: '#FFF4EC', plate: '#FFB08F', ring: '#FF7A5C' },
-  grocery: { bg: '#F2921D', ink: '#FFF8EC', plate: '#FFD27A', ring: '#FFB347' },
-  dine: { bg: '#17573A', ink: '#F1FBF4', plate: '#4E9B71', ring: '#2E7A53' },
+const OPEN: Record<HomeId, { bg: string; ink: string; plate: string }> = {
+  food: { bg: '#E2402A', ink: '#FFF4EC', plate: '#FFB08F' },
+  grocery: { bg: '#F2921D', ink: '#FFF8EC', plate: '#FFD27A' },
+  dine: { bg: '#17573A', ink: '#F1FBF4', plate: '#4E9B71' },
 };
 const diamond = (cx: number, cy: number, r: number) => `polygon(${cx}px ${cy - r}px, ${cx + r}px ${cy}px, ${cx}px ${cy + r}px, ${cx - r}px ${cy}px)`;
 const SHARDS = [
@@ -480,17 +480,6 @@ function OpeningFace({ home, still }: { home: Home; still?: boolean }) {
   const o = OPEN[home.id];
   return (
     <div className="absolute left-0 top-0 h-[956px] w-[440px] overflow-hidden" style={{ background: o.bg }}>
-      {/* rings of diamonds around the plate */}
-      {[300, 380, 460].map((d, k) => (
-        <motion.span
-          key={d}
-          className="absolute border-[2px]"
-          style={{ left: 220 - d / 2, top: 330 - d / 2, width: d, height: d, borderColor: o.ring, rotate: 45 }}
-          initial={still ? false : { scale: 0.4, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1 }}
-          transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1], delay: 0.15 + k * 0.08 }}
-        />
-      ))}
       <motion.span
         className="absolute rounded-full"
         style={{ left: 220 - 125, top: 330 - 125, width: 250, height: 250, background: o.plate }}
@@ -498,6 +487,24 @@ function OpeningFace({ home, still }: { home: Home; still?: boolean }) {
         animate={{ scale: 1 }}
         transition={{ type: 'spring', stiffness: 260, damping: 18, delay: 0.12 }}
       />
+      {/* the Home's own picks fly in from the edges and gather on the plate */}
+      {!still &&
+        home.cats.map((c, k) => {
+          const ang = (k / home.cats.length) * Math.PI * 2 - Math.PI / 2 + 0.4;
+          return (
+            <motion.img
+              key={c.label}
+              src={I + c.img + '.webp'}
+              alt=""
+              draggable={false}
+              className="absolute h-[96px] w-[96px] object-contain"
+              style={{ left: 220 - 48, top: 330 - 48 }}
+              initial={{ x: Math.cos(ang) * 300, y: Math.sin(ang) * 380, scale: 1.1, rotate: k % 2 ? 40 : -40, opacity: 1 }}
+              animate={{ x: 0, y: 0, scale: 0.35, rotate: 0, opacity: [1, 1, 0] }}
+              transition={{ duration: 0.42, ease: [0.5, 0, 0.75, 0.2], delay: 0.12 + k * 0.05, opacity: { duration: 0.42, times: [0, 0.8, 1], delay: 0.12 + k * 0.05 } }}
+            />
+          );
+        })}
       <motion.p
         className="absolute inset-x-0 top-[506px] text-center text-[14px] font-extrabold"
         style={{ color: o.ink, opacity: 0.8, letterSpacing: '0.2em' }}
@@ -570,9 +577,9 @@ function Opening({ home, from, phase }: { home: Home; from: number; phase: 'grow
         draggable={false}
         className="absolute left-[120px] top-[230px] h-[200px] w-[200px] object-contain"
         style={{ filter: open ? undefined : SHADOW }}
-        initial={{ x: from + 27 - 220, y: TABS_Y + 27 - 330, scale: 0.19, rotate: -200 }}
+        initial={{ x: 0, y: 0, scale: 0, rotate: -25 }}
         animate={open ? { x: 0, y: 40, scale: 2.8, rotate: 30, opacity: 0 } : { x: 0, y: 0, scale: 1, rotate: 0, opacity: 1 }}
-        transition={open ? { duration: 0.7, ease: [0.55, 0, 0.75, 0.3] } : { type: 'spring', stiffness: 110, damping: 15, delay: 0.1 }}
+        transition={open ? { duration: 0.7, ease: [0.55, 0, 0.75, 0.3] } : { type: 'spring', stiffness: 380, damping: 16, delay: 0.42 + home.cats.length * 0.05 }}
       />
     </motion.div>
   );
@@ -796,9 +803,9 @@ function DealBadge() {
     return `${63.5 + r * Math.cos(a)},${63.5 + r * Math.sin(a)}`;
   }).join(' ');
   return (
-    <motion.svg className="absolute" style={{ left: 342, top: -14 }} width="92" height="92" viewBox="0 0 127 127" aria-hidden animate={{ rotate: 360 }} transition={{ duration: 40, repeat: Infinity, ease: 'linear' }}>
-      <polygon points={pts} fill="#FFC23D" stroke="#FFC23D" strokeWidth="10" strokeLinejoin="round" />
-      <text x="63.5" y="84" textAnchor="middle" fontSize="51" fontWeight="800" fill="#E35D3B" style={{ fontFamily: UI }}>
+    <motion.svg className="absolute" style={{ left: 292, top: -2 }} width="127" height="127" viewBox="0 0 127 127" aria-hidden animate={{ rotate: 360 }} transition={{ duration: 40, repeat: Infinity, ease: 'linear' }}>
+      <polygon points={pts} fill="#FAE9CC" stroke="#FAE9CC" strokeWidth="10" strokeLinejoin="round" />
+      <text x="63.5" y="84" textAnchor="middle" fontSize="51" fontWeight="800" fill="#F1D7AA" style={{ fontFamily: UI }}>
         %
       </text>
     </motion.svg>
