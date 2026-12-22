@@ -6,7 +6,7 @@ import { useLang } from '../lib/i18n';
 import { SectionHeader } from './SectionHeader';
 import { LiveBasket } from './live/LiveBasket';
 import { LiveRoute } from './live/LiveRoute';
-import { isTouch, usePageScrolling } from './live/LiveKit';
+import { isTouch, stageStyle, usePageScrolling } from './live/LiveKit';
 
 /* ── Shots ────────────────────────────────────────────
    Project shots from the fresh and Sary Figma files, shown as
@@ -346,7 +346,7 @@ const OPEN: Record<Layout, Partial<Spot>[]> = {
 function Wall({ shot, active, playing, rise }: { shot: Shot; active: number | null; playing?: boolean; rise?: boolean }) {
   const reduce = useReducedMotion();
   return (
-    <div className="absolute inset-0 grid grid-cols-3 content-center gap-[3%] px-[6%]" style={{ background: shot.bg }}>
+    <div className="absolute inset-0 grid grid-cols-3 content-center gap-[3%] px-[6%]" style={stageStyle(shot.bg)}>
       {shot.screens.map((src, k) => {
         const on = active === null || active === k;
         return (
@@ -371,7 +371,7 @@ function Scene({ shot, open, ring, eager }: { shot: Shot; open?: boolean; ring: 
   const reduce = useReducedMotion();
   if (shot.layout === 'wall') return <Wall shot={shot} active={null} />;
   return (
-    <div className="absolute inset-0 overflow-hidden" style={{ background: shot.bg }}>
+    <div className="absolute inset-0 overflow-hidden" style={stageStyle(shot.bg)}>
       {shot.screens.map((src, k) => {
         const s = { ...SPOTS[shot.layout][k], ...(open && !reduce ? OPEN[shot.layout][k] : {}) };
         return (
@@ -421,7 +421,7 @@ function SteppedScene({ shot, ring, playing, runKey, onFocus }: SceneProps) {
       </div>
     );
   return (
-    <div key={shot.id + runKey} className="absolute inset-0 overflow-hidden" style={{ background: shot.bg }}>
+    <div key={shot.id + runKey} className="absolute inset-0 overflow-hidden" style={stageStyle(shot.bg)}>
       {shot.screens.map((src, k) => {
         const s = SPOTS[shot.layout][k];
         const main = k === 0 && shot.cycle.length > 1;
@@ -681,6 +681,22 @@ function Viewer({ index, onClose, onGo }: { index: number; onClose: () => void; 
 
           <div className={`relative w-full overflow-hidden rounded-[12px] ${shot.live && view === 'anim' ? 'aspect-[3/4] sm:aspect-[4/3]' : 'aspect-[4/3]'}`}>
             {view === 'anim' ? <AnimatedScene shot={shot} ring={6} playing={playing} runKey={run} onFocus={setFocus} /> : <Scene shot={shot} ring={6} eager />}
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div
+                key={view === 'anim' ? focus : 'shot'}
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -4 }}
+                transition={{ duration: 0.25 }}
+                className="pointer-events-none absolute left-3 top-3 z-[6] flex max-w-[calc(100%-24px)] items-center gap-2 rounded-full bg-white px-3 py-1.5 text-[12.5px] font-medium text-[#0D0C22] sm:left-4 sm:top-4"
+                style={{ boxShadow: '0 4px 14px -6px rgba(0,0,0,0.3)' }}
+              >
+                {view === 'anim' && shot.widgets.length > 1 && (
+                  <span className="tabular-nums text-[#8A8A96]">{String(Math.max(0, shot.widgets.indexOf(focus)) + 1).padStart(2, '0')}/{String(shot.widgets.length).padStart(2, '0')}</span>
+                )}
+                <span className="truncate">{view === 'anim' ? tr(widget.name[0], widget.name[1]) : tr(shot.title[0], shot.title[1])}</span>
+              </motion.div>
+            </AnimatePresence>
           </div>
 
           <div className="mx-auto mt-8 max-w-[680px]">
@@ -718,7 +734,6 @@ function Viewer({ index, onClose, onGo }: { index: number; onClose: () => void; 
                       [
                         [tr('Who sees it', 'لمن يظهر'), widget.shown && tr(widget.shown[0], widget.shown[1])],
                         [tr('How I’d measure it', 'كيف يُقاس'), widget.measured && tr(widget.measured[0], widget.measured[1])],
-                        [tr('Screens', 'الشاشات'), String(screens.length)],
                       ] as const
                     )
                       .filter(([, v]) => v)
@@ -728,14 +743,6 @@ function Viewer({ index, onClose, onGo }: { index: number; onClose: () => void; 
                           <dd className="text-end text-[#0D0C22]">{v}</dd>
                         </div>
                       ))}
-                    <div className="flex items-center justify-between gap-4 border-b border-[#E7E7E9] py-2.5">
-                      <dt className="text-[#8A8A96]">{tr('Colours', 'الألوان')}</dt>
-                      <dd className="flex h-3.5 w-[120px] overflow-hidden rounded-full" style={{ boxShadow: 'inset 0 0 0 1px rgba(0,0,0,0.06)' }}>
-                        {shot.palette.map((c) => (
-                          <span key={c} title={c} className="h-full flex-1" style={{ background: c }} />
-                        ))}
-                      </dd>
-                    </div>
                   </dl>
                 </div>
               </motion.div>
