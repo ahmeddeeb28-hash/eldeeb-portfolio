@@ -1,4 +1,4 @@
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, animate, motion, useMotionValue, useTransform } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import { Clock, Heart, Home as HomeIcon, MapPin, Mic, Plus, Receipt, Search, ShoppingBag, User } from 'lucide-react';
 import { Finger, LiveProps, Stage, useFocus } from './LiveKit';
@@ -152,9 +152,63 @@ const chipX = (i: number, shift: number) => 11 + i * CHIP + shift;
 const tabX = (i: number) => 18 + i * 138;
 const EASE = [0.22, 1, 0.36, 1] as const;
 
-type Act = { svc?: number; cat?: number };
-/* the demo: a few categories in each Home, then on to the next Home */
-const SCRIPT: Act[] = [{ cat: 1 }, { cat: 2 }, { cat: 3 }, { svc: 1 }, { cat: 1 }, { cat: 2 }, { cat: 4 }, { svc: 2 }, { cat: 1 }, { cat: 3 }, { cat: 4 }, { svc: 0 }];
+type Act = { svc?: number; cat?: number; scroll?: number };
+/* the demo: a few categories in each Home, a look at what sits under them, then on to the next Home */
+const SCRIPT: Act[] = [
+  { cat: 1 }, { cat: 2 }, { scroll: 1 }, { scroll: 0 }, { cat: 4 }, { svc: 1 },
+  { cat: 1 }, { cat: 3 }, { scroll: 1 }, { scroll: 0 }, { cat: 4 }, { svc: 2 },
+  { cat: 1 }, { cat: 3 }, { scroll: 1 }, { scroll: 0 }, { cat: 4 }, { svc: 0 },
+];
+const SCROLL = 430; // how far the Home scrolls to show what sits under the rail
+const NEXT_Y = 708; // where the next block starts, under the band, as in Figma
+
+/* each Home's band, from the Figma frames */
+type Theme = {
+  band: [string, string, string];
+  well: [string, string];
+  tab: [string, string];
+  line: [string, string];
+  title: [string, string];
+  light: string;
+  ticketLine: string;
+  right: { img: string; x: number; y: number; w: number; h: number };
+  left: { x: number; y: number; w: number; h: number };
+};
+const THEME: Record<HomeId, Theme> = {
+  grocery: {
+    band: ['#F3E1C4', '#F7ECDB', '#FBF7F1'],
+    well: ['#EAD5B6', '#F3E6D2'],
+    tab: ['#F0D7B4', '#F8EBDA'],
+    line: ['#664C32', '#DFC6AB'],
+    title: ['#EE7650', '#B9442A'],
+    light: '#FFFAF0',
+    ticketLine: 'rgba(153,74,31,0.28)',
+    right: { img: 'muffin', x: 360, y: 23, w: 83, h: 80 },
+    left: { x: -20, y: 26, w: 108, h: 80 },
+  },
+  food: {
+    band: ['#FFD6C7', '#FFEBE3', '#FFF8F5'],
+    well: ['#FFD9CC', '#FFEEE8'],
+    tab: ['#FFD0C0', '#FFEDE6'],
+    line: ['#E8A08C', '#825A4E'],
+    title: ['#E2472A', '#A8261A'],
+    light: '#FFFBE8',
+    ticketLine: 'rgba(163,58,34,0.28)',
+    right: { img: 'pasta', x: 359, y: 25, w: 117, h: 98 },
+    left: { x: -52, y: 22, w: 113, h: 84 },
+  },
+  dine: {
+    band: ['#D6E7D8', '#EAF2EA', '#F8FBF7'],
+    well: ['#D4E6D6', '#E9F2EA'],
+    tab: ['#CFE4D3', '#E9F3EA'],
+    line: ['#7FAF92', '#7FAF92'],
+    title: ['#1E7A55', '#103F2D'],
+    light: '#FBFFFA',
+    ticketLine: 'rgba(8,127,85,0.28)',
+    right: { img: 'croissant', x: 352, y: 45, w: 124, h: 83 },
+    left: { x: -18, y: 23, w: 104, h: 90 },
+  },
+};
 
 let fontsAsked = false;
 function useFreshFonts() {
@@ -176,6 +230,7 @@ export function LiveHomes({ playing, still, onFocus }: LiveProps) {
   const [catDir, setCatDir] = useState(1);
   const [finger, setFinger] = useState<{ x: number; y: number } | null>(null);
   const [press, setPress] = useState(false);
+  const [scroll, setScroll] = useState(0);
   const hold = useRef(0); // auto play waits until this time after a hand tap
   const step = useRef(0);
   const home = HOMES[svc];
@@ -186,11 +241,13 @@ export function LiveHomes({ playing, still, onFocus }: LiveProps) {
     setDir(i > svc ? 1 : -1);
     setSvc(i);
     setCat(0);
+    setScroll(0);
   };
   const goCat = (i: number) => {
     if (i === cat) return;
     setCatDir(i > cat ? 1 : -1);
     setCat(i);
+    setScroll(0);
   };
 
   /* the demo finger */
@@ -209,6 +266,19 @@ export function LiveHomes({ playing, still, onFocus }: LiveProps) {
       }
       const a = SCRIPT[step.current % SCRIPT.length];
       step.current++;
+      if (a.scroll !== undefined) {
+        /* a swipe: down the Home to see what sits under the rail, or back up */
+        const up = a.scroll === 1;
+        setFinger({ x: 300, y: up ? 760 : 380 });
+        at(500, () => setPress(true));
+        at(620, () => {
+          setFinger({ x: 300, y: up ? 380 : 760 });
+          setScroll(a.scroll!);
+        });
+        at(1100, () => setPress(false));
+        at(up ? 2600 : 1700, tick);
+        return;
+      }
       const { cat: c } = state.current;
       const shift = (a.cat ?? c) >= 4 ? -CHIP : 0;
       const p = a.svc !== undefined ? { x: tabX(a.svc) + 64, y: TABS_Y + 27 } : { x: chipX(a.cat!, shift) + 47, y: BAND_Y + ROW_Y + 58 };
@@ -325,10 +395,22 @@ export function LiveHomes({ playing, still, onFocus }: LiveProps) {
                 exit={{ zIndex: 1, transition: { duration: 0.8 } }}
                 transition={{ duration: 0.8, ease: [0.65, 0, 0.35, 1] }}
               >
-                <Band home={home} cat={cat} catDir={catDir} onCat={(i) => byHand(() => goCat(i))} />
-                <Rail home={home} cat={cat} />
-                {/* the Home goes on: the next section, as designed */}
-                <img src={I + 'next-' + home.id + '.webp'} alt="" draggable={false} className="absolute left-0 w-[440px]" style={{ top: RAIL_Y - BAND_Y + 316 }} />
+                <motion.div
+                  className="absolute inset-x-0 top-0"
+                  style={{ height: NEXT_Y + 560 }}
+                  initial={false}
+                  animate={{ y: -scroll * SCROLL }}
+                  transition={{ type: 'spring', stiffness: 120, damping: 22 }}
+                  onWheel={(e) => {
+                    hold.current = Date.now() + 6000;
+                    setScroll(e.deltaY > 0 ? 1 : 0);
+                  }}
+                >
+                  <Band home={home} cat={cat} catDir={catDir} onCat={(i) => byHand(() => goCat(i))} />
+                  <Rail home={home} cat={cat} />
+                  {/* what sits under the rail on this Home, as designed in Figma */}
+                  <img src={I + 'next-' + home.id + '.webp'} alt="" draggable={false} className="absolute left-0 w-[440px]" style={{ top: NEXT_Y }} />
+                </motion.div>
               </motion.div>
             </AnimatePresence>
           </div>
@@ -361,19 +443,40 @@ export function LiveHomes({ playing, still, onFocus }: LiveProps) {
   );
 }
 
-/* the themed band with its category tabs */
+/* the themed band with its category tabs, built from the Figma frames */
+const TAB_H = BAND_H - ROW_Y; // 169
+const tabPath = (x: number) =>
+  `M0,${TAB_H} L${x},${TAB_H} C${x + 9},${TAB_H} ${x + 13.5},${TAB_H - 4.5} ${x + 13.5},${TAB_H - 13.5} L${x + 13.5},24.8 C${x + 13.5},8.3 ${x + 21.8},0 ${x + 38.4},0 L${x + 83.5},0 C${x + 100},0 ${x + 108.3},8.3 ${x + 108.3},24.8 L${x + 108.3},${TAB_H - 13.5} C${x + 108.3},${TAB_H - 4.5} ${x + 112.8},${TAB_H} ${x + 121.8},${TAB_H} L440,${TAB_H}`;
+const tabFill = (x: number) =>
+  `M${x},${TAB_H} C${x + 9},${TAB_H} ${x + 13.5},${TAB_H - 4.5} ${x + 13.5},${TAB_H - 13.5} L${x + 13.5},24.8 C${x + 13.5},8.3 ${x + 21.8},0 ${x + 38.4},0 L${x + 83.5},0 C${x + 100},0 ${x + 108.3},8.3 ${x + 108.3},24.8 L${x + 108.3},${TAB_H - 13.5} C${x + 108.3},${TAB_H - 4.5} ${x + 112.8},${TAB_H} ${x + 121.8},${TAB_H} Z`;
+const SHADOW = 'drop-shadow(0 9px 9px rgba(60,30,10,0.16))';
+
 function Band({ home, cat, catDir, onCat }: { home: Home; cat: number; catDir: number; onCat: (i: number) => (e: React.MouseEvent) => void }) {
+  const t = THEME[home.id];
   const c = home.cats[cat];
   const shift = cat >= 4 ? -CHIP : 0;
-  const tx = chipX(cat, shift) - 23;
+  /* the tab slides; its outline and the line it sits on follow as one path */
+  const tx = useMotionValue(chipX(cat, shift) - 13.5);
+  useEffect(() => {
+    const ctl = animate(tx, chipX(cat, shift) - 13.5, { type: 'spring', stiffness: 230, damping: 26 });
+    return () => ctl.stop();
+  }, [cat, shift, tx]);
+  const line = useTransform(tx, tabPath);
+  const fill = useTransform(tx, tabFill);
+  const lightX = useTransform(tx, (x) => x + 20);
+  const seamX = useTransform(tx, (x) => x + 13.5);
   return (
     <div className="absolute inset-x-0 top-0 overflow-hidden" style={{ height: BAND_H }}>
       <motion.div
         className="absolute inset-0"
         initial={false}
-        animate={{ background: `linear-gradient(180deg, ${c.tint} 0%, ${home.stops[0]} 50%, ${home.stops[1]} 100%)` }}
+        animate={{ background: `linear-gradient(180deg, ${c.tint} 0%, ${t.band[1]} 45%, ${t.band[2]} 100%)` }}
         transition={{ duration: 0.6 }}
       />
+      {/* soft light behind the title */}
+      <div className="absolute rounded-full" style={{ left: 107, top: -45, width: 226, height: 169, background: t.light, opacity: 0.85, filter: 'blur(40px)' }} />
+      <Effects id={home.id} />
+
       {/* scalloped top edge */}
       <svg className="absolute left-0 top-0" width="440" height="9" aria-hidden>
         {Array.from({ length: 29 }, (_, k) => (
@@ -381,7 +484,17 @@ function Band({ home, cat, catDir, onCat }: { home: Home; cat: number; catDir: n
         ))}
       </svg>
 
-      {/* the category's photo on the left, the Home's on the right */}
+      {home.id === 'grocery' && <DealBadge />}
+      <motion.img
+        src={I + t.right.img + '.webp'}
+        alt=""
+        draggable={false}
+        className="absolute object-contain"
+        style={{ left: t.right.x, top: t.right.y, width: t.right.w, height: t.right.h, filter: SHADOW }}
+        animate={{ y: [0, -4, 0], rotate: [0, 2, 0] }}
+        transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}
+      />
+      {/* the category's photo, swapped in on the left */}
       <AnimatePresence initial={false} custom={catDir}>
         <motion.img
           key={c.img}
@@ -389,33 +502,33 @@ function Band({ home, cat, catDir, onCat }: { home: Home; cat: number; catDir: n
           alt=""
           draggable={false}
           className="absolute object-contain"
-          style={{ left: -26, top: 22, width: 112, height: 84 }}
+          style={{ left: t.left.x, top: t.left.y, width: t.left.w, height: t.left.h, filter: SHADOW }}
           custom={catDir}
-          variants={{ in: (d: number) => ({ x: -70 * d, rotate: -24, opacity: 0, scale: 0.8 }), on: { x: 0, rotate: -8, opacity: 1, scale: 1 }, out: { x: -60, rotate: 10, opacity: 0, scale: 0.85 } }}
+          variants={{ in: (d: number) => ({ x: -70 * d, rotate: -24, opacity: 0, scale: 0.8 }), on: { x: 0, rotate: -6, opacity: 1, scale: 1 }, out: { x: -60, rotate: 10, opacity: 0, scale: 0.85 } }}
           initial="in"
           animate="on"
           exit="out"
           transition={{ type: 'spring', stiffness: 170, damping: 20 }}
         />
       </AnimatePresence>
-      <img src={I + home.side + '.webp'} alt="" draggable={false} className="absolute object-contain" style={{ right: -22, top: 22, width: 104, height: 88, transform: 'rotate(6deg)' }} />
 
       <p className="absolute inset-x-0 top-[41px] text-center text-[13.5px] font-extrabold" style={{ color: home.kickerColor, letterSpacing: '0.14em' }}>
         {home.kicker}
       </p>
-      <div className="absolute inset-x-[70px] top-[66px] h-[46px] overflow-hidden">
-        <AnimatePresence initial={false} custom={catDir}>
+      <div className="absolute inset-x-[64px] top-[66px] h-[48px] overflow-hidden" style={{ filter: 'drop-shadow(0 1px 0 rgba(255,255,255,0.9))' }}>
+        <AnimatePresence initial={false}>
           <motion.p
             key={c.title}
             aria-label={c.title}
             className="absolute inset-0 whitespace-pre text-center text-[34px] leading-[46px]"
-            style={{ fontFamily: DISPLAY, fontWeight: 800, color: home.titleColor, letterSpacing: '-0.02em' }}
-            exit={{ opacity: 0, y: -14, filter: 'blur(3px)', transition: { duration: 0.18 } }}
+            style={{ fontFamily: DISPLAY, fontWeight: 800, letterSpacing: '-0.02em' }}
+            exit={{ opacity: 0, y: -14, transition: { duration: 0.18 } }}
           >
             {[...c.title].map((ch, n) => (
               <motion.span
                 key={n}
                 className="inline-block"
+                style={{ backgroundImage: `linear-gradient(180deg, ${t.title[0]}, ${t.title[1]})`, WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent' }}
                 initial={{ y: 38, rotate: 8 * catDir, opacity: 0 }}
                 animate={{ y: 0, rotate: 0, opacity: 1 }}
                 transition={{ type: 'spring', stiffness: 420, damping: 24, delay: 0.12 + n * 0.022 }}
@@ -427,48 +540,57 @@ function Band({ home, cat, catDir, onCat }: { home: Home; cat: number; catDir: n
         </AnimatePresence>
       </div>
 
-      {/* the category row and its folder tab */}
-      <div className="absolute inset-x-0" style={{ top: ROW_Y, height: BAND_H - ROW_Y }}>
-        <motion.svg
-          className="absolute top-0"
-          width="142"
-          height={BAND_H - ROW_Y}
-          initial={false}
-          animate={{ x: tx }}
-          transition={{ type: 'spring', stiffness: 230, damping: 24 }}
-          aria-hidden
-        >
-          <path
-            d={`M0,${BAND_H - ROW_Y} Q10,${BAND_H - ROW_Y} 10,${BAND_H - ROW_Y - 10} L10,24 Q10,2 32,2 L110,2 Q132,2 132,24 L132,${BAND_H - ROW_Y - 10} Q132,${BAND_H - ROW_Y} 142,${BAND_H - ROW_Y} Z`}
-            fill="#fff"
-          />
-        </motion.svg>
+      {/* the category row: the folder tab, its outline and the line it sits on */}
+      <div className="absolute inset-x-0" style={{ top: ROW_Y, height: TAB_H }}>
+        <svg className="absolute inset-0 overflow-visible" width="440" height={TAB_H} aria-hidden>
+          <defs>
+            <linearGradient id={`tf-${home.id}`} x1="0" y1="0" x2="0" y2={TAB_H} gradientUnits="userSpaceOnUse">
+              <stop offset="0" stopColor={t.tab[0]} />
+              <stop offset="0.55" stopColor={t.tab[1]} />
+              <stop offset="1" stopColor="#fff" />
+            </linearGradient>
+            <linearGradient id={`tl-${home.id}`} x1="0" y1="0" x2="0" y2={TAB_H} gradientUnits="userSpaceOnUse">
+              <stop offset="0" stopColor={t.line[0]} />
+              <stop offset="1" stopColor={t.line[1]} />
+            </linearGradient>
+            <linearGradient id={`tg-${home.id}`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor="#fff" stopOpacity="0.55" />
+              <stop offset="1" stopColor="#fff" stopOpacity="0" />
+            </linearGradient>
+          </defs>
+          <motion.path d={fill} fill={`url(#tf-${home.id})`} />
+          <motion.rect x={lightX} y={4} width={81} height={29} rx={14.5} fill={`url(#tg-${home.id})`} />
+          <motion.path d={line} fill="none" stroke={`url(#tl-${home.id})`} strokeWidth={1.5} />
+          <motion.rect x={seamX} y={TAB_H - 1.5} width={95} height={3} fill="#fff" />
+        </svg>
 
         <motion.div className="absolute inset-0" initial={false} animate={{ x: shift }} transition={{ type: 'spring', stiffness: 220, damping: 28 }}>
           {home.cats.map((k, i) => {
             const on = i === cat;
             return (
               <button key={k.label} type="button" onClick={onCat(i)} className="absolute top-0 h-full w-[95px]" style={{ left: chipX(i, 0) }}>
+                {/* the photo well, left behind when the photo comes forward */}
                 <motion.span
                   className="absolute left-[7px] top-[16px] h-[81px] w-[81px] rounded-full"
-                  style={{ background: `linear-gradient(180deg, rgba(255,255,255,0.75), ${k.tint})` }}
+                  style={{ background: `linear-gradient(180deg, ${t.well[0]}, ${t.well[1]})` }}
                   initial={false}
-                  animate={{ opacity: on ? 0 : 1, scale: on ? 0.8 : 1 }}
+                  animate={{ opacity: on ? 0 : 1, scale: on ? 0.6 : 1 }}
                   transition={{ duration: 0.3 }}
                 />
                 <motion.img
                   src={I + k.img + '.webp'}
                   alt=""
                   draggable={false}
-                  className="absolute left-[12px] top-[22px] h-[70px] w-[70px] object-contain"
+                  className="absolute left-[6px] top-[17px] h-[83px] w-[83px] object-contain"
+                  style={{ filter: SHADOW }}
                   initial={false}
-                  animate={on ? { scale: 1.18, y: [0, -16, -3], rotate: [0, -8, 0] } : { scale: 0.92, y: 0, rotate: 0 }}
-                  transition={on ? { duration: 0.55, ease: EASE, scale: { type: 'spring', stiffness: 300, damping: 14 } } : { duration: 0.3 }}
+                  animate={on ? { scale: 1, y: [0, -14, 0], rotate: [0, -6, 0] } : { scale: 0.74, y: 0, rotate: 0 }}
+                  transition={on ? { duration: 0.55, ease: EASE, scale: { type: 'spring', stiffness: 300, damping: 16 } } : { duration: 0.3 }}
                 />
                 <motion.span className="absolute inset-0" initial={false} animate={on ? { rotate: [0, -10, 6, 0] } : { rotate: 0 }} transition={{ duration: 0.6, delay: 0.1 }} style={{ transformOrigin: '47px 79px' }}>
-                  <Ticket t1={k.t1} t2={k.t2} hot={k.hot} colors={home.ticket} />
+                  <Ticket t1={k.t1} t2={k.t2} hot={k.hot} colors={home.ticket} line={t.ticketLine} />
                 </motion.span>
-                <span className="absolute inset-x-0 top-[122px] text-center text-[14px]" style={{ fontWeight: on ? 800 : 600, color: INK }}>
+                <span className="absolute inset-x-0 top-[122px] text-center text-[14px] leading-[21px]" style={{ fontWeight: on ? 800 : 600, color: INK }}>
                   {k.label}
                 </span>
               </button>
@@ -480,13 +602,96 @@ function Band({ home, cat, catDir, onCat }: { home: Home; cat: number; catDir: n
   );
 }
 
-function Ticket({ t1, t2, hot, colors }: { t1: string; t2: string; hot?: boolean; colors: [string, string] }) {
+/* the effect layer of each Home, as in Figma, with a little life in it */
+const BOKEH: [number, number, number, number][] = [
+  [108, 30, 38, 0.45], [149, 9, 16, 0.6], [296, 66, 25, 0.5], [338, 108, 52, 0.28],
+  [68, 118, 45, 0.3], [239, 11, 20, 0.55], [395, 136, 16, 0.5], [20, 145, 23, 0.4],
+];
+function Effects({ id }: { id: HomeId }) {
+  if (id === 'grocery')
+    return (
+      <div className="pointer-events-none absolute inset-0">
+        <Glow x={-45} y={-22} d={192} c="255,213,140" a={0.75} />
+        <Glow x={282} y={-34} d={192} c="255,227,176" a={0.7} />
+        {BOKEH.map(([x, y, d, o], k) => (
+          <motion.span
+            key={k}
+            className="absolute rounded-full"
+            style={{ left: x, top: y, width: d, height: d, background: '#FFE7A8', border: '0.9px solid rgba(255,255,255,0.6)', filter: `blur(${Math.max(1, d / 10)}px)` }}
+            animate={{ y: [0, -8 - (k % 3) * 4, 0], opacity: [o, o * 0.6, o] }}
+            transition={{ duration: 5 + (k % 4), repeat: Infinity, ease: 'easeInOut', delay: k * 0.4 }}
+          />
+        ))}
+      </div>
+    );
+  if (id === 'food')
+    return (
+      <div className="pointer-events-none absolute inset-0">
+        <Glow x={-68} y={0} d={214} c="255,90,60" a={0.45} />
+        <Glow x={305} y={-22} d={203} c="255,63,122" a={0.32} />
+        <Glow x={135} y={45} d={169} c="255,177,153" a={0.35} />
+        {[
+          [34, -9, 31, 55],
+          [65, -17, 19, 44],
+          [384, -17, 29, 55],
+          [358, -7, 19, 40],
+        ].map(([x, y, w, h], k) => (
+          <motion.span
+            key={k}
+            className="absolute rounded-full"
+            style={{ left: x, top: y, width: w, height: h, background: 'linear-gradient(0deg, rgba(255,255,255,0.85), rgba(255,255,255,0))', filter: 'blur(2px)' }}
+            animate={{ y: [14, -10], opacity: [0, 1, 0], scaleX: [0.8, 1.15] }}
+            transition={{ duration: 2.6, repeat: Infinity, ease: 'easeOut', delay: k * 0.6 }}
+          />
+        ))}
+      </div>
+    );
+  return (
+    <div className="pointer-events-none absolute inset-0">
+      <Glow x={259} y={-101} d={248} c="255,246,216" a={0.85} />
+      {[
+        [300, 0.55, 0],
+        [350, 0.4, 1.2],
+        [240, 0.3, 2.1],
+      ].map(([x, a, dl], k) => (
+        <motion.span
+          key={k}
+          className="absolute"
+          style={{ left: x, top: -60, width: 70, height: 300, transformOrigin: '50% 0%', background: `linear-gradient(180deg, rgba(255,255,255,${a}), rgba(255,255,255,0))` }}
+          animate={{ rotate: [28, 34, 28], opacity: [1, 0.7, 1] }}
+          transition={{ duration: 6, repeat: Infinity, ease: 'easeInOut', delay: dl }}
+        />
+      ))}
+      <span className="absolute rounded-full" style={{ left: -7, top: 23, width: 108, height: 108, background: 'rgba(255,255,255,0.28)' }} />
+    </div>
+  );
+}
+function Glow({ x, y, d, c, a }: { x: number; y: number; d: number; c: string; a: number }) {
+  return <span className="absolute rounded-full" style={{ left: x, top: y, width: d, height: d, background: `radial-gradient(closest-side, rgba(${c},${a}), rgba(${c},0))` }} />;
+}
+function DealBadge() {
+  const pts = Array.from({ length: 24 }, (_, k) => {
+    const r = k % 2 ? 0.84 * 55 : 55;
+    const a = (k / 24) * Math.PI * 2 - Math.PI / 2;
+    return `${63.5 + r * Math.cos(a)},${63.5 + r * Math.sin(a)}`;
+  }).join(' ');
+  return (
+    <motion.svg className="absolute" style={{ left: 292, top: -2 }} width="127" height="127" viewBox="0 0 127 127" aria-hidden animate={{ rotate: 360 }} transition={{ duration: 40, repeat: Infinity, ease: 'linear' }}>
+      <polygon points={pts} fill="#FAE9CC" stroke="#FAE9CC" strokeWidth="10" strokeLinejoin="round" />
+      <text x="63.5" y="84" textAnchor="middle" fontSize="51" fontWeight="800" fill="#F1D7AA" style={{ fontFamily: UI }}>
+        %
+      </text>
+    </motion.svg>
+  );
+}
+
+function Ticket({ t1, t2, hot, colors, line }: { t1: string; t2: string; hot?: boolean; colors: [string, string]; line: string }) {
   const bg = hot ? '#C2335A' : colors[0];
   const fg = hot ? '#fff' : colors[1];
   return (
     <span className="absolute left-1/2 top-[79px] h-[36px] w-[52px] -translate-x-1/2">
       <svg className="absolute inset-0" width="52" height="36" viewBox="0 0 52 36" aria-hidden>
-        <path d="M6,0 H46 A6,6 0 0 0 52,6 V14 A4,4 0 0 0 52,22 V30 A6,6 0 0 0 46,36 H6 A6,6 0 0 0 0,30 V22 A4,4 0 0 0 0,14 V6 A6,6 0 0 0 6,0 Z" fill={bg} stroke="#fff" strokeWidth="1.5" />
+        <path d="M6,0 H46 A6,6 0 0 0 52,6 V14 A4,4 0 0 0 52,22 V30 A6,6 0 0 0 46,36 H6 A6,6 0 0 0 0,30 V22 A4,4 0 0 0 0,14 V6 A6,6 0 0 0 6,0 Z" fill={bg} stroke={hot ? bg : line} strokeWidth="1" />
       </svg>
       <span className="relative block pt-[4px] text-center text-[9.5px] font-bold leading-[12px]" style={{ color: fg, opacity: 0.85 }}>
         {t1}
