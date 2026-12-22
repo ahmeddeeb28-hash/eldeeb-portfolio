@@ -1,7 +1,7 @@
 import { AnimatePresence, motion, useInView, useReducedMotion } from 'motion/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ArrowLeft, ArrowRight, Leaf, Pause, Play, RotateCcw, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Leaf, Maximize2, Pause, Play, RotateCcw, X } from 'lucide-react';
 import { useLang } from '../lib/i18n';
 import { SectionHeader } from './SectionHeader';
 import { LiveBasket } from './live/LiveBasket';
@@ -38,6 +38,22 @@ type Shot = {
 
 const F = '/images/case-studies/hooks/fresh/';
 const C = '/images/case-studies/hooks/courier/';
+
+/* plain names for each screen, shown under it and in the full size view */
+const SCREEN_NAMES: Record<string, [string, string]> = {
+  [C + 'customer']: ['On the way to the store', 'في الطريق إلى المتجر'],
+  [C + 'arrived']: ['Arrived at the store', 'الوصول إلى المتجر'],
+  [C + 'late']: ['Running late', 'التأخير عن الموعد'],
+  [F + 'hm-food']: ['Food home', 'رئيسية الطعام'],
+  [F + 'hm-grocery']: ['Grocery home', 'رئيسية البقالة'],
+  [F + 'hm-dine']: ['Dine out home', 'رئيسية المطاعم'],
+  [F + 'st-a']: ['Store layout A', 'تصميم المتجر أ'],
+  [F + 'st-b']: ['Store layout B', 'تصميم المتجر ب'],
+  [F + 'st-c']: ['Store layout C', 'تصميم المتجر ج'],
+  [F + 'st-d']: ['Store layout D', 'تصميم المتجر د'],
+  [F + 'st-e']: ['Store layout E', 'تصميم المتجر هـ'],
+  [F + 'st-f']: ['Store layout F', 'تصميم المتجر و'],
+};
 
 /* full scroll screens: how much of the image one phone screen shows */
 const TALL: Record<string, number> = {
@@ -571,6 +587,8 @@ function Viewer({ index, onClose, onGo }: { index: number; onClose: () => void; 
   const [playing, setPlaying] = useState(true);
   const [run, setRun] = useState(0);
   const [focus, setFocus] = useState(shot.widgets[0]);
+  const [zoom, setZoom] = useState<number | null>(null);
+  const screensN = new Set([...shot.screens, ...shot.cycle]).size;
   const panel = useRef<HTMLDivElement>(null);
   const rail = useRef<HTMLDivElement>(null);
   const step = Math.max(0, shot.widgets.indexOf(focus));
@@ -597,16 +615,23 @@ function Viewer({ index, onClose, onGo }: { index: number; onClose: () => void; 
 
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
+      if (zoom !== null) {
+        if (e.key === 'Escape') setZoom(null);
+        if (e.key === 'ArrowRight') setZoom((z) => (z === null ? z : (z + 1) % screensN));
+        if (e.key === 'ArrowLeft') setZoom((z) => (z === null ? z : (z - 1 + screensN) % screensN));
+        return;
+      }
       if (e.key === 'Escape') onClose();
       if (e.key === 'ArrowRight') go(1);
       if (e.key === 'ArrowLeft') go(-1);
     };
     window.addEventListener('keydown', k);
     return () => window.removeEventListener('keydown', k);
-  }, [go, onClose]);
+  }, [go, onClose, zoom, screensN]);
 
   useEffect(() => {
     setPlaying(true);
+    setZoom(null);
     setFocus(SHOTS[index].widgets[0]);
     panel.current?.scrollTo({ top: 0 });
   }, [index]);
@@ -627,6 +652,56 @@ function Viewer({ index, onClose, onGo }: { index: number; onClose: () => void; 
       aria-label={`${shot.project}: ${tr(shot.title[0], shot.title[1])}`}
     >
       <div className="absolute inset-0 bg-black/80 backdrop-blur-sm" onClick={onClose} />
+
+      <AnimatePresence>
+        {zoom !== null && screens[zoom] && (
+          <motion.div
+            className="fixed inset-0 z-[10] flex items-center justify-center bg-black/85 p-4"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            onClick={() => setZoom(null)}
+          >
+            <div className="flex max-h-full flex-col items-center gap-3" onClick={(e) => e.stopPropagation()}>
+              <div className="flex w-[min(400px,88vw)] items-center justify-between gap-3 text-white">
+                <span className="truncate text-[14px]">
+                  <span className="me-2 tabular-nums text-white/60">{zoom + 1}/{screens.length}</span>
+                  {SCREEN_NAMES[screens[zoom]] ? tr(SCREEN_NAMES[screens[zoom]][0], SCREEN_NAMES[screens[zoom]][1]) : ''}
+                </span>
+                <button onClick={() => setZoom(null)} aria-label={tr('Close', 'إغلاق')} className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white/10 hover:bg-white/20">
+                  <X size={16} />
+                </button>
+              </div>
+              <motion.div
+                key={screens[zoom]}
+                initial={{ opacity: 0, scale: 0.97 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ duration: 0.25, ease: EASE }}
+                className="w-[min(400px,88vw)] overflow-y-auto overscroll-contain rounded-[28px] bg-white"
+                style={{ maxHeight: 'calc(100dvh - 120px)' }}
+              >
+                <img src={screens[zoom] + '.webp'} alt="" className="block w-full select-none" draggable={false} />
+              </motion.div>
+              {TALL[screens[zoom]] && <span className="text-[12.5px] text-white/60">{tr('Scroll to see the whole page', 'مرّر لرؤية الصفحة كاملة')}</span>}
+            </div>
+            {screens.length > 1 &&
+              [-1, 1].map((d) => (
+                <button
+                  key={d}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setZoom((z) => (z === null ? z : (z + d + screens.length) % screens.length));
+                  }}
+                  aria-label={d < 0 ? tr('Previous screen', 'الشاشة السابقة') : tr('Next screen', 'الشاشة التالية')}
+                  className={`absolute top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-white/15 text-white hover:bg-white/25 ${d < 0 ? 'left-2 sm:left-8' : 'right-2 sm:right-8'}`}
+                >
+                  {d < 0 ? <ArrowLeft size={18} /> : <ArrowRight size={18} />}
+                </button>
+              ))}
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {[-1, 1].map((d) => (
         <button
@@ -796,17 +871,45 @@ function Viewer({ index, onClose, onGo }: { index: number; onClose: () => void; 
               </motion.div>
             </AnimatePresence>
 
-            <div className="mt-10">
-              <div className="mb-3 text-[14px] font-semibold">{tr('Screens', 'الشاشات')}</div>
-              <div className="flex gap-3 overflow-x-auto pb-2 [scrollbar-width:thin]">
-                {screens.map((src) => (
-                  <div key={src} className="relative w-[120px] shrink-0 overflow-hidden rounded-[12px] bg-[#F3F3F4]" style={{ aspectRatio: '440 / 956' }}>
-                    <Screen src={src} />
-                  </div>
-                ))}
+          </div>
+
+          <section className="mx-auto mt-14 max-w-[1120px]">
+            <div className="mb-5 text-center">
+              <h4 className="text-[20px] font-semibold tracking-[-0.01em] text-[#0D0C22]">{tr('The screens', 'الشاشات')}</h4>
+              <p className="mt-1 text-[14px] text-[#6E6D7A]">
+                {screens.length === 1 ? tr('1 screen', 'شاشة واحدة') : tr(`${screens.length} screens`, `${screens.length} شاشات`)} · {tr('tap one to open it full size', 'اضغط على شاشة لفتحها بالحجم الكامل')}
+              </p>
+            </div>
+            <div className="overflow-x-auto rounded-[16px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" style={stageStyle(shot.bg)}>
+              <div className="mx-auto flex w-max gap-5 px-6 py-9 sm:gap-8 sm:px-10 sm:py-12">
+                {screens.map((src, n) => {
+                  const name = SCREEN_NAMES[src];
+                  return (
+                    <button
+                      key={src}
+                      type="button"
+                      onClick={() => setZoom(n)}
+                      aria-label={`${tr('Open', 'افتح')} ${name ? tr(name[0], name[1]) : n + 1}`}
+                      className="group flex w-[150px] shrink-0 flex-col items-center gap-4 sm:w-[210px]"
+                    >
+                      <div className="relative w-full transition-transform duration-300 ease-out group-hover:-translate-y-1.5">
+                        <Phone ring={3}>
+                          <Screen src={src} />
+                        </Phone>
+                        <span className="absolute right-2.5 top-2.5 grid h-8 w-8 place-items-center rounded-full bg-white text-[#0D0C22] opacity-0 shadow-[0_4px_12px_-4px_rgba(0,0,0,0.35)] transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100">
+                          <Maximize2 size={14} />
+                        </span>
+                      </div>
+                      <span className="flex max-w-full items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-[12.5px] font-medium text-[#0D0C22] shadow-[0_4px_14px_-6px_rgba(0,0,0,0.3)]">
+                        <span className="tabular-nums text-[#8A8A96]">{String(n + 1).padStart(2, '0')}</span>
+                        <span className="truncate">{name ? tr(name[0], name[1]) : tr('Screen', 'شاشة')}</span>
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
-          </div>
+          </section>
 
           {more.length > 0 && (
             <div className="mt-12 border-t border-[#E7E7E9] pt-8">
