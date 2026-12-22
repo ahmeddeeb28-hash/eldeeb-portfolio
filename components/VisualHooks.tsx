@@ -32,7 +32,6 @@ type Shot = {
   /** screens the main phone steps through in the animation (empty: none) */
   cycle: string[];
   palette: string[];
-  tags: string[];
   /** a coded, playable scene instead of the stepped screens */
   live?: 'route' | 'basket';
 };
@@ -69,7 +68,6 @@ const SHOTS: Shot[] = [
     screens: [C + 'customer', C + 'arrived'],
     cycle: [],
     palette: ['#1B2A8C', '#F5B800', '#2DA562', '#E8ECF7', '#0B1024'],
-    tags: ['Driver app', 'Live map', 'Interactive'],
     live: 'route',
   },
   {
@@ -82,7 +80,6 @@ const SHOTS: Shot[] = [
     screens: [F + 'hm-food', F + 'hm-grocery'],
     cycle: [],
     palette: ['#1E5B3C', '#0F7D53', '#E0483E', '#EFE9DC', '#121614'],
-    tags: ['Basket', 'Delivery goal', 'Interactive'],
     live: 'basket',
   },
   {
@@ -95,7 +92,6 @@ const SHOTS: Shot[] = [
     screens: [C + 'late'],
     cycle: [],
     palette: ['#D9483B', '#1B2A8C', '#F6DDD8', '#FFF6D6', '#0B1024'],
-    tags: ['Edge cases', 'Map', 'Delivery'],
   },
   {
     id: 'fresh-store',
@@ -107,7 +103,6 @@ const SHOTS: Shot[] = [
     screens: [F + 'st-a', F + 'st-b', F + 'st-c', F + 'st-d', F + 'st-e', F + 'st-f'],
     cycle: [F + 'st-a', F + 'st-b', F + 'st-c', F + 'st-d', F + 'st-e', F + 'st-f'],
     palette: ['#1E5B3C', '#E0483E', '#C9A24A', '#EFE9DC', '#121614'],
-    tags: ['Grocery', 'Iterations', 'Cards'],
   },
   {
     id: 'fresh-homes',
@@ -119,7 +114,6 @@ const SHOTS: Shot[] = [
     screens: [F + 'hm-food', F + 'hm-grocery', F + 'hm-dine'],
     cycle: [],
     palette: ['#1E5B3C', '#E0583A', '#F2B33D', '#F4EDE4', '#121614'],
-    tags: ['Home', 'Full scroll', 'Food delivery'],
   },
 ];
 
@@ -225,8 +219,8 @@ const WIDGETS: Record<string, Widget> = {
 
   'three-homes': {
     name: ['Three homes side by side', 'ثلاث رئيسيات جنباً إلى جنب'],
-    what: ['Food, Grocery and Dine out, each with its own rhythm of sections.', 'الطعام والبقالة والمطاعم، لكل منها إيقاع أقسامه.'],
-    why: ['Each kind of order gets the sections that help it, not one long mixed feed.', 'كل نوع طلب يحصل على الأقسام التي تخدمه، لا صفحة طويلة مختلطة.'],
+    what: ['The Food, Grocery and Dine out homes, scrolled from top to bottom.', 'رئيسيات الطعام والبقالة والمطاعم، من أعلى الصفحة لأسفلها.'],
+    why: ['A quick dinner and the weekly shop need different things first, so each home puts its own sections at the top.', 'عشاء سريع وتسوّق الأسبوع يحتاجان أشياء مختلفة أولاً، لذلك تبدأ كل رئيسية بأقسامها.'],
   },
 
   'st-a': {
@@ -252,7 +246,7 @@ const WIDGETS: Record<string, Widget> = {
   'st-e': {
     name: ['Logos that switch the store', 'شعارات تبدّل المتجر'],
     what: ['Logos on top switch the featured store below.', 'الشعارات في الأعلى تبدّل المتجر المعروض أسفلها.'],
-    why: ['Comparing stores is one tap, not a scroll.', 'مقارنة المتاجر بلمسة، لا بالتمرير.'],
+    why: ['Comparing stores takes one tap.', 'مقارنة المتاجر تحتاج لمسة واحدة.'],
   },
   'st-f': {
     name: ['One swipeable card per store', 'بطاقة لكل متجر تُسحب جانبياً'],
@@ -708,38 +702,44 @@ function Viewer({ index, onClose, onGo }: { index: number; onClose: () => void; 
             )}
             <AnimatePresence mode="wait" initial={false}>
               <motion.div key={focus} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.22 }}>
-                <div className="text-[19px] font-semibold tracking-[-0.01em] text-[#0D0C22]">{tr(widget.name[0], widget.name[1])}</div>
-                <p className="mt-1 text-[15.5px] leading-[1.6] text-[#3D3D4E]">{tr(widget.what[0], widget.what[1])}</p>
-                <dl className="mt-5 grid gap-4 border-t border-[#E7E7E9] pt-5 sm:grid-cols-3">
-                  {(
-                    [
-                      [tr('Why it exists', 'لماذا وُجد'), widget.why],
-                      [tr('Shown to', 'لمن يظهر'), widget.shown],
-                      [tr('Measured by', 'كيف يُقاس'), widget.measured],
-                    ] as const
-                  )
-                    .filter(([, v]) => v)
-                    .map(([label, v]) => (
-                      <div key={label}>
-                        <dt className="text-[13px] text-[#6E6D7A]">{label}</dt>
-                        <dd className="mt-1 text-[15px] leading-[1.5] text-[#0D0C22]">{tr(v![0], v![1])}</dd>
+                <div className="grid gap-x-12 gap-y-8 md:grid-cols-[minmax(0,1fr)_240px]">
+                  <div>
+                    <h3 className="text-[22px] font-semibold leading-[1.25] tracking-[-0.015em] text-[#0D0C22]">{tr(widget.name[0], widget.name[1])}</h3>
+                    <p className="mt-2 text-[16px] leading-[1.6] text-[#4A4A5A]">{tr(widget.what[0], widget.what[1])}</p>
+                    {widget.why && (
+                      <div className="mt-7">
+                        <div className="text-[13px] font-medium text-[#8A8A96]">{tr('Why I designed it this way', 'لماذا صمّمته هكذا')}</div>
+                        <p className="mt-1.5 text-[17px] leading-[1.55] text-[#0D0C22]">{tr(widget.why[0], widget.why[1])}</p>
                       </div>
-                    ))}
-                </dl>
+                    )}
+                  </div>
+                  <dl className="self-start border-t border-[#E7E7E9] text-[14px]">
+                    {(
+                      [
+                        [tr('Who sees it', 'لمن يظهر'), widget.shown && tr(widget.shown[0], widget.shown[1])],
+                        [tr('How I’d measure it', 'كيف يُقاس'), widget.measured && tr(widget.measured[0], widget.measured[1])],
+                        [tr('Screens', 'الشاشات'), String(screens.length)],
+                      ] as const
+                    )
+                      .filter(([, v]) => v)
+                      .map(([label, v]) => (
+                        <div key={label} className="flex items-baseline justify-between gap-4 border-b border-[#E7E7E9] py-2.5">
+                          <dt className="shrink-0 text-[#8A8A96]">{label}</dt>
+                          <dd className="text-end text-[#0D0C22]">{v}</dd>
+                        </div>
+                      ))}
+                    <div className="flex items-center justify-between gap-4 border-b border-[#E7E7E9] py-2.5">
+                      <dt className="text-[#8A8A96]">{tr('Colours', 'الألوان')}</dt>
+                      <dd className="flex h-3.5 w-[120px] overflow-hidden rounded-full" style={{ boxShadow: 'inset 0 0 0 1px rgba(0,0,0,0.06)' }}>
+                        {shot.palette.map((c) => (
+                          <span key={c} title={c} className="h-full flex-1" style={{ background: c }} />
+                        ))}
+                      </dd>
+                    </div>
+                  </dl>
+                </div>
               </motion.div>
             </AnimatePresence>
-
-            <div className="mt-6 flex flex-wrap items-center gap-2">
-              {shot.palette.map((c) => (
-                <span key={c} title={c} className="h-6 w-6 rounded-full" style={{ background: c, boxShadow: 'inset 0 0 0 1px rgba(0,0,0,0.08)' }} />
-              ))}
-              <span className="mx-2 h-5 w-px bg-[#E7E7E9]" />
-              {shot.tags.map((t) => (
-                <span key={t} className="rounded-full bg-[#F3F3F4] px-3 py-1 text-[12.5px] text-[#3D3D4E]">
-                  {t}
-                </span>
-              ))}
-            </div>
 
             <div className="mt-10">
               <div className="mb-3 text-[14px] font-semibold">{tr('Screens', 'الشاشات')}</div>
