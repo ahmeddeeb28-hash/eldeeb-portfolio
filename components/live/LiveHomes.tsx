@@ -154,10 +154,11 @@ const EASE = [0.22, 1, 0.36, 1] as const;
 
 type Act = { svc?: number; cat?: number; scroll?: number };
 /* the demo: a few categories in each Home, a look at what sits under them, then on to the next Home */
+/* each Home does something different, so the loop never repeats itself */
 const SCRIPT: Act[] = [
-  { cat: 1 }, { cat: 2 }, { scroll: 1 }, { scroll: 0 }, { cat: 4 }, { svc: 1 },
-  { cat: 1 }, { cat: 3 }, { scroll: 1 }, { scroll: 0 }, { cat: 4 }, { svc: 2 },
-  { cat: 1 }, { cat: 3 }, { scroll: 1 }, { scroll: 0 }, { cat: 4 }, { svc: 0 },
+  { cat: 1 }, { cat: 2 }, { svc: 1 },
+  { cat: 3 }, { scroll: 1 }, { scroll: 0 }, { svc: 2 },
+  { scroll: 1 }, { scroll: 0 }, { cat: 4 }, { svc: 0 },
 ];
 const SCROLL = 430; // how far the Home scrolls to show what sits under the rail
 const NEXT_Y = 708; // where the next block starts, under the band, as in Figma
@@ -811,8 +812,8 @@ function Rail({ home, cat }: { home: Home; cat: number }) {
   const order = [...home.items.map((it, k) => ({ it, k }))].sort((a, b) => Number(b.it.cats.includes(cat)) - Number(a.it.cats.includes(cat)) || a.k - b.k);
   return (
     <div className="absolute inset-x-0" style={{ top: RAIL_Y - BAND_Y, height: 320 }}>
-      <AnimatePresence mode="wait">
-      <motion.div key={cat} className="absolute inset-0" exit={{ opacity: 0, y: -16, transition: { duration: 0.16 } }}>
+      <AnimatePresence>
+      <motion.div key={cat} className="absolute inset-0 bg-white" exit={{ opacity: 0, transition: { duration: 0.12 } }}>
       {order.map(({ it, k }, pos) => {
         const hit = it.cats.includes(cat);
         return (

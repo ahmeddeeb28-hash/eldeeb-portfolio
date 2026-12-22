@@ -96,12 +96,12 @@ const SHOTS: Shot[] = [
   },
   {
     id: 'fresh-basket',
-    widgets: ['homes', 'bar', 'basket', 'placed'],
+    widgets: ['bar', 'basket', 'placed'],
     project: 'fresh',
     title: ['Basket bar counting down to free delivery', 'شريط سلة يعدّ المتبقي للتوصيل المجاني'],
     layout: 'pair',
     bg: '#EFE9DC',
-    screens: [F + 'hm-food', F + 'hm-grocery'],
+    screens: [F + 'hm-grocery'],
     cycle: [],
     palette: ['#1E5B3C', '#0F7D53', '#E0483E', '#EFE9DC', '#121614'],
     live: 'basket',
@@ -220,11 +220,6 @@ const WIDGETS: Record<string, Widget> = {
     why: ['Some problems need words.', 'بعض المشاكل تحتاج كلمات.'],
     shown: ['Courier after reasons', 'المندوب بعد اختيار الأسباب'],
     measured: ['Notes per bad rating', 'الملاحظات لكل تقييم سيئ'],
-  },
-  homes: {
-    name: ['Food, grocery and dine out tabs', 'تبويبات الطعام والبقالة والمطاعم'],
-    what: ['Three homes behind one row of tabs, each with its own sections.', 'ثلاث رئيسيات خلف صف تبويبات واحد، لكل منها أقسامها.'],
-    why: ['Tonight’s dinner and the weekly shop are different trips, so they don’t share a feed.', 'عشاء الليلة وتسوّق الأسبوع رحلتان مختلفتان، فلا يتشاركان صفحة واحدة.'],
   },
   bar: {
     name: ['Free delivery progress bar', 'شريط التقدم نحو التوصيل المجاني'],
