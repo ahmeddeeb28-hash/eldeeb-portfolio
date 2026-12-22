@@ -236,12 +236,26 @@ export function LiveHomes({ playing, still, onFocus }: LiveProps) {
   const home = HOMES[svc];
   useFocus('p-' + home.id, onFocus);
 
+  /* switching Home is a grand opening: the tab grows to fill the screen in the
+     new Home's colours, its dish lands in the middle while the name rises, then
+     the screen parts like two doors and the new Home settles in behind them */
+  const [opening, setOpening] = useState<{ to: number; phase: 'grow' | 'open'; n: number } | null>(null);
+  const opened = useRef(0);
+  const openTimers = useRef<number[]>([]);
+  useEffect(() => () => openTimers.current.forEach(clearTimeout), []);
   const goSvc = (i: number) => {
-    if (i === svc) return;
+    if (i === svc || opening) return;
+    const n = ++opened.current;
     setDir(i > svc ? 1 : -1);
-    setSvc(i);
-    setCat(0);
-    setScroll(0);
+    setOpening({ to: i, phase: 'grow', n });
+    const at = (ms: number, f: () => void) => openTimers.current.push(window.setTimeout(f, ms));
+    at(620, () => {
+      setSvc(i);
+      setCat(0);
+      setScroll(0);
+    });
+    at(1250, () => setOpening({ to: i, phase: 'open', n }));
+    at(2350, () => setOpening(null));
   };
   const goCat = (i: number) => {
     if (i === cat) return;
@@ -289,7 +303,7 @@ export function LiveHomes({ playing, still, onFocus }: LiveProps) {
         else goCatRef.current(a.cat!);
       });
       at(900, () => setPress(false));
-      at(a.svc !== undefined ? 2600 : 2000, tick);
+      at(a.svc !== undefined ? 3900 : 2000, tick);
     };
     at(900, tick);
     return () => {
@@ -315,6 +329,13 @@ export function LiveHomes({ playing, still, onFocus }: LiveProps) {
     <Stage bg="#E3EEE6">
       {() => (
         <div className="absolute inset-0 select-none overflow-hidden bg-white" style={{ fontFamily: UI, color: INK }}>
+          <motion.div
+            key={'screen-' + svc}
+            className="absolute inset-0 bg-white"
+            initial={opened.current ? { scale: 1.16 } : false}
+            animate={{ scale: 1 }}
+            transition={{ duration: 1.3, delay: 0.55, ease: [0.16, 1, 0.3, 1] }}
+          >
           {/* status bar */}
           <div className="absolute left-0 right-0 top-0 flex h-[50px] items-center justify-between px-[44px] pt-[6px] text-[16px] font-semibold" style={{ fontFamily: 'Inter, system-ui, sans-serif' }}>
             <span>13:13</span>
@@ -386,15 +407,7 @@ export function LiveHomes({ playing, still, onFocus }: LiveProps) {
           {/* the Home: a new one opens out of the tab that was tapped, over the old one */}
           <div className="absolute inset-x-0 overflow-hidden" style={{ top: BAND_Y, height: 956 - BAND_Y - 86 }}>
             <AnimatePresence initial={false}>
-              <motion.div
-                key={home.id}
-                className="absolute inset-0 bg-white"
-                style={{ zIndex: 2 }}
-                initial={{ clipPath: `circle(0px at ${tabX(svc) + 64}px -30px)` }}
-                animate={{ clipPath: `circle(1100px at ${tabX(svc) + 64}px -30px)`, zIndex: 2 }}
-                exit={{ zIndex: 1, transition: { duration: 0.8 } }}
-                transition={{ duration: 0.8, ease: [0.65, 0, 0.35, 1] }}
-              >
+              <motion.div key={home.id} className="absolute inset-0 bg-white">
                 <motion.div
                   className="absolute inset-x-0 top-0"
                   style={{ height: NEXT_Y + 560 }}
@@ -436,10 +449,100 @@ export function LiveHomes({ playing, still, onFocus }: LiveProps) {
             <span className="absolute bottom-[8px] left-1/2 h-[5px] w-[140px] -translate-x-1/2 rounded-full bg-[#111]" />
           </div>
 
+          </motion.div>
+          <AnimatePresence>{opening && <Opening key={opening.n} home={HOMES[opening.to]} from={tabX(opening.to)} phase={opening.phase} />}</AnimatePresence>
           <Finger at={finger} press={press} />
         </div>
       )}
     </Stage>
+  );
+}
+
+/* the grand opening between Homes */
+function Opening({ home, from, phase }: { home: Home; from: number; phase: 'grow' | 'open' }) {
+  const t = THEME[home.id];
+  const open = phase === 'open';
+  const doors = ['l', 'r'] as const;
+  return (
+    <motion.div className="pointer-events-none absolute inset-0 z-[40]" style={{ perspective: 1300 }} exit={{ opacity: 0, transition: { duration: 0.2 } }}>
+      {doors.map((side) => {
+        const l = side === 'l';
+        return (
+          <motion.div
+            key={side}
+            className="absolute inset-0"
+            style={{ clipPath: l ? 'inset(0 calc(50% - 1px) 0 0)' : 'inset(0 0 0 calc(50% - 1px))', transformOrigin: l ? '0% 50%' : '100% 50%' }}
+            initial={false}
+            animate={open ? { x: l ? -250 : 250, rotateY: l ? 32 : -32 } : { x: 0, rotateY: 0 }}
+            transition={{ duration: 1.05, ease: [0.7, 0, 0.2, 1] }}
+          >
+            {/* the tab, grown to the whole screen */}
+            <motion.div
+              className="absolute overflow-hidden"
+              style={{ background: `linear-gradient(180deg, ${t.band[0]} 0%, ${t.band[1]} 50%, ${t.band[2]} 100%)` }}
+              initial={{ left: from, top: TABS_Y, width: 128, height: 54, borderRadius: 18 }}
+              animate={{ left: 0, top: 0, width: 440, height: 956, borderRadius: 0 }}
+              transition={{ duration: 0.62, ease: [0.76, 0, 0.24, 1] }}
+            >
+              <div className="absolute left-0 w-[440px]" style={{ top: 120, height: 298 }}>
+                <Effects id={home.id} />
+              </div>
+              {/* the door's own shade as it swings toward you */}
+              <motion.div className="absolute inset-0 bg-black" initial={{ opacity: 0 }} animate={{ opacity: open ? 0.22 : 0 }} transition={{ duration: 0.9 }} />
+            </motion.div>
+
+            {/* the dish lands in the middle, the name rises under it */}
+            <div className="absolute left-0 top-0 h-[956px] w-[440px]">
+              <motion.p
+                className="absolute inset-x-0 top-[500px] text-center text-[13.5px] font-extrabold"
+                style={{ color: home.kickerColor, letterSpacing: '0.18em' }}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.45, duration: 0.4 }}
+              >
+                {home.kicker}
+              </motion.p>
+              <p className="absolute inset-x-0 top-[526px] text-center text-[64px] leading-[76px]" style={{ fontFamily: DISPLAY, fontWeight: 800, letterSpacing: '-0.03em' }}>
+                {[...home.tab[0]].map((ch, n) => (
+                  <motion.span
+                    key={n}
+                    className="inline-block whitespace-pre"
+                    style={{ backgroundImage: `linear-gradient(180deg, ${t.title[0]}, ${t.title[1]})`, WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent' }}
+                    initial={{ y: 70, opacity: 0, rotate: 10 }}
+                    animate={{ y: 0, opacity: 1, rotate: 0 }}
+                    transition={{ type: 'spring', stiffness: 260, damping: 20, delay: 0.38 + n * 0.035 }}
+                  >
+                    {ch}
+                  </motion.span>
+                ))}
+              </p>
+              <motion.p
+                className="absolute inset-x-0 top-[606px] text-center text-[17px] font-bold"
+                style={{ color: MUTED }}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.7, duration: 0.4 }}
+              >
+                {home.tab[1]}
+              </motion.p>
+            </div>
+          </motion.div>
+        );
+      })}
+      {/* the dish sits in front of the doors and flies past the camera as they part */}
+      <div className="absolute left-0 top-0 h-[956px] w-[440px]">
+        <motion.img
+          src={I + home.tab[2] + '.webp'}
+          alt=""
+          draggable={false}
+          className="absolute left-[110px] top-[250px] h-[220px] w-[220px] object-contain"
+          style={{ filter: SHADOW }}
+          initial={{ x: from + 27 - 220, y: TABS_Y + 27 - 360, scale: 0.17, rotate: -40 }}
+          animate={open ? { x: 0, y: -60, scale: 3.2, rotate: 14, opacity: 0 } : { x: 0, y: 0, scale: 1, rotate: 0, opacity: 1 }}
+          transition={open ? { duration: 0.85, ease: [0.55, 0, 0.75, 0.3] } : { type: 'spring', stiffness: 120, damping: 14, delay: 0.12 }}
+        />
+      </div>
+    </motion.div>
   );
 }
 
@@ -708,7 +811,7 @@ function Rail({ home, cat }: { home: Home; cat: number }) {
   const order = [...home.items.map((it, k) => ({ it, k }))].sort((a, b) => Number(b.it.cats.includes(cat)) - Number(a.it.cats.includes(cat)) || a.k - b.k);
   return (
     <div className="absolute inset-x-0" style={{ top: RAIL_Y - BAND_Y, height: 320 }}>
-      <AnimatePresence mode="wait" initial={false}>
+      <AnimatePresence mode="wait">
       <motion.div key={cat} className="absolute inset-0" exit={{ opacity: 0, y: -16, transition: { duration: 0.16 } }}>
       {order.map(({ it, k }, pos) => {
         const hit = it.cats.includes(cat);
