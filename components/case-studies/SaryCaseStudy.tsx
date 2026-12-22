@@ -9,6 +9,7 @@ import type { Chapter, CaseStudyComponentProps } from './_shared/types';
 import { MarqueeGallery, type Screen } from './_shared/MarqueeGallery';
 import { SaryCover } from './sary/SaryCover';
 import { ProblemFilm } from './sary/ProblemFilm';
+import { RetentionFunnel } from './sary/RetentionFunnel';
 import { BannerWall, CampaignStage } from './sary/SaryCampaigns';
 import { SaryAddAllLoop, SaryAddAllPlay, SaryPhone, type SaryState } from './sary/SaryPhone';
 
@@ -31,11 +32,12 @@ const POSTER = '/images/case-studies/sary/film-poster.webp';
 const CHAPTERS: Chapter[] = [
   { id: 'overview', num: '01', roman: 'I', label: 'Overview', beat: 'A home for stores that come back.' },
   { id: 'problem', num: '02', roman: 'II', label: 'Problem', beat: 'What was in the way.' },
-  { id: 'screens', num: '03', roman: 'III', label: 'Screens', beat: 'Every screen, side by side.' },
-  { id: 'cases', num: '04', roman: 'IV', label: 'Use Cases', beat: 'Each case and its design.' },
-  { id: 'motion', num: '05', roman: 'V', label: 'Motion', beat: 'Try Add all yourself.' },
-  { id: 'campaigns', num: '06', roman: 'VI', label: 'Campaigns', beat: 'The banner system around it.' },
-  { id: 'impact', num: '07', roman: 'VII', label: 'Impact', beat: 'What changed.' },
+  { id: 'funnel', num: '03', roman: 'III', label: 'Funnel', beat: 'Where stores dropped off, and the gate.' },
+  { id: 'screens', num: '04', roman: 'IV', label: 'Screens', beat: 'Every screen, side by side.' },
+  { id: 'cases', num: '05', roman: 'V', label: 'Use Cases', beat: 'Each case and its design.' },
+  { id: 'motion', num: '06', roman: 'VI', label: 'Motion', beat: 'Try Add all yourself.' },
+  { id: 'campaigns', num: '07', roman: 'VII', label: 'Campaigns', beat: 'The banner system around it.' },
+  { id: 'impact', num: '08', roman: 'VIII', label: 'Impact', beat: 'What changed.' },
 ];
 
 const SIGNALS = [
@@ -429,15 +431,32 @@ export function SaryCaseStudy({ onBack, onNext }: CaseStudyComponentProps) {
           />
         </section>
 
-        {/* ── 03 SCREENS ── */}
+        {/* ── 03 FUNNEL ── */}
         <ChapterTitle chapter={CHAPTERS[2]} />
+        <section id="funnel" className="mb-32 scroll-mt-24">
+          <motion.div {...reveal} className="mb-10 max-w-3xl">
+            <p className="text-white text-2xl md:text-[34px] font-bold leading-[1.15] tracking-tight mb-4">
+              The gate wasn’t price or range. It was the basket.
+            </p>
+            <p className="text-white/60 text-lg leading-relaxed">
+              Stores came back every week with the same list, and most of them still ordered once and didn’t return. Between
+              knowing what to buy and buying it sat about 39 taps. Switch to Buy Again to see the gate open, or pick a step.
+            </p>
+          </motion.div>
+          <motion.div {...reveal}>
+            <RetentionFunnel />
+          </motion.div>
+        </section>
+
+        {/* ── 04 SCREENS ── */}
+        <ChapterTitle chapter={CHAPTERS[3]} />
       </div>
       <section id="screens" className="mb-32 scroll-mt-24">
         <MarqueeGallery columns={SCREENS} aspect={390 / 844} label="Sary screens in columns: Buy Again, Discover and the Supermarket aisle" />
       </section>
       <div className="max-w-5xl mx-auto px-6 pb-24">
         {/* ── 04 USE CASES ── */}
-        <ChapterTitle chapter={CHAPTERS[3]} />
+        <ChapterTitle chapter={CHAPTERS[4]} />
         <section id="cases" className="mb-32 scroll-mt-24">
           <UseCaseExplorer
             cases={USE_CASES}
@@ -447,7 +466,7 @@ export function SaryCaseStudy({ onBack, onNext }: CaseStudyComponentProps) {
         </section>
 
         {/* ── 05 MOTION ── */}
-        <ChapterTitle chapter={CHAPTERS[4]} />
+        <ChapterTitle chapter={CHAPTERS[5]} />
         <section id="motion" className="mb-32 scroll-mt-24">
           {/* framed as a playground, so it reads as something to try before anyone taps */}
           <motion.div
@@ -471,7 +490,7 @@ export function SaryCaseStudy({ onBack, onNext }: CaseStudyComponentProps) {
         </section>
 
         {/* ── 06 CAMPAIGNS ── */}
-        <ChapterTitle chapter={CHAPTERS[5]} />
+        <ChapterTitle chapter={CHAPTERS[6]} />
         <section id="campaigns" className="scroll-mt-24">
           <motion.p {...reveal} className="max-w-2xl text-white/70 text-lg leading-relaxed mb-10">
             Buy Again sits inside Sary’s catalogue, and the catalogue runs on banners: brand launches, seasonal deals, cashback,
@@ -487,7 +506,7 @@ export function SaryCaseStudy({ onBack, onNext }: CaseStudyComponentProps) {
       </div>
       <div className="max-w-5xl mx-auto px-6 pb-24">
         {/* ── 07 IMPACT ── */}
-        <ChapterTitle chapter={CHAPTERS[6]} />
+        <ChapterTitle chapter={CHAPTERS[7]} />
         <section id="impact" className="mb-16 scroll-mt-24">
           <LeadStats lead={RESULTS[0]} note="The number this project was built to move." rest={RESULTS.slice(1)} accent={ACCENT} />
           <Learnings accent={ACCENT}>

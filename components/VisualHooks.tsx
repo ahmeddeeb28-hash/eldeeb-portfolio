@@ -6,6 +6,7 @@ import { useLang } from '../lib/i18n';
 import { SectionHeader } from './SectionHeader';
 import { LiveBasket } from './live/LiveBasket';
 import { LiveRoute } from './live/LiveRoute';
+import { LiveHomes } from './live/LiveHomes';
 import { isTouch, stageStyle, usePageScrolling } from './live/LiveKit';
 
 /* ── Shots ────────────────────────────────────────────
@@ -33,7 +34,7 @@ type Shot = {
   cycle: string[];
   palette: string[];
   /** a coded, playable scene instead of the stepped screens */
-  live?: 'route' | 'basket';
+  live?: 'route' | 'basket' | 'homes';
 };
 
 const F = '/images/case-studies/hooks/fresh/';
@@ -47,6 +48,9 @@ const SCREEN_NAMES: Record<string, [string, string]> = {
   [F + 'hm-food']: ['Food home', 'رئيسية الطعام'],
   [F + 'hm-grocery']: ['Grocery home', 'رئيسية البقالة'],
   [F + 'hm-dine']: ['Dine out home', 'رئيسية المطاعم'],
+  [F + 'p-grocery']: ['Grocery · Sunday restock', 'البقالة · تسوّق الأحد'],
+  [F + 'p-food']: ['Food · Late night craving', 'الطعام · جوع آخر الليل'],
+  [F + 'p-dine']: ['Dine out · Weekend brunch', 'المطاعم · فطور نهاية الأسبوع'],
   [F + 'st-a']: ['Store layout A', 'تصميم المتجر أ'],
   [F + 'st-b']: ['Store layout B', 'تصميم المتجر ب'],
   [F + 'st-c']: ['Store layout C', 'تصميم المتجر ج'],
@@ -60,6 +64,10 @@ const TALL: Record<string, number> = {
   [F + 'hm-food']: 0.2151,
   [F + 'hm-grocery']: 0.2653,
   [F + 'hm-dine']: 0.3852,
+  /* 440 wide exports: one 956 tall screen over the page height */
+  [F + 'p-grocery']: 956 / 3309,
+  [F + 'p-food']: 956 / 2999,
+  [F + 'p-dine']: 956 / 2197,
 };
 
 /* each project's accent: the filter pills, the card's items and its button */
@@ -122,14 +130,15 @@ const SHOTS: Shot[] = [
   },
   {
     id: 'fresh-homes',
-    widgets: ['three-homes'],
+    widgets: ['p-food', 'p-grocery', 'p-dine'],
     project: 'fresh',
-    title: ['Three homes: food, grocery and dine out', 'ثلاث رئيسيات: الطعام والبقالة والمطاعم'],
+    title: ['Home · One page per purpose', 'الرئيسية · صفحة لكل غرض'],
     layout: 'trio',
     bg: '#E3EEE6',
-    screens: [F + 'hm-food', F + 'hm-grocery', F + 'hm-dine'],
+    screens: [F + 'p-food', F + 'p-grocery', F + 'p-dine'],
     cycle: [],
     palette: ['#1E5B3C', '#E0583A', '#F2B33D', '#F4EDE4', '#121614'],
+    live: 'homes',
   },
 ];
 
@@ -233,10 +242,26 @@ const WIDGETS: Record<string, Widget> = {
     why: ['A wrong address is the most expensive mistake. This catches it before the kitchen starts.', 'العنوان الخاطئ أغلى خطأ. هذه الثواني تلتقطه قبل أن يبدأ المطبخ.'],
   },
 
-  'three-homes': {
-    name: ['Three homes side by side', 'ثلاث رئيسيات جنباً إلى جنب'],
-    what: ['The Food, Grocery and Dine out homes, scrolled from top to bottom.', 'رئيسيات الطعام والبقالة والمطاعم، من أعلى الصفحة لأسفلها.'],
-    why: ['A quick dinner and the weekly shop need different things first, so each home puts its own sections at the top.', 'عشاء سريع وتسوّق الأسبوع يحتاجان أشياء مختلفة أولاً، لذلك تبدأ كل رئيسية بأقسامها.'],
+  'p-grocery': {
+    name: ['Grocery · Sunday restock', 'البقالة · تسوّق الأحد'],
+    what: ['The holiday band sets the mood, then Order again, aisles and Featured get the basket done. Store, recipes and deals come after.', 'شريط المناسبة يضبط الجو، ثم اطلب مجدداً والممرات والمميز تُنجز السلة. المتجر والوصفات والعروض تأتي بعدها.'],
+    why: ['Weekly shops repeat, so restocking comes first and discovery later.', 'تسوّق الأسبوع يتكرر، لذا تأتي إعادة التعبئة أولاً والاكتشاف لاحقاً.'],
+    shown: ['Grocery regulars on weekend mornings', 'زبائن البقالة الدائمون صباح نهاية الأسبوع'],
+    measured: ['Time to checkout, reorder taps, basket size', 'الوقت حتى الدفع، ولمسات إعادة الطلب، وحجم السلة'],
+  },
+  'p-food': {
+    name: ['Food · Late night craving', 'الطعام · جوع آخر الليل'],
+    what: ['The late night band, then mood tiles and what’s on fire this week. Popular places and deals close the choice; brands and places come last.', 'شريط آخر الليل، ثم بطاقات المزاج والأكثر طلباً هذا الأسبوع. الأماكن الرائجة والعروض تحسم الاختيار، والعلامات والأماكن في الأخير.'],
+    why: ['At night people choose by craving, not by restaurant.', 'في الليل يختار الناس حسب ما يشتهون، لا حسب المطعم.'],
+    shown: ['Food users after 10 pm', 'مستخدمو الطعام بعد العاشرة مساءً'],
+    measured: ['Time to first add, mood taps, late orders', 'الوقت حتى أول إضافة، ولمسات المزاج، وطلبات آخر الليل'],
+  },
+  'p-dine': {
+    name: ['Dine out · Weekend brunch', 'المطاعم · فطور نهاية الأسبوع'],
+    what: ['The brunch band with bookable places, then weekend plans, brunch tables with daytime slots, a chef event and what others booked.', 'شريط الفطور مع أماكن قابلة للحجز، ثم خطط نهاية الأسبوع، وطاولات بمواعيد نهارية، وفعالية طاهٍ، وما حجزه الآخرون.'],
+    why: ['Booking is planned, so the page answers where, when and with whom.', 'الحجز يُخطط له مسبقاً، لذا تجيب الصفحة: أين ومتى ومع من.'],
+    shown: ['Dine out users, Friday to Sunday mornings', 'مستخدمو المطاعم من صباح الجمعة حتى الأحد'],
+    measured: ['Bookings from Home, slot taps', 'الحجوزات من الرئيسية، ولمسات المواعيد'],
   },
 
   'st-a': {
@@ -414,6 +439,7 @@ type SceneProps = { shot: Shot; ring: number; playing: boolean; runKey: number; 
 function AnimatedScene({ shot, ring, playing, runKey, onFocus }: SceneProps) {
   if (shot.live === 'route') return <LiveRoute key={runKey} playing={playing} onFocus={onFocus} />;
   if (shot.live === 'basket') return <LiveBasket key={runKey} playing={playing} full={ring > 4} onFocus={onFocus} />;
+  if (shot.live === 'homes') return <LiveHomes key={runKey} playing={playing} onFocus={onFocus} />;
   return <SteppedScene shot={shot} ring={ring} playing={playing} runKey={runKey} onFocus={onFocus} />;
 }
 
@@ -535,7 +561,13 @@ function Card({ shot, onOpen, paused, snap }: { shot: Shot; onOpen: () => void; 
       <div className={`relative w-full ${shot.live ? 'aspect-[4/5] sm:aspect-[5/4]' : 'aspect-[5/4]'}`}>
         <div className="absolute inset-0 transition-transform duration-[1200ms] ease-[cubic-bezier(.22,1,.36,1)] group-hover:scale-[1.03] group-data-[shown]:scale-[1.03]">
           {shot.live ? (
-            shot.live === 'route' ? <LiveRoute playing={live && run} still={!!reduce} /> : <LiveBasket playing={live && run} still={!!reduce} />
+            shot.live === 'route' ? (
+              <LiveRoute playing={live && run} still={!!reduce} />
+            ) : shot.live === 'homes' ? (
+              <LiveHomes playing={live && run} still={!!reduce} />
+            ) : (
+              <LiveBasket playing={live && run} still={!!reduce} />
+            )
           ) : live ? (
             <AnimatedScene shot={shot} ring={4} playing={inView && !paused} runKey={0} />
           ) : (
