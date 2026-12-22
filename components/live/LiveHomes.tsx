@@ -536,7 +536,7 @@ function Opening({ home, from, phase }: { home: Home; from: number; phase: 'grow
           alt=""
           draggable={false}
           className="absolute left-[110px] top-[250px] h-[220px] w-[220px] object-contain"
-          style={{ filter: SHADOW }}
+          style={{ filter: open ? undefined : SHADOW }}
           initial={{ x: from + 27 - 220, y: TABS_Y + 27 - 360, scale: 0.17, rotate: -40 }}
           animate={open ? { x: 0, y: -60, scale: 3.2, rotate: 14, opacity: 0 } : { x: 0, y: 0, scale: 1, rotate: 0, opacity: 1 }}
           transition={open ? { duration: 0.85, ease: [0.55, 0, 0.75, 0.3] } : { type: 'spring', stiffness: 120, damping: 14, delay: 0.12 }}
@@ -577,7 +577,7 @@ function Band({ home, cat, catDir, onCat }: { home: Home; cat: number; catDir: n
         transition={{ duration: 0.6 }}
       />
       {/* soft light behind the title */}
-      <div className="absolute rounded-full" style={{ left: 107, top: -45, width: 226, height: 169, background: t.light, opacity: 0.85, filter: 'blur(40px)' }} />
+      <div className="absolute rounded-full" style={{ left: 47, top: -105, width: 346, height: 289, background: `radial-gradient(closest-side, ${t.light}D9, ${t.light}00)` }} />
       <Effects id={home.id} />
 
       {/* scalloped top edge */}
@@ -720,8 +720,8 @@ function Effects({ id }: { id: HomeId }) {
           <motion.span
             key={k}
             className="absolute rounded-full"
-            style={{ left: x, top: y, width: d, height: d, background: '#FFE7A8', border: '0.9px solid rgba(255,255,255,0.6)', filter: `blur(${Math.max(1, d / 10)}px)` }}
-            animate={{ y: [0, -8 - (k % 3) * 4, 0], opacity: [o, o * 0.6, o] }}
+            style={{ left: x, top: y, width: d, height: d, opacity: o, background: 'radial-gradient(closest-side, rgba(255,231,168,1) 0%, rgba(255,231,168,0.95) 55%, rgba(255,246,222,0.7) 78%, rgba(255,231,168,0) 100%)' }}
+            animate={{ y: [0, -8 - (k % 3) * 4, 0] }}
             transition={{ duration: 5 + (k % 4), repeat: Infinity, ease: 'easeInOut', delay: k * 0.4 }}
           />
         ))}
@@ -742,7 +742,7 @@ function Effects({ id }: { id: HomeId }) {
           <motion.span
             key={k}
             className="absolute rounded-full"
-            style={{ left: x, top: y, width: w, height: h, background: 'linear-gradient(0deg, rgba(255,255,255,0.85), rgba(255,255,255,0))', filter: 'blur(2px)' }}
+            style={{ left: x, top: y, width: w, height: h, background: 'linear-gradient(0deg, rgba(255,255,255,0.85), rgba(255,255,255,0))' }}
             animate={{ y: [14, -10], opacity: [0, 1, 0], scaleX: [0.8, 1.15] }}
             transition={{ duration: 2.6, repeat: Infinity, ease: 'easeOut', delay: k * 0.6 }}
           />
