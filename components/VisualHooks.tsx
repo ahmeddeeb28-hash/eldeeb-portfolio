@@ -572,6 +572,16 @@ function Viewer({ index, onClose, onGo }: { index: number; onClose: () => void; 
   const [run, setRun] = useState(0);
   const [focus, setFocus] = useState(shot.widgets[0]);
   const panel = useRef<HTMLDivElement>(null);
+  const rail = useRef<HTMLDivElement>(null);
+  const step = Math.max(0, shot.widgets.indexOf(focus));
+
+  /* keep the playing step in view inside the rail, without moving the page */
+  useEffect(() => {
+    const r = rail.current;
+    const b = r?.querySelector<HTMLElement>('[data-on]');
+    if (!r || !b) return;
+    r.scrollTo({ left: b.offsetLeft - r.offsetLeft - (r.clientWidth - b.offsetWidth) / 2, behavior: reduce ? 'auto' : 'smooth' });
+  }, [step, reduce]);
 
   const go = useCallback((d: number) => onGo((index + d + SHOTS.length) % SHOTS.length), [index, onGo]);
 
@@ -701,19 +711,41 @@ function Viewer({ index, onClose, onGo }: { index: number; onClose: () => void; 
 
           <div className="mx-auto mt-8 max-w-[680px]">
             {shot.widgets.length > 1 && (
-              <div className="mb-5 flex flex-wrap gap-1.5">
-                {shot.widgets.map((k) => (
-                  <button
-                    key={k}
-                    type="button"
-                    onClick={() => setFocus(k)}
-                    aria-pressed={focus === k}
-                    className="rounded-full px-3 py-1 text-[13px] font-medium transition-colors"
-                    style={{ background: focus === k ? '#0D0C22' : '#F3F3F4', color: focus === k ? '#fff' : '#3D3D4E' }}
-                  >
-                    {tr(WIDGETS[k].name[0], WIDGETS[k].name[1])}
-                  </button>
-                ))}
+              <div className="mb-7">
+                <div className="mb-2.5 flex items-baseline justify-between text-[13px] text-[#8A8A96]">
+                  <span>{tr('Step', 'الخطوة')} <span className="tabular-nums text-[#0D0C22]">{step + 1}</span> / <span className="tabular-nums">{shot.widgets.length}</span></span>
+                  <span className="hidden sm:inline">{tr('Tap a step to jump to it', 'اضغط خطوة للانتقال إليها')}</span>
+                </div>
+                <div className="mb-3 flex gap-1" aria-hidden>
+                  {shot.widgets.map((k, n) => (
+                    <span key={k} className="h-[3px] flex-1 rounded-full transition-colors duration-300" style={{ background: n <= step ? '#0D0C22' : '#E7E7E9' }} />
+                  ))}
+                </div>
+                <div ref={rail} className="-mx-1 flex gap-1.5 overflow-x-auto px-1 py-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" style={{ maskImage: 'linear-gradient(90deg, transparent, #000 16px, #000 calc(100% - 28px), transparent)', WebkitMaskImage: 'linear-gradient(90deg, transparent, #000 16px, #000 calc(100% - 28px), transparent)' }}>
+                  {shot.widgets.map((k, n) => {
+                    const on = n === step;
+                    const done = n < step;
+                    return (
+                      <button
+                        key={k}
+                        type="button"
+                        data-on={on || undefined}
+                        onClick={() => setFocus(k)}
+                        aria-current={on ? 'step' : undefined}
+                        className="flex shrink-0 items-center gap-2 rounded-full py-1.5 pl-1.5 pr-3.5 text-[13.5px] font-medium transition-colors duration-200"
+                        style={{ background: on ? '#0D0C22' : '#F3F3F4', color: on ? '#fff' : done ? '#3D3D4E' : '#8A8A96' }}
+                      >
+                        <span
+                          className="grid h-[22px] w-[22px] place-items-center rounded-full text-[11.5px] font-semibold tabular-nums"
+                          style={{ background: on ? '#fff' : done ? '#0D0C22' : '#fff', color: on ? '#0D0C22' : done ? '#fff' : '#8A8A96' }}
+                        >
+                          {n + 1}
+                        </span>
+                        {tr(WIDGETS[k].name[0], WIDGETS[k].name[1])}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             )}
             <AnimatePresence mode="wait" initial={false}>
