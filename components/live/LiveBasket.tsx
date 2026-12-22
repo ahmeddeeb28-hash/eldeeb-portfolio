@@ -5,11 +5,11 @@ import { FreshScreen, type PhoneState } from '../case-studies/fresh/FreshPhone';
 import { clamp, ease, Finger, LiveProps, SH, SW, Stage, useFocus, useFrames } from './LiveKit';
 
 /* ── fresh: live basket ───────────────────────────────
-   Starts on the real Food home. It scrolls to what's on fire, adds the
-   pasta, hops to the Grocery home, picks tomatoes, an avocado and a
-   baguette, and every add flies into the basket bar while the free
-   delivery goal fills. Open the basket, change amounts, place the
-   order, and the case study's order placed screens play out. Every step can be done by hand: the tabs, the + buttons,
+   Starts inside the Grocery home, on its fresh picks. It adds tomatoes,
+   an avocado, milk and a baguette, and every add flies into the basket
+   bar while the free delivery goal fills. Open the basket, change
+   amounts, place the order, and the case study's order placed screens
+   play out. Switching between Homes is the Home shot's job, not this one. Every step can be done by hand: the tabs, the + buttons,
    the steppers, the basket and the order button all work. */
 
 const F = '/images/case-studies/hooks/fresh/';
@@ -18,7 +18,7 @@ const FG = '#1E5B3C';
 const DARK = '#123D2B';
 const INK = '#121614';
 const MUTED = '#6F746F';
-const GOAL = 15;
+const GOAL = 6;
 const FEE = 1.49;
 
 type Home = 'food' | 'grocery' | 'dine';
@@ -43,6 +43,7 @@ const ITEMS: Item[] = [
   { id: 'baguette', home: 'grocery', x: 554, y: 4538, name: 'Sourdough baguette', sub: 'Baked today', store: 'Tesco · Mercer St', price: 1.1, img: F + 'it-baguette.webp' },
 ];
 const BAR = { x: 44, y: SH - 78 };
+const START = 4187 * K - 520; // opens on the Grocery home's fresh picks
 const money = (v: number) => `$${v.toFixed(2)}`;
 
 type Sheet = 'closed' | 'open' | 'placing' | 'placed';
@@ -60,9 +61,9 @@ function placedState(t: number): { state: PhoneState; progress: number } {
 export function LiveBasket({ playing, still, full, onFocus }: LiveProps & { full?: boolean }) {
   const [, render] = useReducer((x: number) => x + 1, 0);
   const s = useRef({
-    home: (still ? 'grocery' : 'food') as Home,
+    home: 'grocery' as Home,
     dir: 1,
-    scroll: still ? 2359 : 0,
+    scroll: still ? 2359 : START,
     tween: null as null | { from: number; to: number; t0: number; dur: number },
     qty: (still ? { pasta: 1, tomato: 1, avocado: 1 } : {}) as Record<string, number>,
     flies: [] as { key: number; id: string; x: number; y: number }[],
@@ -100,7 +101,7 @@ export function LiveBasket({ playing, still, full, onFocus }: LiveProps & { full
     }
   };
   const reset = () => {
-    Object.assign(s, { home: 'food', dir: -1, scroll: 0, tween: null, qty: {}, flies: [], sheet: 'closed', t: 0, ev: 0, finger: null, auto: true, idle: 0 });
+    Object.assign(s, { home: 'grocery', dir: -1, scroll: START, tween: null, qty: {}, flies: [], sheet: 'closed', t: 0, ev: 0, finger: null, auto: true, idle: 0 });
   };
   const user = () => {
     s.auto = false;
@@ -111,32 +112,28 @@ export function LiveBasket({ playing, still, full, onFocus }: LiveProps & { full
 
   const item = (id: string) => ITEMS.find((i) => i.id === id)!;
   const tap = (x: number, y: number) => (s.finger = { x, y });
-  const pasta = item('pasta');
   const tom = item('tomato');
   const avo = item('avocado');
   const bag = item('baguette');
+  const milk = item('milk');
+  const row = (it: Item) => it.y * K - START;
   const SCRIPT: Ev[] = [
-    { at: 0.3, run: () => scrollTo(pasta.y * K - 560, 1.2) },
-    { at: 1.6, run: () => tap(pasta.x * K, 560) },
-    { at: 2.1, run: () => ((s.press = true), add(pasta, 1)) },
-    { at: 3.4, run: () => ((s.finger = null), scrollTo(0, 1.2)) },
-    { at: 5.1, run: () => tap(320 * K, 270 * K) },
-    { at: 5.7, run: () => ((s.press = true), setHome('grocery')) },
-    { at: 6.2, run: () => ((s.finger = null), scrollTo(tom.y * K - 520, 2.0)) },
-    { at: 8.5, run: () => tap(tom.x * K, 520) },
-    { at: 9.0, run: () => ((s.press = true), add(tom, 1)) },
-    { at: 9.5, run: () => tap(avo.x * K, 520) },
-    { at: 10.0, run: () => ((s.press = true), add(avo, 1)) },
-    { at: 10.5, run: () => tap(bag.x * K, bag.y * K - (tom.y * K - 520)) },
-    { at: 11.0, run: () => ((s.press = true), add(bag, 1)) },
-    { at: 11.8, run: () => tap(220, BAR.y) },
-    { at: 12.3, run: () => ((s.press = true), (s.sheet = 'open'), (s.sheetT = 0)) },
-    { at: 13.4, run: () => tap(392, 447) },
-    { at: 13.8, run: () => ((s.press = true), add(tom, 1, false)) },
-    { at: 14.6, run: () => tap(220, SH - 66) },
-    { at: 15.1, run: () => ((s.press = true), (s.sheet = 'placing'), (s.sheetT = 0)) },
-    { at: 15.4, run: () => (s.finger = null) },
-    { at: 27.6, run: reset },
+    { at: 0.9, run: () => tap(tom.x * K, row(tom)) },
+    { at: 1.4, run: () => ((s.press = true), add(tom, 1)) },
+    { at: 2.0, run: () => tap(avo.x * K, row(avo)) },
+    { at: 2.5, run: () => ((s.press = true), add(avo, 1)) },
+    { at: 3.1, run: () => tap(milk.x * K, row(milk)) },
+    { at: 3.6, run: () => ((s.press = true), add(milk, 1)) },
+    { at: 4.2, run: () => tap(bag.x * K, row(bag)) },
+    { at: 4.7, run: () => ((s.press = true), add(bag, 1)) },
+    { at: 5.6, run: () => tap(220, BAR.y) },
+    { at: 6.1, run: () => ((s.press = true), (s.sheet = 'open'), (s.sheetT = 0)) },
+    { at: 7.2, run: () => tap(392, 447) },
+    { at: 7.6, run: () => ((s.press = true), add(tom, 1, false)) },
+    { at: 8.6, run: () => tap(220, SH - 66) },
+    { at: 9.1, run: () => ((s.press = true), (s.sheet = 'placing'), (s.sheetT = 0)) },
+    { at: 9.4, run: () => (s.finger = null) },
+    { at: 21.6, run: reset },
   ];
 
   useFrames(playing, (dt) => {
@@ -201,7 +198,7 @@ export function LiveBasket({ playing, still, full, onFocus }: LiveProps & { full
   const count = lines.reduce((a, i) => a + s.qty[i.id], 0);
   const total = lines.reduce((a, i) => a + s.qty[i.id] * i.price, 0);
   const unlocked = total >= GOAL;
-  useFocus(s.sheet === 'placed' ? 'placed' : s.sheet !== 'closed' ? 'basket' : count > 0 ? 'bar' : 'homes', onFocus);
+  useFocus(s.sheet === 'placed' ? 'placed' : s.sheet !== 'closed' ? 'basket' : 'bar', onFocus);
   const stores = Array.from(new Set(lines.map((i) => i.store)));
 
   return (
