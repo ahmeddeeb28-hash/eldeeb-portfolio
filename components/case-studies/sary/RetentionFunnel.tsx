@@ -182,7 +182,8 @@ export function RetentionFunnel() {
         </div>
       </div>
 
-      <div className="px-3 pb-6 pt-7 sm:px-6">
+      <div className="grid items-center gap-6 px-3 pb-6 pt-7 sm:px-6 lg:grid-cols-[minmax(0,1fr)_220px] lg:gap-8">
+      <div className="min-w-0">
         {/* the steps, as columns you can pick */}
         <div className="relative">
           <div className="pointer-events-none absolute inset-0 grid grid-cols-5">
@@ -290,40 +291,23 @@ export function RetentionFunnel() {
             </motion.p>
           </AnimatePresence>
         </div>
-      </div>
-
-      {/* the step in focus: what happened, and the screen */}
-      <div className="grid items-center gap-8 border-t border-white/[0.06] px-5 py-7 md:grid-cols-[minmax(0,1fr)_220px] md:px-8">
+        {/* the step in focus, right under the bars */}
         <AnimatePresence mode="wait" initial={false}>
-          <motion.div key={focus} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.25 }}>
-            <p className="flex items-center gap-2 text-[13px] text-white/45">
+          <motion.div key={`${focus}-${mode}`} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.25 }} className="mx-auto mt-6 max-w-[620px] px-2 text-center">
+            <p className="flex items-center justify-center gap-2 text-[13px] text-white/45">
               <span className="tabular-nums">0{focus + 1}</span>
+              <span className="font-semibold text-white">{s.name}</span>
               {focus === GATE && (
                 <span className="rounded-full px-2 py-0.5 text-[11.5px] font-semibold" style={{ background: 'rgba(255,95,95,0.14)', color: '#FF9A9A' }}>
                   The gate
                 </span>
               )}
             </p>
-            <h4 className="mt-1 text-[22px] font-semibold tracking-[-0.02em] text-white">{s.name}</h4>
-            <div className="mt-5 grid gap-5 sm:grid-cols-2">
-              {(['before', 'after'] as const).map((m) => (
-                <button
-                  key={m}
-                  type="button"
-                  onClick={() => pick(m)}
-                  className="rounded-2xl border p-4 text-start transition-[opacity,border-color] duration-300"
-                  style={{ borderColor: mode === m ? (m === 'after' ? 'rgba(125,162,255,0.45)' : 'rgba(255,95,95,0.45)') : 'rgba(255,255,255,0.08)', opacity: mode === m ? 1 : 0.5 }}
-                >
-                  <span className="text-[12.5px] font-semibold" style={{ color: m === 'after' ? ACCENT : '#FF9A9A' }}>
-                    {m === 'before' ? 'Before' : 'With Buy Again'}
-                  </span>
-                  <span className="mt-1.5 block text-[15px] leading-relaxed text-white/80">{s[m]}</span>
-                </button>
-              ))}
-            </div>
+            <p className="mt-2 text-[15px] leading-relaxed text-white/75">{s[mode]}</p>
           </motion.div>
         </AnimatePresence>
-        <div className="mx-auto w-[200px] md:w-[220px]">
+      </div>
+        <div className="mx-auto w-[200px] lg:w-[220px]">
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
               key={`${focus}-${mode}`}

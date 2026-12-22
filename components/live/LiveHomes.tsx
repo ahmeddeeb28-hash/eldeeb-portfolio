@@ -70,11 +70,11 @@ const HOMES: Home[] = [
     metaIcon: 'pin',
     link: 'More like this ›',
     cats: [
-      { label: 'Burgers', img: 'burger', t1: 'Under', t2: '$10', title: 'Late night bites', tint: '#FFD6C7' },
-      { label: 'Pizza', img: 'pizza', t1: '2 for', t2: '$20', title: 'Pizza, 2 for $20', tint: '#FFD0C2', hot: true },
-      { label: 'Sushi', img: 'sushi', t1: 'From', t2: '$9', title: 'Sushi from $9', tint: '#FFDCCF' },
-      { label: 'Pasta', img: 'pasta', t1: 'Under', t2: '$10', title: 'Pasta under $10', tint: '#FFD9C4' },
-      { label: 'Wraps', img: 'wrap', t1: 'Under', t2: '$8', title: 'Wraps under $8', tint: '#FCE0C6' },
+      { label: 'Burgers', img: 'burger', t1: 'Under', t2: '$10', title: 'Late night bites', tint: '#FFC2A8' },
+      { label: 'Pizza', img: 'pizza', t1: '2 for', t2: '$20', title: 'Pizza, 2 for $20', tint: '#FFB59E', hot: true },
+      { label: 'Sushi', img: 'sushi', t1: 'From', t2: '$9', title: 'Sushi from $9', tint: '#FFC9B3' },
+      { label: 'Pasta', img: 'pasta', t1: 'Under', t2: '$10', title: 'Pasta under $10', tint: '#FFC6A1' },
+      { label: 'Wraps', img: 'wrap', t1: 'Under', t2: '$8', title: 'Wraps under $8', tint: '#FFD3A6' },
     ],
     items: [
       { cats: [0], img: 'burger', tag: 'Bestseller', size: '1 burger', price: '$8.90', was: '$10.40', save: '$1.50 off', name: 'Double smash burger with cheese', time: '25 min', meta: '1.2 km', attr: 'Beef · Spicy' },
@@ -98,11 +98,11 @@ const HOMES: Home[] = [
     metaIcon: 'bag',
     link: 'More like this ›',
     cats: [
-      { label: 'Bread', img: 'bread', t1: 'Under', t2: '$5', title: 'Holiday baking', tint: '#F3E1C4' },
-      { label: 'Pastries', img: 'croissant', t1: 'Under', t2: '$4', title: 'Pastries under $4', tint: '#F5DDB8' },
-      { label: 'Cakes', img: 'cheesecake', t1: 'From', t2: '$6', title: 'Cakes and desserts', tint: '#F6DAD2' },
-      { label: 'Coffee', img: 'beans', t1: 'Save', t2: '20%', title: 'Coffee, 20% off', tint: '#E9D8C4', hot: true },
-      { label: 'Hampers', img: 'hamper', t1: 'From', t2: '$25', title: 'Gift hampers', tint: '#EFE2C2' },
+      { label: 'Bread', img: 'bread', t1: 'Under', t2: '$5', title: 'Holiday baking', tint: '#FFD999' },
+      { label: 'Pastries', img: 'croissant', t1: 'Under', t2: '$4', title: 'Pastries under $4', tint: '#FFCF85' },
+      { label: 'Cakes', img: 'cheesecake', t1: 'From', t2: '$6', title: 'Cakes and desserts', tint: '#FFC7BE' },
+      { label: 'Coffee', img: 'beans', t1: 'Save', t2: '20%', title: 'Coffee, 20% off', tint: '#F2C79B', hot: true },
+      { label: 'Hampers', img: 'hamper', t1: 'From', t2: '$25', title: 'Gift hampers', tint: '#FFE08A' },
     ],
     items: [
       { cats: [0], img: 'sourdough', tag: 'Trending', size: '800 g', price: '$4.20', was: '$5.00', save: '$0.80 off', name: 'Sourdough loaf, stone baked', time: '15 min', meta: '3 left', attr: 'Organic · Vegan' },
@@ -126,11 +126,11 @@ const HOMES: Home[] = [
     metaIcon: 'pin',
     link: 'Similar places ›',
     cats: [
-      { label: 'Brunch', img: 'salad', t1: 'From', t2: '$14', title: 'Brunch club', tint: '#D6E7D8' },
-      { label: 'Coffee', img: 'latte', t1: 'Under', t2: '$6', title: 'Coffee under $6', tint: '#E2E4D2' },
-      { label: 'Desserts', img: 'cheesecake', t1: 'From', t2: '$7', title: 'Desserts from $7', tint: '#E8DCD6' },
-      { label: 'Italian', img: 'pasta', t1: 'From', t2: '$18', title: 'Italian from $18', tint: '#EADBCB' },
-      { label: 'Sushi', img: 'sushi', t1: 'From', t2: '$22', title: 'Sushi from $22', tint: '#DCE4DE' },
+      { label: 'Brunch', img: 'salad', t1: 'From', t2: '$14', title: 'Brunch club', tint: '#BFE5C8' },
+      { label: 'Coffee', img: 'latte', t1: 'Under', t2: '$6', title: 'Coffee under $6', tint: '#E3E7BE' },
+      { label: 'Desserts', img: 'cheesecake', t1: 'From', t2: '$7', title: 'Desserts from $7', tint: '#F5D4CB' },
+      { label: 'Italian', img: 'pasta', t1: 'From', t2: '$18', title: 'Italian from $18', tint: '#F4D3B4' },
+      { label: 'Sushi', img: 'sushi', t1: 'From', t2: '$22', title: 'Sushi from $22', tint: '#C8E3D4' },
     ],
     items: [
       { cats: [0], img: 'salad', tag: 'Open now', size: 'For 2', price: '$24', was: '$30', save: '20% off the bill', name: 'Sunday brunch at Mercer Café', time: '11:00', meta: '12 min', attr: 'Outdoor · Wifi' },
@@ -177,8 +177,8 @@ type Theme = {
 };
 const THEME: Record<HomeId, Theme> = {
   grocery: {
-    band: ['#F3E1C4', '#F7ECDB', '#FBF7F1'],
-    well: ['#EAD5B6', '#F3E6D2'],
+    band: ['#FFD999', '#FFEFD2', '#FFFAF1'],
+    well: ['#FFE7BF', '#FFF3DE'],
     tab: ['#F0D7B4', '#F8EBDA'],
     line: ['#664C32', '#DFC6AB'],
     title: ['#EE7650', '#B9442A'],
@@ -188,8 +188,8 @@ const THEME: Record<HomeId, Theme> = {
     left: { x: -20, y: 26, w: 108, h: 80 },
   },
   food: {
-    band: ['#FFD6C7', '#FFEBE3', '#FFF8F5'],
-    well: ['#FFD9CC', '#FFEEE8'],
+    band: ['#FFC2A8', '#FFE6DA', '#FFF8F4'],
+    well: ['#FFDCCD', '#FFF0E9'],
     tab: ['#FFD0C0', '#FFEDE6'],
     line: ['#E8A08C', '#825A4E'],
     title: ['#E2472A', '#A8261A'],
@@ -199,8 +199,8 @@ const THEME: Record<HomeId, Theme> = {
     left: { x: -52, y: 22, w: 113, h: 84 },
   },
   dine: {
-    band: ['#D6E7D8', '#EAF2EA', '#F8FBF7'],
-    well: ['#D4E6D6', '#E9F2EA'],
+    band: ['#BFE5C8', '#E4F4E7', '#F7FCF8'],
+    well: ['#D3EDD9', '#EBF7EE'],
     tab: ['#CFE4D3', '#E9F3EA'],
     line: ['#7FAF92', '#7FAF92'],
     title: ['#1E7A55', '#103F2D'],
@@ -459,90 +459,121 @@ export function LiveHomes({ playing, still, onFocus }: LiveProps) {
   );
 }
 
-/* the grand opening between Homes */
-function Opening({ home, from, phase }: { home: Home; from: number; phase: 'grow' | 'open' }) {
-  const t = THEME[home.id];
-  const open = phase === 'open';
-  const doors = ['l', 'r'] as const;
-  return (
-    <motion.div className="pointer-events-none absolute inset-0 z-[40]" style={{ perspective: 1300 }} exit={{ opacity: 0, transition: { duration: 0.2 } }}>
-      {doors.map((side) => {
-        const l = side === 'l';
-        return (
-          <motion.div
-            key={side}
-            className="absolute inset-0"
-            style={{ clipPath: l ? 'inset(0 calc(50% - 1px) 0 0)' : 'inset(0 0 0 calc(50% - 1px))', transformOrigin: l ? '0% 50%' : '100% 50%' }}
-            initial={false}
-            animate={open ? { x: l ? -250 : 250, rotateY: l ? 32 : -32 } : { x: 0, rotateY: 0 }}
-            transition={{ duration: 1.05, ease: [0.7, 0, 0.2, 1] }}
-          >
-            {/* the tab, grown to the whole screen */}
-            <motion.div
-              className="absolute overflow-hidden"
-              style={{ background: `linear-gradient(180deg, ${t.band[0]} 0%, ${t.band[1]} 50%, ${t.band[2]} 100%)` }}
-              initial={{ left: from, top: TABS_Y, width: 128, height: 54, borderRadius: 18 }}
-              animate={{ left: 0, top: 0, width: 440, height: 956, borderRadius: 0 }}
-              transition={{ duration: 0.62, ease: [0.76, 0, 0.24, 1] }}
-            >
-              <div className="absolute left-0 w-[440px]" style={{ top: 120, height: 298 }}>
-                <Effects id={home.id} />
-              </div>
-              {/* the door's own shade as it swings toward you */}
-              <motion.div className="absolute inset-0 bg-black" initial={{ opacity: 0 }} animate={{ opacity: open ? 0.22 : 0 }} transition={{ duration: 0.9 }} />
-            </motion.div>
+/* the grand opening between Homes: one bold colour per Home and a diamond.
+   A diamond grows out of the tapped tab and floods the screen, the dish spins
+   onto its plate while the name rises out of a mask, then the screen breaks
+   into four triangles that fly apart and open a diamond onto the new Home. */
+const OPEN: Record<HomeId, { bg: string; ink: string; plate: string; ring: string }> = {
+  food: { bg: '#E2402A', ink: '#FFF4EC', plate: '#FFB08F', ring: '#FF7A5C' },
+  grocery: { bg: '#F2921D', ink: '#FFF8EC', plate: '#FFD27A', ring: '#FFB347' },
+  dine: { bg: '#17573A', ink: '#F1FBF4', plate: '#4E9B71', ring: '#2E7A53' },
+};
+const diamond = (cx: number, cy: number, r: number) => `polygon(${cx}px ${cy - r}px, ${cx + r}px ${cy}px, ${cx}px ${cy + r}px, ${cx - r}px ${cy}px)`;
+const SHARDS = [
+  { clip: 'polygon(-4px -4px, 444px -4px, 220px 479px)', to: { y: -560 } },
+  { clip: 'polygon(444px -4px, 444px 960px, 219px 478px)', to: { x: 300 } },
+  { clip: 'polygon(-4px 960px, 444px 960px, 220px 477px)', to: { y: 560 } },
+  { clip: 'polygon(-4px -4px, -4px 960px, 221px 478px)', to: { x: -300 } },
+];
 
-            {/* the dish lands in the middle, the name rises under it */}
-            <div className="absolute left-0 top-0 h-[956px] w-[440px]">
-              <motion.p
-                className="absolute inset-x-0 top-[500px] text-center text-[13.5px] font-extrabold"
-                style={{ color: home.kickerColor, letterSpacing: '0.18em' }}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.45, duration: 0.4 }}
-              >
-                {home.kicker}
-              </motion.p>
-              <p className="absolute inset-x-0 top-[526px] text-center text-[64px] leading-[76px]" style={{ fontFamily: DISPLAY, fontWeight: 800, letterSpacing: '-0.03em' }}>
-                {[...home.tab[0]].map((ch, n) => (
-                  <motion.span
-                    key={n}
-                    className="inline-block whitespace-pre"
-                    style={{ backgroundImage: `linear-gradient(180deg, ${t.title[0]}, ${t.title[1]})`, WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent' }}
-                    initial={{ y: 70, opacity: 0, rotate: 10 }}
-                    animate={{ y: 0, opacity: 1, rotate: 0 }}
-                    transition={{ type: 'spring', stiffness: 260, damping: 20, delay: 0.38 + n * 0.035 }}
-                  >
-                    {ch}
-                  </motion.span>
-                ))}
-              </p>
-              <motion.p
-                className="absolute inset-x-0 top-[606px] text-center text-[17px] font-bold"
-                style={{ color: MUTED }}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.7, duration: 0.4 }}
-              >
-                {home.tab[1]}
-              </motion.p>
-            </div>
-          </motion.div>
-        );
-      })}
-      {/* the dish sits in front of the doors and flies past the camera as they part */}
-      <div className="absolute left-0 top-0 h-[956px] w-[440px]">
-        <motion.img
-          src={I + home.tab[2] + '.webp'}
-          alt=""
-          draggable={false}
-          className="absolute left-[110px] top-[250px] h-[220px] w-[220px] object-contain"
-          style={{ filter: open ? undefined : SHADOW }}
-          initial={{ x: from + 27 - 220, y: TABS_Y + 27 - 360, scale: 0.17, rotate: -40 }}
-          animate={open ? { x: 0, y: -60, scale: 3.2, rotate: 14, opacity: 0 } : { x: 0, y: 0, scale: 1, rotate: 0, opacity: 1 }}
-          transition={open ? { duration: 0.85, ease: [0.55, 0, 0.75, 0.3] } : { type: 'spring', stiffness: 120, damping: 14, delay: 0.12 }}
+function OpeningFace({ home, still }: { home: Home; still?: boolean }) {
+  const o = OPEN[home.id];
+  return (
+    <div className="absolute left-0 top-0 h-[956px] w-[440px] overflow-hidden" style={{ background: o.bg }}>
+      {/* rings of diamonds around the plate */}
+      {[300, 380, 460].map((d, k) => (
+        <motion.span
+          key={d}
+          className="absolute border-[2px]"
+          style={{ left: 220 - d / 2, top: 330 - d / 2, width: d, height: d, borderColor: o.ring, rotate: 45 }}
+          initial={still ? false : { scale: 0.4, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1], delay: 0.15 + k * 0.08 }}
         />
-      </div>
+      ))}
+      <motion.span
+        className="absolute rounded-full"
+        style={{ left: 220 - 125, top: 330 - 125, width: 250, height: 250, background: o.plate }}
+        initial={still ? false : { scale: 0 }}
+        animate={{ scale: 1 }}
+        transition={{ type: 'spring', stiffness: 260, damping: 18, delay: 0.12 }}
+      />
+      <motion.p
+        className="absolute inset-x-0 top-[506px] text-center text-[14px] font-extrabold"
+        style={{ color: o.ink, opacity: 0.8, letterSpacing: '0.2em' }}
+        initial={still ? false : { opacity: 0, y: 8 }}
+        animate={{ opacity: 0.8, y: 0 }}
+        transition={{ delay: 0.45, duration: 0.35 }}
+      >
+        {home.kicker}
+      </motion.p>
+      <p className="absolute inset-x-0 top-[530px] h-[104px] overflow-hidden text-center text-[92px] leading-[104px]" style={{ fontFamily: DISPLAY, fontWeight: 800, letterSpacing: '-0.04em', color: o.ink }}>
+        {[...home.tab[0]].map((ch, n) => (
+          <motion.span
+            key={n}
+            className="inline-block whitespace-pre"
+            initial={still ? false : { y: 110 }}
+            animate={{ y: 0 }}
+            transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1], delay: 0.32 + n * 0.04 }}
+          >
+            {ch}
+          </motion.span>
+        ))}
+      </p>
+      <motion.p
+        className="absolute inset-x-0 top-[640px] text-center text-[18px] font-bold"
+        style={{ color: o.ink }}
+        initial={still ? false : { opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.7, duration: 0.35 }}
+      >
+        {home.tab[1]}
+      </motion.p>
+    </div>
+  );
+}
+
+function Opening({ home, from, phase }: { home: Home; from: number; phase: 'grow' | 'open' }) {
+  const open = phase === 'open';
+  const cx = from + 64;
+  const cy = TABS_Y + 27;
+  return (
+    <motion.div className="pointer-events-none absolute inset-0 z-[40]" exit={{ opacity: 0, transition: { duration: 0.15 } }}>
+      {!open ? (
+        <motion.div
+          className="absolute inset-0"
+          initial={{ clipPath: diamond(cx, cy, 0) }}
+          animate={{ clipPath: diamond(cx, cy, 1500) }}
+          transition={{ duration: 0.7, ease: [0.76, 0, 0.24, 1] }}
+        >
+          <OpeningFace home={home} />
+        </motion.div>
+      ) : (
+        SHARDS.map((sh, k) => (
+          <motion.div
+            key={k}
+            className="absolute inset-0"
+            style={{ clipPath: sh.clip, transformOrigin: '220px 478px' }}
+            initial={{ x: 0, y: 0 }}
+            animate={sh.to}
+            transition={{ duration: 0.95, ease: [0.7, 0, 0.2, 1] }}
+          >
+            {/* the face is already played out, so it is drawn still */}
+            <OpeningFace home={home} still />
+          </motion.div>
+        ))
+      )}
+      {/* the dish spins in from the tab, onto the plate, then drops toward you */}
+      <motion.img
+        src={I + home.tab[2] + '.webp'}
+        alt=""
+        draggable={false}
+        className="absolute left-[120px] top-[230px] h-[200px] w-[200px] object-contain"
+        style={{ filter: open ? undefined : SHADOW }}
+        initial={{ x: from + 27 - 220, y: TABS_Y + 27 - 330, scale: 0.19, rotate: -200 }}
+        animate={open ? { x: 0, y: 40, scale: 2.8, rotate: 30, opacity: 0 } : { x: 0, y: 0, scale: 1, rotate: 0, opacity: 1 }}
+        transition={open ? { duration: 0.7, ease: [0.55, 0, 0.75, 0.3] } : { type: 'spring', stiffness: 110, damping: 15, delay: 0.1 }}
+      />
     </motion.div>
   );
 }
@@ -567,7 +598,6 @@ function Band({ home, cat, catDir, onCat }: { home: Home; cat: number; catDir: n
   }, [cat, shift, tx]);
   const line = useTransform(tx, tabPath);
   const fill = useTransform(tx, tabFill);
-  const lightX = useTransform(tx, (x) => x + 20);
   const seamX = useTransform(tx, (x) => x + 13.5);
   return (
     <div className="absolute inset-x-0 top-0 overflow-hidden" style={{ height: BAND_H }}>
@@ -577,8 +607,6 @@ function Band({ home, cat, catDir, onCat }: { home: Home; cat: number; catDir: n
         animate={{ background: `linear-gradient(180deg, ${c.tint} 0%, ${t.band[1]} 45%, ${t.band[2]} 100%)` }}
         transition={{ duration: 0.6 }}
       />
-      {/* soft light behind the title */}
-      <div className="absolute rounded-full" style={{ left: 47, top: -105, width: 346, height: 289, background: `radial-gradient(closest-side, ${t.light}D9, ${t.light}00)` }} />
       <Effects id={home.id} />
 
       {/* scalloped top edge */}
@@ -663,7 +691,6 @@ function Band({ home, cat, catDir, onCat }: { home: Home; cat: number; catDir: n
             </linearGradient>
           </defs>
           <motion.path d={fill} fill={`url(#tf-${home.id})`} />
-          <motion.rect x={lightX} y={4} width={81} height={29} rx={14.5} fill={`url(#tg-${home.id})`} />
           <motion.path d={line} fill="none" stroke={`url(#tl-${home.id})`} strokeWidth={1.5} />
           <motion.rect x={seamX} y={TAB_H - 1.5} width={95} height={3} fill="#fff" />
         </svg>
@@ -706,24 +733,21 @@ function Band({ home, cat, catDir, onCat }: { home: Home; cat: number; catDir: n
   );
 }
 
-/* the effect layer of each Home, as in Figma, with a little life in it */
-const BOKEH: [number, number, number, number][] = [
-  [108, 30, 38, 0.45], [149, 9, 16, 0.6], [296, 66, 25, 0.5], [338, 108, 52, 0.28],
-  [68, 118, 45, 0.3], [239, 11, 20, 0.55], [395, 136, 16, 0.5], [20, 145, 23, 0.4],
-];
+/* the effect layer of each Home: crisp shapes, no fog */
 function Effects({ id }: { id: HomeId }) {
   if (id === 'grocery')
     return (
       <div className="pointer-events-none absolute inset-0">
-        <Glow x={-45} y={-22} d={192} c="255,213,140" a={0.75} />
-        <Glow x={282} y={-34} d={192} c="255,227,176" a={0.7} />
-        {BOKEH.map(([x, y, d, o], k) => (
+        {/* sprinkles */}
+        {[
+          [96, 22, '#FF8A3D', 20], [140, 118, '#FFB800', -30], [318, 112, '#E35D3B', 45], [286, 14, '#FFB800', 10], [60, 132, '#E35D3B', 70], [392, 10, '#FF8A3D', -50],
+        ].map(([x, y, c, r], k) => (
           <motion.span
             key={k}
-            className="absolute rounded-full"
-            style={{ left: x, top: y, width: d, height: d, opacity: o, background: 'radial-gradient(closest-side, rgba(255,231,168,1) 0%, rgba(255,231,168,0.95) 55%, rgba(255,246,222,0.7) 78%, rgba(255,231,168,0) 100%)' }}
-            animate={{ y: [0, -8 - (k % 3) * 4, 0] }}
-            transition={{ duration: 5 + (k % 4), repeat: Infinity, ease: 'easeInOut', delay: k * 0.4 }}
+            className="absolute h-[5px] w-[14px] rounded-full"
+            style={{ left: x as number, top: y as number, background: c as string, rotate: r as number }}
+            animate={{ y: [0, -5, 0], rotate: [r as number, (r as number) + 25, r as number] }}
+            transition={{ duration: 3 + (k % 3), repeat: Infinity, ease: 'easeInOut', delay: k * 0.3 }}
           />
         ))}
       </div>
@@ -731,9 +755,6 @@ function Effects({ id }: { id: HomeId }) {
   if (id === 'food')
     return (
       <div className="pointer-events-none absolute inset-0">
-        <Glow x={-68} y={0} d={214} c="255,90,60" a={0.45} />
-        <Glow x={305} y={-22} d={203} c="255,63,122" a={0.32} />
-        <Glow x={135} y={45} d={169} c="255,177,153" a={0.35} />
         {[
           [34, -9, 31, 55],
           [65, -17, 19, 44],
@@ -743,7 +764,7 @@ function Effects({ id }: { id: HomeId }) {
           <motion.span
             key={k}
             className="absolute rounded-full"
-            style={{ left: x, top: y, width: w, height: h, background: 'linear-gradient(0deg, rgba(255,255,255,0.85), rgba(255,255,255,0))' }}
+            style={{ left: x, top: y, width: w, height: h, background: 'linear-gradient(0deg, rgba(255,255,255,0.9), rgba(255,255,255,0))' }}
             animate={{ y: [14, -10], opacity: [0, 1, 0], scaleX: [0.8, 1.15] }}
             transition={{ duration: 2.6, repeat: Infinity, ease: 'easeOut', delay: k * 0.6 }}
           />
@@ -752,26 +773,21 @@ function Effects({ id }: { id: HomeId }) {
     );
   return (
     <div className="pointer-events-none absolute inset-0">
-      <Glow x={259} y={-101} d={248} c="255,246,216" a={0.85} />
       {[
-        [300, 0.55, 0],
-        [350, 0.4, 1.2],
-        [240, 0.3, 2.1],
+        [300, 0.6, 0],
+        [350, 0.45, 1.2],
+        [240, 0.35, 2.1],
       ].map(([x, a, dl], k) => (
         <motion.span
           key={k}
           className="absolute"
           style={{ left: x, top: -60, width: 70, height: 300, transformOrigin: '50% 0%', background: `linear-gradient(180deg, rgba(255,255,255,${a}), rgba(255,255,255,0))` }}
-          animate={{ rotate: [28, 34, 28], opacity: [1, 0.7, 1] }}
+          animate={{ rotate: [28, 34, 28] }}
           transition={{ duration: 6, repeat: Infinity, ease: 'easeInOut', delay: dl }}
         />
       ))}
-      <span className="absolute rounded-full" style={{ left: -7, top: 23, width: 108, height: 108, background: 'rgba(255,255,255,0.28)' }} />
     </div>
   );
-}
-function Glow({ x, y, d, c, a }: { x: number; y: number; d: number; c: string; a: number }) {
-  return <span className="absolute rounded-full" style={{ left: x, top: y, width: d, height: d, background: `radial-gradient(closest-side, rgba(${c},${a}), rgba(${c},0))` }} />;
 }
 function DealBadge() {
   const pts = Array.from({ length: 24 }, (_, k) => {
@@ -780,9 +796,9 @@ function DealBadge() {
     return `${63.5 + r * Math.cos(a)},${63.5 + r * Math.sin(a)}`;
   }).join(' ');
   return (
-    <motion.svg className="absolute" style={{ left: 292, top: -2 }} width="127" height="127" viewBox="0 0 127 127" aria-hidden animate={{ rotate: 360 }} transition={{ duration: 40, repeat: Infinity, ease: 'linear' }}>
-      <polygon points={pts} fill="#FAE9CC" stroke="#FAE9CC" strokeWidth="10" strokeLinejoin="round" />
-      <text x="63.5" y="84" textAnchor="middle" fontSize="51" fontWeight="800" fill="#F1D7AA" style={{ fontFamily: UI }}>
+    <motion.svg className="absolute" style={{ left: 342, top: -14 }} width="92" height="92" viewBox="0 0 127 127" aria-hidden animate={{ rotate: 360 }} transition={{ duration: 40, repeat: Infinity, ease: 'linear' }}>
+      <polygon points={pts} fill="#FFC23D" stroke="#FFC23D" strokeWidth="10" strokeLinejoin="round" />
+      <text x="63.5" y="84" textAnchor="middle" fontSize="51" fontWeight="800" fill="#E35D3B" style={{ fontFamily: UI }}>
         %
       </text>
     </motion.svg>
@@ -813,7 +829,7 @@ function Rail({ home, cat }: { home: Home; cat: number }) {
   return (
     <div className="absolute inset-x-0" style={{ top: RAIL_Y - BAND_Y, height: 320 }}>
       <AnimatePresence>
-      <motion.div key={cat} className="absolute inset-0 bg-white" exit={{ opacity: 0, transition: { duration: 0.12 } }}>
+      <motion.div key={cat} className="absolute inset-0" exit={{ opacity: 0, transition: { duration: 0.12 } }}>
       {order.map(({ it, k }, pos) => {
         const hit = it.cats.includes(cat);
         return (
