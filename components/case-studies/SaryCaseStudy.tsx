@@ -440,7 +440,7 @@ export function SaryCaseStudy({ onBack, onNext }: CaseStudyComponentProps) {
             </p>
             <p className="text-white/60 text-lg leading-relaxed">
               Stores came back every week with the same list, and most of them still ordered once and didn’t return. Between
-              knowing what to buy and buying it sat about 39 taps. Watch a week play out, switch to Buy Again, or tap a stage.
+              knowing what to buy and buying it sat about 39 taps. Switch to Buy Again to see the gate open, or pick a step.
             </p>
           </motion.div>
           <motion.div {...reveal}>
