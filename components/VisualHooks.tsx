@@ -978,14 +978,6 @@ function Viewer({ index, onClose, onGo }: { index: number; onClose: () => void; 
 const ROAD_H = 56;
 const roadY = (t: number) => ROAD_H / 2 + Math.sin(t * Math.PI * 3) * 11;
 const roadD = (w: number) => Array.from({ length: 81 }, (_, k) => `${k ? 'L' : 'M'}${((k / 80) * w).toFixed(1)},${roadY(k / 80).toFixed(2)}`).join(' ');
-/* short names for the stops on the road */
-const STOP: Record<string, [string, string]> = {
-  'lp-route': ['Handover', 'التسليم'],
-  'fresh-basket': ['Basket', 'السلة'],
-  'lp-late': ['Late', 'التأخير'],
-  'fresh-store': ['Stores', 'المتاجر'],
-  'fresh-homes': ['Home', 'الرئيسية'],
-};
 const isDark = (hex: string) => {
   const n = parseInt(hex.slice(1), 16);
   return ((n >> 16) * 299 + ((n >> 8) & 255) * 587 + (n & 255) * 114) / 1000 < 140;
@@ -1030,7 +1022,9 @@ function ShotStage({ list, paused, onOpen }: { list: Shot[]; paused: boolean; on
   });
   useEffect(() => setAt((k) => Math.min(k, n - 1)), [n]);
   const shot = list[Math.min(at, n - 1)];
-  const dark = isDark(shot.bg);
+  /* the stage wears the app's own brand colour, dark like a film still */
+  const stageBg = BRAND[shot.project].surface;
+  const dark = isDark(stageBg);
   const ink = dark ? '#fff' : '#0D0C22';
   const brand = BRAND[shot.project];
   const meta = PROJECTS[shot.project];
@@ -1046,7 +1040,7 @@ function ShotStage({ list, paused, onOpen }: { list: Shot[]; paused: boolean; on
       <div className="sticky top-0 flex h-[100svh] flex-col px-3 pb-3 pt-[76px] md:px-6 md:pb-5 md:pt-[84px]" style={{ fontFamily: 'Inter, system-ui, sans-serif' }}>
         <motion.div
           className="relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-[28px] md:rounded-[36px]"
-          animate={{ backgroundColor: shot.bg, color: ink }}
+          animate={{ backgroundColor: stageBg, color: ink }}
           transition={{ duration: reduce ? 0 : 0.6, ease: EASE }}
         >
           <div className="grid min-h-0 flex-1 grid-rows-[auto_minmax(0,1fr)] gap-4 p-5 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:grid-rows-1 md:gap-8 md:p-10 lg:p-14">
@@ -1124,7 +1118,7 @@ function ShotStage({ list, paused, onOpen }: { list: Shot[]; paused: boolean; on
                 <button type="button" onClick={() => go(at + 1)} className="flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap font-semibold">
                   <span style={{ opacity: 0.6, fontWeight: 400 }}>{tr('Next', 'التالي')}</span>
                   <Logo project={list[at + 1].project} size={26} round />
-                  {tr(...(STOP[list[at + 1].id] ?? list[at + 1].title))}
+                  {list[at + 1].project}
                   <ArrowRight size={14} aria-hidden />
                 </button>
               )}
@@ -1156,7 +1150,7 @@ function ShotStage({ list, paused, onOpen }: { list: Shot[]; paused: boolean; on
                         style={{
                           width: (on ? 56 : 44) - (narrow ? 12 : 0),
                           height: (on ? 56 : 44) - (narrow ? 12 : 0),
-                          background: shot.bg,
+                          background: stageBg,
                           boxShadow: on ? `0 0 0 3px ${dark ? '#fff' : BRAND[s.project].surface}` : '0 0 0 2px currentColor',
                         }}
                       >
@@ -1167,7 +1161,7 @@ function ShotStage({ list, paused, onOpen }: { list: Shot[]; paused: boolean; on
                       className={`items-center whitespace-nowrap text-[13px] transition-opacity duration-300 ${on ? 'flex' : 'hidden md:flex'}`}
                       style={{ marginTop: ROAD_H / 2 + 10 - roadY(t) + (on ? 6 : 0), opacity: on ? 1 : done ? 0.5 : 0.7, fontWeight: on ? 650 : 500 }}
                     >
-                      {tr(...(STOP[s.id] ?? s.title))}
+                      {s.project}
                     </span>
                   </button>
                 );
