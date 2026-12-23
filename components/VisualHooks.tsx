@@ -996,6 +996,17 @@ function ShotStage({ list, paused, onOpen }: { list: Shot[]; paused: boolean; on
   const top = useTransform(along, (p) => roadY(p));
   const [at, setAt] = useState(0);
   const [dir, setDir] = useState(1);
+  /* how far through the current stop the scroll is, 0 to 1: drives the
+     phone's lift and the notes on either side */
+  const seg = useTransform(scrollYProgress, (v) => {
+    const f = v * n;
+    return Math.min(1, Math.max(0, f - Math.min(n - 1, Math.floor(f))));
+  });
+  const lift = useTransform(seg, [0, 0.4, 0.75, 1], [0.92, 1.06, 1.06, 1]);
+  const rise = useTransform(seg, [0, 0.4, 1], [40, 10, -10]);
+  /* the ruler on the right edge runs with the scroll, like the focus
+     marks on a film camera */
+  const rulerY = useTransform(scrollYProgress, (v) => -v * 14 * 12 * n);
   const road = useRef<HTMLElement>(null);
   const [roadW, setRoadW] = useState(1000);
   useEffect(() => {
@@ -1043,7 +1054,7 @@ function ShotStage({ list, paused, onOpen }: { list: Shot[]; paused: boolean; on
           animate={{ backgroundColor: stageBg, color: ink }}
           transition={{ duration: reduce ? 0 : 0.6, ease: EASE }}
         >
-          <div className="grid min-h-0 flex-1 grid-rows-[auto_minmax(0,1fr)] gap-4 p-5 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:grid-rows-1 md:gap-8 md:p-10 lg:p-14">
+          <div className="grid min-h-0 flex-1 grid-rows-[auto_minmax(0,1fr)] gap-4 p-5 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:grid-rows-1 md:gap-8 md:px-10 md:py-6 lg:px-14 lg:py-6">
             {/* the words */}
             <div className="relative flex min-w-0 flex-col justify-center">
               <div className="mb-3 flex items-center gap-3 text-[13px] tabular-nums md:mb-6" style={{ opacity: 0.7 }}>
@@ -1087,20 +1098,23 @@ function ShotStage({ list, paused, onOpen }: { list: Shot[]; paused: boolean; on
                   key={shot.id}
                   onClick={() => onOpen(shot)}
                   aria-label={`${tr('View shot', 'شاهد اللقطة')}: ${shot.project}, ${tr(shot.title[0], shot.title[1])}`}
-                  className="absolute overflow-hidden rounded-[22px] text-start"
+                  className="absolute rounded-[22px] text-start"
                   style={{
                     ...(narrow && shot.live ? { width: 'min(100cqw, 80cqh)', aspectRatio: '4 / 5' } : { width: 'min(100cqw, 125cqh)', aspectRatio: '5 / 4' }),
                     /* a phone the shot crops at the bottom fades out instead of ending on a hard edge */
                     ...(!shot.live && shot.layout === 'single' ? { maskImage: 'linear-gradient(to bottom, #000 80%, transparent)', WebkitMaskImage: 'linear-gradient(to bottom, #000 80%, transparent)' } : {}),
                   }}
                   initial={{ x: `${42 * dir * push}%`, opacity: push ? 0 : 1 }}
-                  animate={{ x: '0%', opacity: 1, scale: 1 }}
-                  exit={{ x: `${-26 * dir * push}%`, opacity: 0, scale: push ? 0.94 : 1 }}
+                  animate={{ x: '0%', opacity: 1 }}
+                  exit={{ x: `${-26 * dir * push}%`, opacity: 0 }}
                   transition={{ duration: 0.7, ease: EASE }}
                 >
-                  <BareStage.Provider value={true}>
-                    {reduce ? <Scene shot={{ ...shot, bg: 'transparent' }} ring={4} /> : <AnimatedScene shot={{ ...shot, bg: 'transparent' }} ring={4} playing={inView && !paused} runKey={0} />}
-                  </BareStage.Provider>
+                  {/* the scroll lifts the phone toward you, then lets it settle */}
+                  <motion.div className="absolute inset-0" style={reduce || shot.layout === 'wall' ? undefined : { scale: lift, y: rise }}>
+                    <BareStage.Provider value={true}>
+                      {reduce ? <Scene shot={{ ...shot, bg: 'transparent' }} ring={4} /> : <AnimatedScene shot={{ ...shot, bg: 'transparent' }} ring={4} playing={inView && !paused} runKey={0} />}
+                    </BareStage.Provider>
+                  </motion.div>
                 </motion.button>
               </AnimatePresence>
             </div>
@@ -1173,6 +1187,25 @@ function ShotStage({ list, paused, onOpen }: { list: Shot[]; paused: boolean; on
                 );
               })}
             </nav>
+          </div>
+
+          {/* a vertical ruler on the right edge: ticks scroll past a fixed mark */}
+          <div
+            aria-hidden
+            className="pointer-events-none absolute bottom-[150px] right-3 top-6 hidden w-14 overflow-hidden md:block lg:right-5"
+            style={{ maskImage: 'linear-gradient(to bottom, transparent, #000 18%, #000 82%, transparent)', WebkitMaskImage: 'linear-gradient(to bottom, transparent, #000 18%, #000 82%, transparent)' }}
+          >
+            <motion.div className="absolute inset-x-0 top-0" style={{ y: reduce ? 0 : rulerY }}>
+              {Array.from({ length: 14 * n + 40 }, (_, k) => (
+                <div key={k} className="flex h-3 items-center justify-end">
+                  <span className="block" style={{ height: 1, width: k % 14 === 0 ? 26 : k % 7 === 0 ? 16 : 9, background: 'currentColor', opacity: k % 14 === 0 ? 0.7 : 0.3 }} />
+                </div>
+              ))}
+            </motion.div>
+            <div className="absolute inset-x-0 top-1/2 flex -translate-y-1/2 items-center justify-end gap-2">
+              <span className="text-[11px] font-semibold tabular-nums">{String(at + 1).padStart(2, '0')}</span>
+              <span className="block h-[2px] w-8 rounded-full" style={{ background: dark ? brand.accent : brand.surface }} />
+            </div>
           </div>
         </motion.div>
       </div>
