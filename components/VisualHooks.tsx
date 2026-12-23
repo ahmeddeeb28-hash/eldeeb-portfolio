@@ -1,7 +1,7 @@
 import { AnimatePresence, motion, useInView, useMotionValueEvent, useReducedMotion, useScroll, useTransform } from 'motion/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ArrowLeft, ArrowRight, Leaf, Maximize2, Pause, Play, RotateCcw, X } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowRight, Leaf, Maximize2, Pause, Play, RotateCcw, X } from 'lucide-react';
 import { useLang } from '../lib/i18n';
 import { SectionHeader } from './SectionHeader';
 import { LiveBasket } from './live/LiveBasket';
@@ -978,6 +978,14 @@ function Viewer({ index, onClose, onGo }: { index: number; onClose: () => void; 
 const ROAD_H = 56;
 const roadY = (t: number) => ROAD_H / 2 + Math.sin(t * Math.PI * 3) * 11;
 const roadD = (w: number) => Array.from({ length: 81 }, (_, k) => `${k ? 'L' : 'M'}${((k / 80) * w).toFixed(1)},${roadY(k / 80).toFixed(2)}`).join(' ');
+/* short names for the stops on the road */
+const STOP: Record<string, [string, string]> = {
+  'lp-route': ['Handover', 'التسليم'],
+  'fresh-basket': ['Basket', 'السلة'],
+  'lp-late': ['Late', 'التأخير'],
+  'fresh-store': ['Stores', 'المتاجر'],
+  'fresh-homes': ['Home', 'الرئيسية'],
+};
 const isDark = (hex: string) => {
   const n = parseInt(hex.slice(1), 16);
   return ((n >> 16) * 299 + ((n >> 8) & 255) * 587 + (n & 255) * 114) / 1000 < 140;
@@ -1098,37 +1106,74 @@ function ShotStage({ list, paused, onOpen }: { list: Shot[]; paused: boolean; on
             </div>
           </div>
 
-          {/* the road */}
-          <nav ref={road} aria-label={tr('Shots', 'اللقطات')} className="relative mx-5 mb-4 md:mx-14 md:mb-7" style={{ height: ROAD_H + 22 }}>
-            <svg width={roadW} height={ROAD_H} className="absolute left-0 top-0 overflow-visible" aria-hidden>
-              <path d={roadD(roadW)} fill="none" stroke="currentColor" strokeOpacity={0.22} strokeWidth={2} strokeDasharray="2 7" strokeLinecap="round" />
-              <motion.path d={roadD(roadW)} fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" style={{ pathLength: along }} />
-            </svg>
-            {list.map((s, i) => {
-              const t = (i + 0.5) / n;
-              const on = i === at;
-              const done = i < at;
-              return (
-                <button
-                  key={s.id}
-                  type="button"
-                  onClick={() => go(i)}
-                  aria-current={on ? 'step' : undefined}
-                  aria-label={`${s.project}: ${tr(s.title[0], s.title[1])}`}
-                  className="absolute grid h-11 w-11 -translate-x-1/2 -translate-y-1/2 place-items-center"
-                  style={{ left: `${t * 100}%`, top: roadY(t) }}
-                >
-                  <span
-                    className="block rounded-full transition-all duration-300"
-                    style={{ width: on ? 14 : 10, height: on ? 14 : 10, background: done || on ? 'currentColor' : 'transparent', boxShadow: 'inset 0 0 0 2px currentColor' }}
-                  />
+          {/* the road: where you are, what's next, and every stop by name */}
+          <div className="mx-5 mb-4 md:mx-14 md:mb-6">
+            <div className="mb-2 flex items-center justify-between gap-4 text-[13px] md:text-[14px]">
+              <span className="flex min-w-0 items-center gap-2" style={{ opacity: 0.7 }}>
+                <ArrowDown size={14} className="shrink-0" aria-hidden />
+                {at < n - 1 ? (
+                  <>
+                    <span className="md:hidden">{tr('Scroll', 'مرّر')}</span>
+                    <span className="hidden md:inline">{tr('Scroll to drive to the next stop', 'مرّر للانتقال إلى المحطة التالية')}</span>
+                  </>
+                ) : (
+                  tr('Last stop. Keep scrolling for the case studies', 'المحطة الأخيرة. تابع التمرير لقصص العمل')
+                )}
+              </span>
+              {at < n - 1 && (
+                <button type="button" onClick={() => go(at + 1)} className="flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap font-semibold">
+                  <span style={{ opacity: 0.6, fontWeight: 400 }}>{tr('Next', 'التالي')}</span>
+                  <Logo project={list[at + 1].project} size={26} round />
+                  {tr(...(STOP[list[at + 1].id] ?? list[at + 1].title))}
+                  <ArrowRight size={14} aria-hidden />
                 </button>
-              );
-            })}
-            <motion.span aria-hidden className="pointer-events-none absolute grid h-7 w-7 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full" style={{ left, top, background: dark ? brand.accent : brand.surface }}>
-              <span className="h-2 w-2 rounded-full" style={{ background: dark ? brand.onAccent : '#fff' }} />
-            </motion.span>
-          </nav>
+              )}
+            </div>
+            <nav ref={road} aria-label={tr('Shots', 'اللقطات')} className="relative" style={{ height: ROAD_H + 46 }}>
+              <svg width={roadW} height={ROAD_H} className="absolute left-0 top-0 overflow-visible" aria-hidden>
+                <path d={roadD(roadW)} fill="none" stroke="currentColor" strokeOpacity={0.22} strokeWidth={2} strokeDasharray="2 7" strokeLinecap="round" />
+                <motion.path d={roadD(roadW)} fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" style={{ pathLength: along }} />
+              </svg>
+              <motion.span aria-hidden className="pointer-events-none absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full" style={{ left, top, background: 'currentColor' }} />
+              {list.map((s, i) => {
+                const t = (i + 0.5) / n;
+                const on = i === at;
+                const done = i < at;
+                return (
+                  <button
+                    key={s.id}
+                    type="button"
+                    onClick={() => go(i)}
+                    aria-current={on ? 'step' : undefined}
+                    aria-label={`${s.project}: ${tr(s.title[0], s.title[1])}`}
+                    className="absolute flex -translate-x-1/2 flex-col items-center"
+                    style={{ left: `${t * 100}%`, top: roadY(t) - 22 }}
+                  >
+                    {/* each stop is the app's own logo, sitting on the road */}
+                    <span className="grid place-items-center" style={{ width: 56, height: 56, margin: -6 }}>
+                      <span
+                        className="grid place-items-center rounded-full transition-all duration-300"
+                        style={{
+                          width: (on ? 56 : 44) - (narrow ? 12 : 0),
+                          height: (on ? 56 : 44) - (narrow ? 12 : 0),
+                          background: shot.bg,
+                          boxShadow: on ? `0 0 0 3px ${dark ? '#fff' : BRAND[s.project].surface}` : '0 0 0 2px currentColor',
+                        }}
+                      >
+                        <Logo project={s.project} size={(on ? 48 : 38) - (narrow ? 12 : 0)} round />
+                      </span>
+                    </span>
+                    <span
+                      className={`items-center whitespace-nowrap text-[13px] transition-opacity duration-300 ${on ? 'flex' : 'hidden md:flex'}`}
+                      style={{ marginTop: ROAD_H / 2 + 10 - roadY(t) + (on ? 6 : 0), opacity: on ? 1 : done ? 0.5 : 0.7, fontWeight: on ? 650 : 500 }}
+                    >
+                      {tr(...(STOP[s.id] ?? s.title))}
+                    </span>
+                  </button>
+                );
+              })}
+            </nav>
+          </div>
         </motion.div>
       </div>
     </div>
