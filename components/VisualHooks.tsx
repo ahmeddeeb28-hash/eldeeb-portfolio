@@ -1,4 +1,4 @@
-import { AnimatePresence, motion, useInView, useMotionValueEvent, useReducedMotion, useScroll, useTransform } from 'motion/react';
+import { AnimatePresence, motion, useInView, useMotionValueEvent, useReducedMotion, useScroll, useSpring, useTransform } from 'motion/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowDown, ArrowLeft, ArrowRight, Leaf, Maximize2, Pause, Play, RotateCcw, X } from 'lucide-react';
@@ -978,13 +978,6 @@ function Viewer({ index, onClose, onGo }: { index: number; onClose: () => void; 
 const ROAD_H = 56;
 const roadY = (t: number) => ROAD_H / 2 + Math.sin(t * Math.PI * 3) * 11;
 const roadD = (w: number) => Array.from({ length: 81 }, (_, k) => `${k ? 'L' : 'M'}${((k / 80) * w).toFixed(1)},${roadY(k / 80).toFixed(2)}`).join(' ');
-/* two short notes per shot that slide in from either side as you scroll */
-const NOTES: Record<string, [[string, string], [string, string]]> = {
-  'lp-route': [['One tap to navigate', 'لمسة واحدة للملاحة'], ['Slide to start the drop off', 'اسحب لبدء التسليم']],
-  'fresh-basket': [['Every add lands in the basket bar', 'كل إضافة تظهر في شريط السلة'], ['Counts down to free delivery', 'يعدّ المتبقي للتوصيل المجاني']],
-  'lp-late': [['Running late, said once', 'إبلاغ التأخير مرة واحدة'], ['The store sees the new time', 'المتجر يرى الوقت الجديد']],
-  'fresh-homes': [['Food, grocery and dine out', 'طعام وبقالة ومطاعم'], ['One page per purpose', 'صفحة لكل غرض']],
-};
 const isDark = (hex: string) => {
   const n = parseInt(hex.slice(1), 16);
   return ((n >> 16) * 299 + ((n >> 8) & 255) * 587 + (n & 255) * 114) / 1000 < 140;
@@ -1011,10 +1004,54 @@ function ShotStage({ list, paused, onOpen }: { list: Shot[]; paused: boolean; on
   });
   const lift = useTransform(seg, [0, 0.4, 0.75, 1], [0.92, 1.06, 1.06, 1]);
   const rise = useTransform(seg, [0, 0.4, 1], [40, 10, -10]);
-  const noteL = useTransform(seg, [0.08, 0.38, 0.8, 1], [-90, 0, 0, -40]);
-  const noteR = useTransform(seg, [0.18, 0.48, 0.8, 1], [90, 0, 0, 40]);
-  const noteO = useTransform(seg, [0.08, 0.38, 0.85, 1], [0, 1, 1, 0]);
-  const noteO2 = useTransform(seg, [0.18, 0.48, 0.85, 1], [0, 1, 1, 0]);
+  /* grab and drag: a cursor that trails the mouse over the shot, and a
+     sideways drag that pulls the next or last shot in */
+  const panel = useRef<HTMLDivElement>(null);
+  const mx = useSpring(0, { stiffness: 420, damping: 32 });
+  const my = useSpring(0, { stiffness: 420, damping: 32 });
+  const [hover, setHover] = useState(false);
+  const [grab, setGrab] = useState(false);
+  const pull = useSpring(0, { stiffness: 380, damping: 30 });
+  const tilt = useTransform(pull, (x) => x * 0.025);
+  const drag = useRef<{ x: number; y: number; moved: boolean } | null>(null);
+  const aim = (e: React.PointerEvent) => {
+    const r = panel.current?.getBoundingClientRect();
+    if (!r) return;
+    mx.set(e.clientX - r.left);
+    my.set(e.clientY - r.top);
+  };
+  const onDown = (e: React.PointerEvent) => {
+    drag.current = { x: e.clientX, y: e.clientY, moved: false };
+    setGrab(true);
+  };
+  const onMove = (e: React.PointerEvent) => {
+    if (e.pointerType === 'mouse') aim(e);
+    const d = drag.current;
+    if (!d) return;
+    const dx = e.clientX - d.x;
+    /* only a sideways pull moves the stage; up and down stay with the phone */
+    if (Math.abs(dx) < Math.abs(e.clientY - d.y)) return;
+    if (Math.abs(dx) > 8) d.moved = true;
+    pull.set(dx * 0.45);
+  };
+  const onUp = (e: React.PointerEvent) => {
+    const d = drag.current;
+    drag.current = null;
+    setGrab(false);
+    pull.set(0);
+    if (!d) return;
+    const dx = e.clientX - d.x;
+    if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(e.clientY - d.y)) go(Math.min(n - 1, Math.max(0, at + (dx < 0 ? 1 : -1))));
+    if (d.moved) {
+      /* a drag is not a click: keep the viewer closed */
+      const stop = (ev: Event) => {
+        ev.stopPropagation();
+        ev.preventDefault();
+      };
+      window.addEventListener('click', stop, { capture: true, once: true });
+      setTimeout(() => window.removeEventListener('click', stop, { capture: true }), 0);
+    }
+  };
   const road = useRef<HTMLElement>(null);
   const [roadW, setRoadW] = useState(1000);
   useEffect(() => {
@@ -1058,6 +1095,7 @@ function ShotStage({ list, paused, onOpen }: { list: Shot[]; paused: boolean; on
     <div ref={wrap} className="relative" style={{ height: `calc(${n} * 80svh + 20svh)` }}>
       <div className="sticky top-0 flex h-[100svh] flex-col px-3 pb-3 pt-[76px] md:px-6 md:pb-5 md:pt-[84px]" style={{ fontFamily: 'Inter, system-ui, sans-serif' }}>
         <motion.div
+          ref={panel}
           className="relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-[28px] md:rounded-[36px]"
           animate={{ backgroundColor: stageBg, color: ink }}
           transition={{ duration: reduce ? 0 : 0.6, ease: EASE }}
@@ -1099,7 +1137,47 @@ function ShotStage({ list, paused, onOpen }: { list: Shot[]; paused: boolean; on
             </div>
 
             {/* the shot: pushed in like the next screen of an app */}
-            <div className="relative grid min-h-0 place-items-center" style={{ containerType: 'size' }}>
+            <motion.div
+              className="relative grid min-h-0 touch-pan-y select-none place-items-center [@media(pointer:fine)]:cursor-none"
+              style={{ containerType: 'size', x: pull, rotate: tilt }}
+              onPointerEnter={(e) => {
+                if (e.pointerType !== 'mouse') return;
+                aim(e);
+                setHover(true);
+              }}
+              onPointerLeave={() => {
+                setHover(false);
+                if (drag.current) {
+                  drag.current = null;
+                  setGrab(false);
+                  pull.set(0);
+                }
+              }}
+              /* capture phase: the live phones handle their own scrolls and
+                 slides, and stop the event before it would reach here */
+              onPointerDownCapture={onDown}
+              onPointerMoveCapture={onMove}
+              onPointerUpCapture={onUp}
+              onPointerCancelCapture={() => {
+                drag.current = null;
+                setGrab(false);
+                pull.set(0);
+              }}
+            >
+              {/* a fingertip swipes across as the next shot comes in */}
+              {!reduce && (
+                <AnimatePresence initial={false}>
+                  <motion.span
+                    key={'swipe' + shot.id}
+                    aria-hidden
+                    className="pointer-events-none absolute left-1/2 top-[58%] z-10 h-11 w-11 rounded-full"
+                    style={{ background: 'rgba(255,255,255,0.55)', boxShadow: 'inset 0 0 0 2px #fff' }}
+                    initial={{ x: `${(dir > 0 ? 260 : -360)}%`, opacity: 0, scale: 0.7 }}
+                    animate={{ x: [`${dir > 0 ? 260 : -360}%`, `${dir > 0 ? -360 : 260}%`], opacity: [0, 1, 1, 0], scale: [0.7, 1, 1, 0.8] }}
+                    transition={{ duration: 0.75, ease: EASE, times: [0, 0.2, 0.75, 1] }}
+                  />
+                </AnimatePresence>
+              )}
               <AnimatePresence initial={false} custom={dir}>
                 <motion.button
                   type="button"
@@ -1126,30 +1204,7 @@ function ShotStage({ list, paused, onOpen }: { list: Shot[]; paused: boolean; on
                 </motion.button>
               </AnimatePresence>
 
-              {/* a note slides in from each side, pinned to the scroll */}
-              {NOTES[shot.id] && !reduce && (
-                <div className="pointer-events-none absolute inset-0 hidden md:block" aria-hidden>
-                  {([0, 1] as const).map((k) => (
-                    <motion.div
-                      key={shot.id + k}
-                      className="absolute flex max-w-[30%] items-center gap-2.5 rounded-full py-2.5 pe-4 ps-2.5 text-[14px] font-medium leading-tight lg:text-[15px]"
-                      style={{
-                        ...(k === 0 ? { left: 0, top: '26%' } : { right: 0, top: '64%' }),
-                        x: k === 0 ? noteL : noteR,
-                        opacity: k === 0 ? noteO : noteO2,
-                        background: '#fff',
-                        color: '#0D0C22',
-                      }}
-                    >
-                      <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full text-[12px] font-semibold tabular-nums" style={{ background: brand.accent, color: brand.onAccent }}>
-                        {k + 1}
-                      </span>
-                      {tr(...NOTES[shot.id][k])}
-                    </motion.div>
-                  ))}
-                </div>
-              )}
-            </div>
+            </motion.div>
           </div>
 
           {/* the road: where you are, what's next, and every stop by name */}
@@ -1220,6 +1275,25 @@ function ShotStage({ list, paused, onOpen }: { list: Shot[]; paused: boolean; on
               })}
             </nav>
           </div>
+
+          {/* the cursor: sticks to the mouse a beat behind, says what a drag does */}
+          <AnimatePresence>
+            {hover && !reduce && (
+              <motion.span
+                aria-hidden
+                className="pointer-events-none absolute left-0 top-0 z-20 hidden items-center justify-center gap-1 rounded-full text-[13px] font-semibold md:flex"
+                style={{ width: 84, height: 84, marginLeft: -42, marginTop: -42, x: mx, y: my , background: brand.accent, color: brand.onAccent }}
+                initial={{ scale: 0, opacity: 0 }}
+                animate={{ scale: grab ? 0.78 : 1, opacity: 1 }}
+                exit={{ scale: 0, opacity: 0 }}
+                transition={{ type: 'spring', stiffness: 500, damping: 30 }}
+              >
+                <ArrowLeft size={13} strokeWidth={2.6} />
+                {grab ? tr('Pull', 'اسحب') : tr('Drag', 'اسحب')}
+                <ArrowRight size={13} strokeWidth={2.6} />
+              </motion.span>
+            )}
+          </AnimatePresence>
         </motion.div>
       </div>
     </div>
