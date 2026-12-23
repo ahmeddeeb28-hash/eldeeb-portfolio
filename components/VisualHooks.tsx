@@ -1,4 +1,4 @@
-import { AnimatePresence, motion, useInView, useMotionValueEvent, useReducedMotion, useScroll, useSpring, useTransform } from 'motion/react';
+import { AnimatePresence, motion, useInView, useMotionValueEvent, useReducedMotion, useScroll, useTransform } from 'motion/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowDown, ArrowLeft, ArrowRight, Leaf, Maximize2, Pause, Play, RotateCcw, X } from 'lucide-react';
@@ -1004,54 +1004,9 @@ function ShotStage({ list, paused, onOpen }: { list: Shot[]; paused: boolean; on
   });
   const lift = useTransform(seg, [0, 0.4, 0.75, 1], [0.92, 1.06, 1.06, 1]);
   const rise = useTransform(seg, [0, 0.4, 1], [40, 10, -10]);
-  /* grab and drag: a cursor that trails the mouse over the shot, and a
-     sideways drag that pulls the next or last shot in */
-  const panel = useRef<HTMLDivElement>(null);
-  const mx = useSpring(0, { stiffness: 420, damping: 32 });
-  const my = useSpring(0, { stiffness: 420, damping: 32 });
-  const [hover, setHover] = useState(false);
-  const [grab, setGrab] = useState(false);
-  const pull = useSpring(0, { stiffness: 380, damping: 30 });
-  const tilt = useTransform(pull, (x) => x * 0.025);
-  const drag = useRef<{ x: number; y: number; moved: boolean } | null>(null);
-  const aim = (e: React.PointerEvent) => {
-    const r = panel.current?.getBoundingClientRect();
-    if (!r) return;
-    mx.set(e.clientX - r.left);
-    my.set(e.clientY - r.top);
-  };
-  const onDown = (e: React.PointerEvent) => {
-    drag.current = { x: e.clientX, y: e.clientY, moved: false };
-    setGrab(true);
-  };
-  const onMove = (e: React.PointerEvent) => {
-    if (e.pointerType === 'mouse') aim(e);
-    const d = drag.current;
-    if (!d) return;
-    const dx = e.clientX - d.x;
-    /* only a sideways pull moves the stage; up and down stay with the phone */
-    if (Math.abs(dx) < Math.abs(e.clientY - d.y)) return;
-    if (Math.abs(dx) > 8) d.moved = true;
-    pull.set(dx * 0.45);
-  };
-  const onUp = (e: React.PointerEvent) => {
-    const d = drag.current;
-    drag.current = null;
-    setGrab(false);
-    pull.set(0);
-    if (!d) return;
-    const dx = e.clientX - d.x;
-    if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(e.clientY - d.y)) go(Math.min(n - 1, Math.max(0, at + (dx < 0 ? 1 : -1))));
-    if (d.moved) {
-      /* a drag is not a click: keep the viewer closed */
-      const stop = (ev: Event) => {
-        ev.stopPropagation();
-        ev.preventDefault();
-      };
-      window.addEventListener('click', stop, { capture: true, once: true });
-      setTimeout(() => window.removeEventListener('click', stop, { capture: true }), 0);
-    }
-  };
+  /* the ruler on the right edge runs with the scroll, like the focus
+     marks on a film camera */
+  const rulerY = useTransform(scrollYProgress, (v) => -v * 14 * 12 * n);
   const road = useRef<HTMLElement>(null);
   const [roadW, setRoadW] = useState(1000);
   useEffect(() => {
@@ -1095,7 +1050,6 @@ function ShotStage({ list, paused, onOpen }: { list: Shot[]; paused: boolean; on
     <div ref={wrap} className="relative" style={{ height: `calc(${n} * 80svh + 20svh)` }}>
       <div className="sticky top-0 flex h-[100svh] flex-col px-3 pb-3 pt-[76px] md:px-6 md:pb-5 md:pt-[84px]" style={{ fontFamily: 'Inter, system-ui, sans-serif' }}>
         <motion.div
-          ref={panel}
           className="relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-[28px] md:rounded-[36px]"
           animate={{ backgroundColor: stageBg, color: ink }}
           transition={{ duration: reduce ? 0 : 0.6, ease: EASE }}
@@ -1137,47 +1091,7 @@ function ShotStage({ list, paused, onOpen }: { list: Shot[]; paused: boolean; on
             </div>
 
             {/* the shot: pushed in like the next screen of an app */}
-            <motion.div
-              className="relative grid min-h-0 touch-pan-y select-none place-items-center [@media(pointer:fine)]:cursor-none"
-              style={{ containerType: 'size', x: pull, rotate: tilt }}
-              onPointerEnter={(e) => {
-                if (e.pointerType !== 'mouse') return;
-                aim(e);
-                setHover(true);
-              }}
-              onPointerLeave={() => {
-                setHover(false);
-                if (drag.current) {
-                  drag.current = null;
-                  setGrab(false);
-                  pull.set(0);
-                }
-              }}
-              /* capture phase: the live phones handle their own scrolls and
-                 slides, and stop the event before it would reach here */
-              onPointerDownCapture={onDown}
-              onPointerMoveCapture={onMove}
-              onPointerUpCapture={onUp}
-              onPointerCancelCapture={() => {
-                drag.current = null;
-                setGrab(false);
-                pull.set(0);
-              }}
-            >
-              {/* a fingertip swipes across as the next shot comes in */}
-              {!reduce && (
-                <AnimatePresence initial={false}>
-                  <motion.span
-                    key={'swipe' + shot.id}
-                    aria-hidden
-                    className="pointer-events-none absolute left-1/2 top-[58%] z-10 h-11 w-11 rounded-full"
-                    style={{ background: 'rgba(255,255,255,0.55)', boxShadow: 'inset 0 0 0 2px #fff' }}
-                    initial={{ x: `${(dir > 0 ? 260 : -360)}%`, opacity: 0, scale: 0.7 }}
-                    animate={{ x: [`${dir > 0 ? 260 : -360}%`, `${dir > 0 ? -360 : 260}%`], opacity: [0, 1, 1, 0], scale: [0.7, 1, 1, 0.8] }}
-                    transition={{ duration: 0.75, ease: EASE, times: [0, 0.2, 0.75, 1] }}
-                  />
-                </AnimatePresence>
-              )}
+            <div className="relative grid min-h-0 place-items-center" style={{ containerType: 'size' }}>
               <AnimatePresence initial={false} custom={dir}>
                 <motion.button
                   type="button"
@@ -1203,8 +1117,7 @@ function ShotStage({ list, paused, onOpen }: { list: Shot[]; paused: boolean; on
                   </motion.div>
                 </motion.button>
               </AnimatePresence>
-
-            </motion.div>
+            </div>
           </div>
 
           {/* the road: where you are, what's next, and every stop by name */}
@@ -1276,24 +1189,24 @@ function ShotStage({ list, paused, onOpen }: { list: Shot[]; paused: boolean; on
             </nav>
           </div>
 
-          {/* the cursor: sticks to the mouse a beat behind, says what a drag does */}
-          <AnimatePresence>
-            {hover && !reduce && (
-              <motion.span
-                aria-hidden
-                className="pointer-events-none absolute left-0 top-0 z-20 hidden items-center justify-center gap-1 rounded-full text-[13px] font-semibold md:flex"
-                style={{ width: 84, height: 84, marginLeft: -42, marginTop: -42, x: mx, y: my , background: brand.accent, color: brand.onAccent }}
-                initial={{ scale: 0, opacity: 0 }}
-                animate={{ scale: grab ? 0.78 : 1, opacity: 1 }}
-                exit={{ scale: 0, opacity: 0 }}
-                transition={{ type: 'spring', stiffness: 500, damping: 30 }}
-              >
-                <ArrowLeft size={13} strokeWidth={2.6} />
-                {grab ? tr('Pull', 'اسحب') : tr('Drag', 'اسحب')}
-                <ArrowRight size={13} strokeWidth={2.6} />
-              </motion.span>
-            )}
-          </AnimatePresence>
+          {/* a vertical ruler on the right edge: ticks scroll past a fixed mark */}
+          <div
+            aria-hidden
+            className="pointer-events-none absolute bottom-[150px] right-3 top-6 hidden w-14 overflow-hidden md:block lg:right-5"
+            style={{ maskImage: 'linear-gradient(to bottom, transparent, #000 18%, #000 82%, transparent)', WebkitMaskImage: 'linear-gradient(to bottom, transparent, #000 18%, #000 82%, transparent)' }}
+          >
+            <motion.div className="absolute inset-x-0 top-0" style={{ y: reduce ? 0 : rulerY }}>
+              {Array.from({ length: 14 * n + 40 }, (_, k) => (
+                <div key={k} className="flex h-3 items-center justify-end">
+                  <span className="block" style={{ height: 1, width: k % 14 === 0 ? 26 : k % 7 === 0 ? 16 : 9, background: 'currentColor', opacity: k % 14 === 0 ? 0.7 : 0.3 }} />
+                </div>
+              ))}
+            </motion.div>
+            <div className="absolute inset-x-0 top-1/2 flex -translate-y-1/2 items-center justify-end gap-2">
+              <span className="text-[11px] font-semibold tabular-nums">{String(at + 1).padStart(2, '0')}</span>
+              <span className="block h-[2px] w-8 rounded-full" style={{ background: dark ? brand.accent : brand.surface }} />
+            </div>
+          </div>
         </motion.div>
       </div>
     </div>
