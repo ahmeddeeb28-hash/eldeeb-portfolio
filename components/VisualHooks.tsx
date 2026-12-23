@@ -7,7 +7,7 @@ import { SectionHeader } from './SectionHeader';
 import { LiveBasket } from './live/LiveBasket';
 import { LiveRoute } from './live/LiveRoute';
 import { LiveHomes } from './live/LiveHomes';
-import { isTouch, stageStyle, usePageScrolling } from './live/LiveKit';
+import { BareStage, isTouch, stageStyle, usePageScrolling } from './live/LiveKit';
 
 /* ── Shots ────────────────────────────────────────────
    Project shots from the fresh and Sary Figma files, shown as
@@ -504,7 +504,7 @@ function SteppedScene({ shot, ring, playing, runKey, onFocus }: SceneProps) {
             <span
               key={k}
               className="block h-1.5 rounded-full transition-all duration-500"
-              style={{ width: k === step ? 18 : 6, background: shot.bg === '#1B2A8C' ? '#fff' : '#111', opacity: k === step ? 0.85 : 0.25 }}
+              style={{ width: k === step ? 18 : 6, background: shot.bg === '#1B2A8C' || shot.bg === 'transparent' ? '#fff' : '#111', opacity: k === step ? 0.85 : 0.25 }}
             />
           ))}
         </div>
@@ -1088,13 +1088,19 @@ function ShotStage({ list, paused, onOpen }: { list: Shot[]; paused: boolean; on
                   onClick={() => onOpen(shot)}
                   aria-label={`${tr('View shot', 'شاهد اللقطة')}: ${shot.project}, ${tr(shot.title[0], shot.title[1])}`}
                   className="absolute overflow-hidden rounded-[22px] text-start"
-                  style={narrow && shot.live ? { width: 'min(100cqw, 80cqh)', aspectRatio: '4 / 5', background: shot.bg } : { width: 'min(100cqw, 125cqh)', aspectRatio: '5 / 4', background: shot.bg }}
+                  style={{
+                    ...(narrow && shot.live ? { width: 'min(100cqw, 80cqh)', aspectRatio: '4 / 5' } : { width: 'min(100cqw, 125cqh)', aspectRatio: '5 / 4' }),
+                    /* a phone the shot crops at the bottom fades out instead of ending on a hard edge */
+                    ...(!shot.live && shot.layout === 'single' ? { maskImage: 'linear-gradient(to bottom, #000 80%, transparent)', WebkitMaskImage: 'linear-gradient(to bottom, #000 80%, transparent)' } : {}),
+                  }}
                   initial={{ x: `${42 * dir * push}%`, opacity: push ? 0 : 1 }}
                   animate={{ x: '0%', opacity: 1, scale: 1 }}
                   exit={{ x: `${-26 * dir * push}%`, opacity: 0, scale: push ? 0.94 : 1 }}
                   transition={{ duration: 0.7, ease: EASE }}
                 >
-                  {reduce ? <Scene shot={shot} ring={4} /> : <AnimatedScene shot={shot} ring={4} playing={inView && !paused} runKey={0} />}
+                  <BareStage.Provider value={true}>
+                    {reduce ? <Scene shot={{ ...shot, bg: 'transparent' }} ring={4} /> : <AnimatedScene shot={{ ...shot, bg: 'transparent' }} ring={4} playing={inView && !paused} runKey={0} />}
+                  </BareStage.Provider>
                 </motion.button>
               </AnimatePresence>
             </div>

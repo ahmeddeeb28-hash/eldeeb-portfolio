@@ -1,6 +1,6 @@
 import type React from 'react';
 import { motion } from 'motion/react';
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 
 /* Shared bits for the live shots: a 1200 x 900 stage scaled to fit
    its box, one big phone in the middle (content drawn at 440 x 956),
@@ -8,6 +8,10 @@ import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } fr
 
 /* The stage behind a shot: the shot's colour with a faint dot grid, like
    a design canvas. A pattern, not a gradient: dots on a 18px grid. */
+/* inside the Shots stage the scenes drop their own backdrop, so the
+   phone sits straight on the brand colour */
+export const BareStage = createContext(false);
+
 export function stageStyle(bg: string): React.CSSProperties {
   return { backgroundColor: bg };
 }
@@ -38,6 +42,7 @@ export const ease = (p: number) => (p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * 
 export const approach = (cur: number, to: number, rate: number, dt: number) => cur + (to - cur) * (1 - Math.exp(-rate * dt));
 
 export function Stage({ bg, children }: { bg: string; children: (k: number) => React.ReactNode }) {
+  const bare = useContext(BareStage);
   const ref = useRef<HTMLDivElement>(null);
   const [s, setS] = useState(0);
   const [off, setOff] = useState(0);
@@ -57,7 +62,7 @@ export function Stage({ bg, children }: { bg: string; children: (k: number) => R
     return () => ro.disconnect();
   }, []);
   return (
-    <div ref={ref} className="absolute inset-0 overflow-hidden" style={{ ...stageStyle(bg), fontFamily: FONT }}>
+    <div ref={ref} className="absolute inset-0 overflow-hidden" style={{ ...stageStyle(bare ? 'transparent' : bg), fontFamily: FONT }}>
       {s > 0 && (
         <div className="absolute top-0" style={{ left: off, width: W, height: H, transform: `scale(${s})`, transformOrigin: '0 0' }}>
           <div
