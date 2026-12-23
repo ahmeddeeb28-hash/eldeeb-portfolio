@@ -978,6 +978,13 @@ function Viewer({ index, onClose, onGo }: { index: number; onClose: () => void; 
 const ROAD_H = 56;
 const roadY = (t: number) => ROAD_H / 2 + Math.sin(t * Math.PI * 3) * 11;
 const roadD = (w: number) => Array.from({ length: 81 }, (_, k) => `${k ? 'L' : 'M'}${((k / 80) * w).toFixed(1)},${roadY(k / 80).toFixed(2)}`).join(' ');
+/* two short notes per shot that slide in from either side as you scroll */
+const NOTES: Record<string, [[string, string], [string, string]]> = {
+  'lp-route': [['One tap to navigate', 'لمسة واحدة للملاحة'], ['Slide to start the drop off', 'اسحب لبدء التسليم']],
+  'fresh-basket': [['Every add lands in the basket bar', 'كل إضافة تظهر في شريط السلة'], ['Counts down to free delivery', 'يعدّ المتبقي للتوصيل المجاني']],
+  'lp-late': [['Running late, said once', 'إبلاغ التأخير مرة واحدة'], ['The store sees the new time', 'المتجر يرى الوقت الجديد']],
+  'fresh-homes': [['Food, grocery and dine out', 'طعام وبقالة ومطاعم'], ['One page per purpose', 'صفحة لكل غرض']],
+};
 const isDark = (hex: string) => {
   const n = parseInt(hex.slice(1), 16);
   return ((n >> 16) * 299 + ((n >> 8) & 255) * 587 + (n & 255) * 114) / 1000 < 140;
@@ -996,6 +1003,18 @@ function ShotStage({ list, paused, onOpen }: { list: Shot[]; paused: boolean; on
   const top = useTransform(along, (p) => roadY(p));
   const [at, setAt] = useState(0);
   const [dir, setDir] = useState(1);
+  /* how far through the current stop the scroll is, 0 to 1: drives the
+     phone's lift and the notes on either side */
+  const seg = useTransform(scrollYProgress, (v) => {
+    const f = v * n;
+    return Math.min(1, Math.max(0, f - Math.min(n - 1, Math.floor(f))));
+  });
+  const lift = useTransform(seg, [0, 0.4, 0.75, 1], [0.92, 1.06, 1.06, 1]);
+  const rise = useTransform(seg, [0, 0.4, 1], [40, 10, -10]);
+  const noteL = useTransform(seg, [0.08, 0.38, 0.8, 1], [-90, 0, 0, -40]);
+  const noteR = useTransform(seg, [0.18, 0.48, 0.8, 1], [90, 0, 0, 40]);
+  const noteO = useTransform(seg, [0.08, 0.38, 0.85, 1], [0, 1, 1, 0]);
+  const noteO2 = useTransform(seg, [0.18, 0.48, 0.85, 1], [0, 1, 1, 0]);
   const road = useRef<HTMLElement>(null);
   const [roadW, setRoadW] = useState(1000);
   useEffect(() => {
@@ -1043,7 +1062,7 @@ function ShotStage({ list, paused, onOpen }: { list: Shot[]; paused: boolean; on
           animate={{ backgroundColor: stageBg, color: ink }}
           transition={{ duration: reduce ? 0 : 0.6, ease: EASE }}
         >
-          <div className="grid min-h-0 flex-1 grid-rows-[auto_minmax(0,1fr)] gap-4 p-5 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:grid-rows-1 md:gap-8 md:p-10 lg:p-14">
+          <div className="grid min-h-0 flex-1 grid-rows-[auto_minmax(0,1fr)] gap-4 p-5 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:grid-rows-1 md:gap-8 md:px-10 md:py-6 lg:px-14 lg:py-6">
             {/* the words */}
             <div className="relative flex min-w-0 flex-col justify-center">
               <div className="mb-3 flex items-center gap-3 text-[13px] tabular-nums md:mb-6" style={{ opacity: 0.7 }}>
@@ -1087,22 +1106,49 @@ function ShotStage({ list, paused, onOpen }: { list: Shot[]; paused: boolean; on
                   key={shot.id}
                   onClick={() => onOpen(shot)}
                   aria-label={`${tr('View shot', 'شاهد اللقطة')}: ${shot.project}, ${tr(shot.title[0], shot.title[1])}`}
-                  className="absolute overflow-hidden rounded-[22px] text-start"
+                  className="absolute rounded-[22px] text-start"
                   style={{
                     ...(narrow && shot.live ? { width: 'min(100cqw, 80cqh)', aspectRatio: '4 / 5' } : { width: 'min(100cqw, 125cqh)', aspectRatio: '5 / 4' }),
                     /* a phone the shot crops at the bottom fades out instead of ending on a hard edge */
                     ...(!shot.live && shot.layout === 'single' ? { maskImage: 'linear-gradient(to bottom, #000 80%, transparent)', WebkitMaskImage: 'linear-gradient(to bottom, #000 80%, transparent)' } : {}),
                   }}
                   initial={{ x: `${42 * dir * push}%`, opacity: push ? 0 : 1 }}
-                  animate={{ x: '0%', opacity: 1, scale: 1 }}
-                  exit={{ x: `${-26 * dir * push}%`, opacity: 0, scale: push ? 0.94 : 1 }}
+                  animate={{ x: '0%', opacity: 1 }}
+                  exit={{ x: `${-26 * dir * push}%`, opacity: 0 }}
                   transition={{ duration: 0.7, ease: EASE }}
                 >
-                  <BareStage.Provider value={true}>
-                    {reduce ? <Scene shot={{ ...shot, bg: 'transparent' }} ring={4} /> : <AnimatedScene shot={{ ...shot, bg: 'transparent' }} ring={4} playing={inView && !paused} runKey={0} />}
-                  </BareStage.Provider>
+                  {/* the scroll lifts the phone toward you, then lets it settle */}
+                  <motion.div className="absolute inset-0" style={reduce || shot.layout === 'wall' ? undefined : { scale: lift, y: rise }}>
+                    <BareStage.Provider value={true}>
+                      {reduce ? <Scene shot={{ ...shot, bg: 'transparent' }} ring={4} /> : <AnimatedScene shot={{ ...shot, bg: 'transparent' }} ring={4} playing={inView && !paused} runKey={0} />}
+                    </BareStage.Provider>
+                  </motion.div>
                 </motion.button>
               </AnimatePresence>
+
+              {/* a note slides in from each side, pinned to the scroll */}
+              {NOTES[shot.id] && !reduce && (
+                <div className="pointer-events-none absolute inset-0 hidden md:block" aria-hidden>
+                  {([0, 1] as const).map((k) => (
+                    <motion.div
+                      key={shot.id + k}
+                      className="absolute flex max-w-[30%] items-center gap-2.5 rounded-full py-2.5 pe-4 ps-2.5 text-[14px] font-medium leading-tight lg:text-[15px]"
+                      style={{
+                        ...(k === 0 ? { left: 0, top: '26%' } : { right: 0, top: '64%' }),
+                        x: k === 0 ? noteL : noteR,
+                        opacity: k === 0 ? noteO : noteO2,
+                        background: '#fff',
+                        color: '#0D0C22',
+                      }}
+                    >
+                      <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full text-[12px] font-semibold tabular-nums" style={{ background: brand.accent, color: brand.onAccent }}>
+                        {k + 1}
+                      </span>
+                      {tr(...NOTES[shot.id][k])}
+                    </motion.div>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
 
