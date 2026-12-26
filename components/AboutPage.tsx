@@ -234,7 +234,7 @@ const CURRENT_ROLE: Role = {
   stamps: [{ city: 'Warsaw', country: 'PL', flag: 'PL' }],
   lines: [
     'Directing design across three titles (Samla, IceBreaker, Jackaroo) on one shared game design system.',
-    'Rebuilt onboarding and progression, cutting time to play 40%.',
+    'Redesigned how new players get into the game, so they reach play faster with less friction in their first sessions.',
     'Run UX review, game QA, and roadmap alignment across product, engineering, and art.',
   ],
   current: true,
@@ -250,8 +250,8 @@ const PAST_ROLES: Role[] = [
     stamps: [{ city: 'Helsinki', country: 'FI', flag: 'FI' }],
     lines: [
       'Started as a freelance project and became a 14-month contract: owned end-to-end design for an early-stage AI pricing engine, from vision and structure to launch UX.',
-      'Shipped the analysis dashboard and Alliance Perks UI: +40% pilot usage, +34% partner engagement, +28% sign-up intent.',
-      'Cut onboarding friction 22% and worked directly with founders on GTM and roadmap.',
+      'Designed the pricing dashboards, onboarding and segmentation. In pilot testing the dashboards drew more usage and setup got easier.',
+      'Designed acquisition journeys and partner-facing experiences, working directly with the founders on GTM and roadmap.',
     ],
   },
   {
@@ -262,9 +262,9 @@ const PAST_ROLES: Role[] = [
     location: 'Riyadh, Saudi Arabia',
     stamps: [{ city: 'Riyadh', country: 'SA', flag: 'SA' }],
     lines: [
-      'Redesigned the core savings experience for a Saudi fintech, lifting weekly active users 22%.',
-      'Rebuilt notification segmentation: +35% open rate, +27% feature adoption. Added a visual savings tracker that grew engagement 22% week over week.',
-      'Co-authored the Tawuniya partnership BRD (+15% lead generation) and mentored the team to 20% higher design velocity.',
+      'Redesigned the core savings flows for a Saudi fintech and added a visual savings tracker, growing weekly active users.',
+      'Rebuilt notification segmentation, raising open rates 35% and lifting feature adoption.',
+      'Co-authored the Tawuniya partnership requirements, mentored the designers and set one design standard across app, web and notifications.',
     ],
   },
   {
@@ -275,9 +275,9 @@ const PAST_ROLES: Role[] = [
     location: 'Riyadh, Saudi Arabia & Egypt',
     stamps: [{ city: 'Riyadh', country: 'SA', flag: 'SA' }],
     lines: [
-      'Senior Product Designer (Sep 2021 to Dec 2022), then Product Design Lead (Jan 2023 to Sep 2023): managed 8 designers across 3 product squads and raised design velocity 40%.',
+      'Senior Product Designer (Sep 2021 to Dec 2022), then Product Design Lead (Jan 2023 to Sep 2023): managed 8 designers across 3 product squads and set quarterly design OKRs with the VP of Product.',
       'Rolled out a tokenized design system to 25+ engineers, cutting handoff time 30%.',
-      'Redesigned driver delivery (+36% order-closure accuracy, 20% fewer delivery failures) and B2B purchasing (+6% order conversion).',
+      'Redesigned driver delivery (+36% order-closure accuracy, fewer delivery failures) and B2B purchasing journeys.',
     ],
   },
   {
@@ -289,8 +289,8 @@ const PAST_ROLES: Role[] = [
     stamps: [{ city: 'Kuwait', country: 'KW', flag: 'KW' }],
     lines: [
       'Led design across 10+ web and app launches for a Gulf restaurant commerce platform.',
-      'Redesigned the marketing site (+22% visitor-to-signup) and storefront checkout (+15% completed orders).',
-      'Launched dine-in and subscription tooling, lifting repeat order frequency 28%.',
+      'Optimized ordering journeys end to end, from visitor sign-up to successful and repeat orders.',
+      'Launched storefronts, online ordering, dine-in and subscriptions.',
     ],
   },
   {
@@ -313,7 +313,7 @@ const PAST_ROLES: Role[] = [
     stamps: [{ city: 'Cairo', country: 'EG', flag: 'EG' }],
     lines: [
       'Rebuilt consumer search for Egypt\u2019s largest real-estate marketplace, lifting result relevance from 54% to 80%.',
-      'Revamped onboarding and notifications, driving a 28% increase in new-user activation.',
+      'Redesigned onboarding and notification journeys to raise new-user activation.',
     ],
   },
 ];

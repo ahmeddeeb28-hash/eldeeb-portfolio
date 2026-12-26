@@ -577,8 +577,8 @@ const PROOF: { where: string; when: string; role: string; points: [string, strin
     role: 'Senior Product Designer → Product Design Lead',
     points: [
       ['8', 'designers across 3 streams'],
-      ['+40%', 'design velocity'],
       ['25+', 'engineers on one system'],
+      ['−30%', 'handoff time'],
     ],
   },
   {
@@ -587,7 +587,7 @@ const PROOF: { where: string; when: string; role: string; points: [string, strin
     role: 'Lead Game Product Designer',
     points: [
       ['3', 'titles: Samla, IceBreaker, Jackaroo'],
-      ['−40%', 'time to play'],
+      ['2', 'platforms: PC and mobile'],
     ],
   },
 ];
@@ -607,7 +607,7 @@ export function LeadershipCaseStudy({ onBack, onNext }: CaseStudyComponentProps)
               ['Teams', 'Sary, Lobah'],
               ['Years', '2021 to now'],
             ]}
-            glance={{ problem: "Keeping a growing design team aligned across several product streams.", role: "Product Design Lead at Sary, Lead Game Product Designer at Lobah", result: "+40% design velocity at Sary, with 8 designers across 3 streams." }}
+            glance={{ problem: "Keeping a growing design team aligned across several product streams.", role: "Product Design Lead at Sary, Lead Game Product Designer at Lobah", result: "8 designers across 3 streams at Sary, and a design system that cut handoff time 30%." }}
             title="How I lead design teams."
           >
             <p>Five principles and a weekly rhythm I’ve used to run design teams, from a B2B marketplace to a games studio.</p>
