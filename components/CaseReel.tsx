@@ -30,8 +30,8 @@ type Project = { id: string; title: string; category?: string; hasStudy?: boolea
 type Stat = { v: number; pre?: string; suf?: string; dp?: number; k: string; note?: string };
 const STATS: Record<string, Stat[]> = {
   'sary-design-leadership': [
-    { v: 40, pre: '+', suf: '%', k: 'Design velocity', note: 'brief to dev-ready' },
     { v: 8, k: 'Designers led at Sary' },
+    { v: 25, suf: '+', k: 'Engineers on one system' },
     { v: 30, suf: '%', k: 'Faster handoff' },
   ],
   'sary-repeat-customers': [
@@ -41,11 +41,6 @@ const STATS: Record<string, Stat[]> = {
   ],
   'sary-usability-report': [
     { v: 9.63, suf: '%', dp: 2, k: 'Of shoppers reached Discover' },
-  ],
-  'sampo-ai-pricing': [
-    { v: 40, pre: '+', suf: '%', k: 'Dashboard usage', note: 'pilot' },
-    { v: 22, pre: '−', suf: '%', k: 'Setup friction' },
-    { v: 28, pre: '+', suf: '%', k: 'Sign-up intent' },
   ],
   'vault-split': [
     { v: 10, suf: 's', k: 'To see your real plan', note: 'est.' },
@@ -130,10 +125,9 @@ const COPY_AR: Record<string, { name: string; line: string; beats: string[] }> =
   },
 };
 const STATS_AR: Record<string, { k: string; note?: string; pre?: string; suf?: string }[]> = {
-  'sary-design-leadership': [{ k: 'سرعة التصميم', note: 'من الفكرة إلى جاهزية التطوير' }, { k: 'مصممًا في فريقي' }, { k: 'تسليم أسرع' }],
+  'sary-design-leadership': [{ k: 'مصممين في فريقي' }, { k: 'مهندسًا على نظام واحد' }, { k: 'تسليم أسرع' }],
   'sary-repeat-customers': [{ k: 'المشتريات المتكررة' }, { k: 'متوسط قيمة الطلب' }, { k: 'استخدام الاقتراحات' }],
   'sary-usability-report': [{ k: 'من المتسوقين وصلوا إلى «اكتشف»' }],
-  'sampo-ai-pricing': [{ k: 'استخدام لوحة التحكم', note: 'في التجربة الأولى' }, { k: 'صعوبة الإعداد' }, { k: 'نية التسجيل' }],
   'vault-split': [{ k: 'لترى خطتك الحقيقية', note: 'تقديرًا', pre: 'ث\u00a0\u200e', suf: '' }, { k: 'خطوات اختُصرت في واحدة' }, { k: 'خيارات بدل «اقبل أو غادر»' }],
   'fresh-order-placed': [{ k: 'لتعديل العنوان أو المنتجات بعد الدفع', pre: 'ث\u00a0\u200e', suf: '' }],
 };
