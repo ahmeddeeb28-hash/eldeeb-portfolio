@@ -1,5 +1,5 @@
-import { AnimatePresence, motion, useMotionValueEvent, useReducedMotion, useScroll, useTransform } from 'motion/react';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { motion, useMotionValueEvent, useReducedMotion, useScroll, useTransform, type MotionValue } from 'motion/react';
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowDown, ArrowRight } from 'lucide-react';
 import { useLang } from '../lib/i18n';
 import { SectionHeader } from './SectionHeader';
@@ -18,7 +18,8 @@ import { FreshPhone, type PhoneState } from './case-studies/fresh/FreshPhone';
 type Tool = 'Claude' | 'ChatGPT' | 'Figma' | 'Claude Code';
 type T2 = [string, string];
 /* fit: the design width of a window visual, scaled down to fit its box */
-type Stop = { id: string; tool: Tool; kind: T2; title: T2; how: T2; mine: T2; fit?: number; Visual: (p: { on: boolean }) => ReactNode };
+/* bg and ink: the panel's own colour; ink clears 4.5:1 on bg */
+type Stop = { id: string; tool: Tool; kind: T2; title: T2; how: T2; mine: T2; bg: string; ink: string; fit?: number; Visual: (p: { on: boolean }) => ReactNode };
 
 const TOOL: Record<Tool, { surface: string; accent: string; ink: string; mark: ReactNode }> = {
   Claude: { surface: '#2A1912', accent: '#D97757', ink: '#2A1912', mark: <span className="font-serif text-[1.05em] leading-none">C</span> },
@@ -29,9 +30,9 @@ const TOOL: Record<Tool, { surface: string; accent: string; ink: string; mark: R
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
-function Mark({ tool, size = 32 }: { tool: Tool; size?: number }) {
+function Mark({ tool, size = 32, ring }: { tool: Tool; size?: number; ring?: string }) {
   return (
-    <span className="grid shrink-0 place-items-center rounded-full text-white" style={{ width: size, height: size, background: TOOL[tool].accent, fontSize: size * 0.5 }} aria-hidden>
+    <span className="grid shrink-0 place-items-center rounded-full text-white" style={{ width: size, height: size, background: TOOL[tool].accent, fontSize: size * 0.5, boxShadow: ring ? `0 0 0 2px ${ring}` : undefined }} aria-hidden>
       {TOOL[tool].mark}
     </span>
   );
@@ -52,9 +53,14 @@ function Window({ title, children, className = '' }: { title: string; children: 
   );
 }
 
-/* lines that arrive one by one while the stop is on */
+/* a panel you've already passed keeps its content when it peeks back in */
+const Seen = createContext(false);
+
+/* lines that arrive one by one the first time the stop is on */
 function Lines({ on, items, step = 0.12, delay = 0.2 }: { on: boolean; items: ReactNode[]; step?: number; delay?: number }) {
-  const reduced = useReducedMotion();
+  const rm = useReducedMotion();
+  const seen = useContext(Seen);
+  const reduced = rm || seen;
   return (
     <>
       {items.map((it, i) => (
@@ -105,12 +111,14 @@ const THEMES: [string, number[]][] = [
 ];
 function ThemesVisual({ on }: { on: boolean }) {
   const reduced = useReducedMotion();
+  const seen = useContext(Seen);
   const [sorted, setSorted] = useState(false);
   useEffect(() => {
+    if (seen) return setSorted(true);
     if (!on || reduced) return setSorted(!!reduced || false);
     const t = setTimeout(() => setSorted(true), 1100);
     return () => clearTimeout(t);
-  }, [on, reduced]);
+  }, [on, reduced, seen]);
   return (
     <Window title="ChatGPT · interview notes" className="w-full">
       <div className="grid grid-cols-3 gap-3 p-5">
@@ -261,7 +269,7 @@ function ProtoVisual({ on }: { on: boolean }) {
             />
           </div>
         </div>
-        <p className="mt-3 text-[11px] text-white/40">Example session</p>
+        <p className="mt-3 text-[11px] opacity-60">Example session</p>
       </div>
       <div className="h-[92%]" style={{ aspectRatio: '1350 / 2760' }}>
         <PhoneFit>{(w) => <IPhone width={w}>{(sw) => <FreshPhone device state={st} progress={st === 'placing' ? prog : st === 'edit-address' ? 0.38 : 1} width={sw} />}</IPhone>}</PhoneFit>
@@ -308,6 +316,8 @@ const STOPS: Stop[] = [
     how: ['I give Claude the brief and ask what it assumes and what I should ask users first.', 'أعطي Claude الموجز وأسأله: ما الذي يفترضه، وما الذي يجب أن أسأل المستخدمين عنه أولًا؟'],
     mine: ['Which questions are worth a user’s time', 'أي الأسئلة تستحق وقت المستخدم'],
     fit: 560,
+    bg: '#E8835F',
+    ink: '#1E0F08',
     Visual: BriefVisual,
   },
   {
@@ -318,6 +328,8 @@ const STOPS: Stop[] = [
     how: ['A first pass at themes from my notes, with the quotes behind each one.', 'مسودة أولى للمحاور من ملاحظاتي، ومع كل محور الاقتباسات التي يستند إليها.'],
     mine: ['Checking every theme against what people actually said', 'مطابقة كل محور مع ما قاله الناس فعلًا'],
     fit: 600,
+    bg: '#19B98C',
+    ink: '#022218',
     Visual: ThemesVisual,
   },
   {
@@ -327,6 +339,8 @@ const STOPS: Stop[] = [
     title: ['Designing for the awkward data, not the happy path', 'أصمم للبيانات الصعبة، لا للحالة المثالية'],
     how: ['AI writes the hard cases: long Arabic names, price changes, missing items. I design the screen around them.', 'الذكاء الاصطناعي يكتب الحالات الصعبة: أسماء عربية طويلة، تغيّر الأسعار، منتجات ناقصة. وأنا أصمم الشاشة حولها.'],
     mine: ['The layout, the hierarchy and the taste', 'التخطيط والتسلسل والذوق'],
+    bg: '#7B3FE4',
+    ink: '#FFFFFF',
     Visual: EdgeVisual,
   },
   {
@@ -336,6 +350,8 @@ const STOPS: Stop[] = [
     title: ['Prototypes that run, not click-throughs', 'نماذج تعمل فعلًا، لا شاشات متصلة'],
     how: ['I build prototypes in code with Claude Code, so timing and states are real. This fresh screen runs as code.', 'أبني النماذج بالكود مع Claude Code، فيكون التوقيت والحالات حقيقية. شاشة فريش هذه تعمل بالكود.'],
     mine: ['Reviewing every change before it runs', 'مراجعة كل تغيير قبل تشغيله'],
+    bg: '#F5B83D',
+    ink: '#1F1503',
     Visual: ProtoVisual,
   },
   {
@@ -346,6 +362,8 @@ const STOPS: Stop[] = [
     how: ['React, TypeScript and motion, in English and Arabic, built with Claude Code.', 'React وTypeScript والحركة، بالعربية والإنجليزية، مبني مع Claude Code.'],
     mine: ['Every design call, and the push to live', 'كل قرار تصميم، وقرار النشر'],
     fit: 640,
+    bg: '#2563EB',
+    ink: '#FFFFFF',
     Visual: ShipVisual,
   },
 ];
@@ -354,24 +372,99 @@ const ROAD_H = 56;
 const roadY = (t: number) => ROAD_H / 2 + Math.sin(t * Math.PI * 3) * 11;
 const roadD = (w: number) => Array.from({ length: 81 }, (_, k) => `${k ? 'L' : 'M'}${((k / 80) * w).toFixed(1)},${roadY(k / 80).toFixed(2)}`).join(' ');
 
+/* one stop as a panel on the track: the one in the middle is full size,
+   its neighbours sit back a little and wait */
+function Panel({ stop, i, n, pos, on }: { stop: Stop; i: number; n: number; pos: MotionValue<number>; on: boolean }) {
+  const { tr, isAr } = useLang();
+  const reduce = useReducedMotion();
+  const near = useTransform(pos, (p) => Math.min(1, Math.abs(p - i)));
+  const scale = useTransform(near, [0, 1], [1, 0.9]);
+  const opacity = useTransform(near, [0, 1], [1, 0.55]);
+  const V = stop.Visual;
+  /* seen once it has been on and then left */
+  const [seen, setSeen] = useState(false);
+  const was = useRef(false);
+  useEffect(() => {
+    if (on) was.current = true;
+    else if (was.current) setSeen(true);
+  }, [on]);
+  const sub = stop.ink === '#FFFFFF' ? 'rgba(255,255,255,0.9)' : `${stop.ink}C0`;
+  return (
+    <motion.article
+      dir={isAr ? 'rtl' : 'ltr'}
+      aria-label={`${i + 1} of ${n}: ${tr(stop.title[0], stop.title[1])}`}
+      className="relative grid h-full w-[86vw] flex-none grid-rows-[auto_minmax(0,1fr)] gap-4 overflow-hidden rounded-[28px] p-5 md:w-[76vw] md:max-w-[1180px] md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:grid-rows-1 md:gap-8 md:rounded-[36px] md:px-10 md:py-8 lg:px-14"
+      style={{ background: stop.bg, color: stop.ink, scale: reduce ? 1 : scale, opacity: reduce ? 1 : opacity }}
+    >
+      <div className="relative flex min-w-0 flex-col justify-center">
+        <p className="mb-3 text-[64px] font-semibold leading-none tracking-[-0.05em] tabular-nums opacity-25 md:mb-5 md:text-[120px]">{String(i + 1).padStart(2, '0')}</p>
+        <div className="mb-3 flex items-center gap-2.5 md:mb-4">
+          <Mark tool={stop.tool} size={28} ring={stop.ink} />
+          <span className="text-[15px] font-semibold">{stop.tool}</span>
+          <span className="text-[14px]" style={{ color: sub }}>{tr(stop.kind[0], stop.kind[1])}</span>
+        </div>
+        <h3 className="max-w-[16ch] text-[26px] leading-[1.08] md:text-[40px] lg:text-[46px]">{tr(stop.title[0], stop.title[1])}</h3>
+        <p className="mt-4 max-w-[34rem] text-[15px] leading-snug md:mt-5 md:text-[17px]" style={{ color: sub }}>{tr(stop.how[0], stop.how[1])}</p>
+        <p className="mt-4 hidden max-w-[34rem] items-start gap-2.5 text-[14px] leading-snug md:flex md:text-[15px]">
+          <span className="mt-[7px] h-[2px] w-5 flex-none rounded-full" style={{ background: stop.ink }} />
+          <span>
+            <span style={{ color: sub }}>{tr('What stays mine: ', 'ما يبقى لي: ')}</span>
+            <b className="font-semibold">{tr(stop.mine[0], stop.mine[1])}</b>
+          </span>
+        </p>
+      </div>
+      <div className="relative min-h-0" aria-hidden dir="ltr">
+        <Seen.Provider value={seen}>
+        <div className="absolute inset-0 grid place-items-center">
+          {stop.fit ? (
+            <Fit w={stop.fit}>
+              <V on={on} />
+            </Fit>
+          ) : (
+            <V on={on} />
+          )}
+        </div>
+        </Seen.Provider>
+      </div>
+    </motion.article>
+  );
+}
+
 function Stage() {
   const { tr } = useLang();
   const reduce = useReducedMotion();
   const wrap = useRef<HTMLDivElement>(null);
+  const view = useRef<HTMLDivElement>(null);
+  const track = useRef<HTMLDivElement>(null);
   const n = STOPS.length;
   const { scrollYProgress } = useScroll({ target: wrap, offset: ['start start', 'end end'] });
-  const along = useTransform(scrollYProgress, (v) => (Math.min(n - 1, Math.max(0, v * n - 0.5)) + 0.5) / n);
+  /* a short hold at each end, so the first and last panels settle */
+  const prog = useTransform(scrollYProgress, [0.04, 0.96], [0, 1], { clamp: true });
+  const pos = useTransform(prog, (p) => p * (n - 1));
+  const [span, setSpan] = useState({ shift: 0, pad: 0 });
+  useEffect(() => {
+    const measure = () => {
+      const v = view.current;
+      const t = track.current;
+      if (!v || !t) return;
+      const first = t.firstElementChild as HTMLElement | null;
+      const pw = first?.offsetWidth ?? v.clientWidth;
+      const pad = (v.clientWidth - pw) / 2;
+      setSpan({ shift: t.scrollWidth - pw, pad });
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    if (view.current) ro.observe(view.current);
+    return () => ro.disconnect();
+  }, []);
+  const x = useTransform(prog, (p) => -p * span.shift);
+  const along = useTransform(pos, (p) => (p + 0.5) / n);
   const left = useTransform(along, (p) => `${p * 100}%`);
   const top = useTransform(along, (p) => roadY(p));
-  const rulerY = useTransform(scrollYProgress, (v) => -v * 14 * 12 * n);
   const [at, setAt] = useState(0);
-  const [dir, setDir] = useState(1);
-  useMotionValueEvent(scrollYProgress, 'change', (v) => {
-    const k = Math.min(n - 1, Math.max(0, Math.floor(v * n)));
-    if (k !== at) {
-      setDir(k > at ? 1 : -1);
-      setAt(k);
-    }
+  useMotionValueEvent(pos, 'change', (p) => {
+    const k = Math.round(p);
+    if (k !== at) setAt(k);
   });
   const road = useRef<HTMLElement>(null);
   const [roadW, setRoadW] = useState(1000);
@@ -383,150 +476,78 @@ function Stage() {
     return () => ro.disconnect();
   }, []);
   const stop = STOPS[at];
-  const t = TOOL[stop.tool];
   const go = (i: number) => {
     const el = wrap.current;
     if (!el) return;
-    const y = el.getBoundingClientRect().top + window.scrollY + ((i + 0.5) / n) * (el.offsetHeight - window.innerHeight);
+    const f = 0.04 + (i / (n - 1)) * 0.92;
+    const y = el.getBoundingClientRect().top + window.scrollY + f * (el.offsetHeight - window.innerHeight);
     window.scrollTo({ top: y, behavior: reduce ? 'auto' : 'smooth' });
   };
-  const push = reduce ? 0 : 1;
-  const V = stop.Visual;
   return (
-    <div ref={wrap} className="relative" style={{ height: `calc(${n} * 80svh + 20svh)` }}>
-      <div className="sticky top-0 flex h-[100svh] flex-col px-3 pb-3 pt-[76px] md:px-6 md:pb-5 md:pt-[84px]" style={{ fontFamily: 'Inter, system-ui, sans-serif' }}>
-        <motion.div
-          className="relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-[28px] text-white md:rounded-[36px]"
-          animate={{ backgroundColor: t.surface }}
-          transition={{ duration: reduce ? 0 : 0.6, ease: EASE }}
-        >
-          <div className="grid min-h-0 flex-1 grid-rows-[auto_minmax(0,1fr)] gap-4 p-5 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:grid-rows-1 md:gap-8 md:px-10 md:py-6 lg:px-14">
-            <div className="relative flex min-w-0 flex-col justify-center">
-              <div className="mb-3 flex items-center gap-3 text-[13px] tabular-nums md:mb-6" style={{ opacity: 0.7 }}>
-                <span>{String(at + 1).padStart(2, '0')}</span>
-                <span className="h-px w-8 bg-current opacity-50" />
-                <span>{String(n).padStart(2, '0')}</span>
-              </div>
-              <AnimatePresence mode="popLayout" initial={false} custom={dir}>
-                <motion.div
-                  key={stop.id}
-                  initial={{ opacity: 0, y: 28 * dir * push }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -20 * dir * push }}
-                  transition={{ duration: 0.5, ease: EASE }}
-                >
-                  <div className="mb-3 flex items-center gap-2.5 md:mb-4">
-                    <Mark tool={stop.tool} size={28} />
-                    <span className="text-[15px] font-semibold">{stop.tool}</span>
-                    <span className="text-[14px] opacity-60">{tr(stop.kind[0], stop.kind[1])}</span>
-                  </div>
-                  <h3 className="max-w-[16ch] text-[26px] leading-[1.08] md:text-[40px] lg:text-[46px]">{tr(stop.title[0], stop.title[1])}</h3>
-                  <p className="mt-4 max-w-[34rem] text-[15px] leading-snug text-white/75 md:mt-5 md:text-[17px]">{tr(stop.how[0], stop.how[1])}</p>
-                  <p className="mt-4 hidden max-w-[34rem] items-start gap-2.5 text-[14px] leading-snug md:flex md:text-[15px]">
-                    <span className="mt-[7px] h-[2px] w-5 flex-none rounded-full" style={{ background: t.accent }} />
-                    <span>
-                      <span className="text-white/55">{tr('What stays mine: ', 'ما يبقى لي: ')}</span>
-                      {tr(stop.mine[0], stop.mine[1])}
-                    </span>
-                  </p>
-                </motion.div>
-              </AnimatePresence>
-            </div>
-
-            <div className="relative grid min-h-0 place-items-center" aria-hidden>
-              <AnimatePresence initial={false} custom={dir}>
-                <motion.div
-                  key={stop.id}
-                  className="absolute inset-0 grid place-items-center"
-                  initial={{ x: `${30 * dir * push}%`, opacity: push ? 0 : 1 }}
-                  animate={{ x: '0%', opacity: 1 }}
-                  exit={{ x: `${-20 * dir * push}%`, opacity: 0 }}
-                  transition={{ duration: 0.7, ease: EASE }}
-                >
-                  {stop.fit ? (
-                    <Fit w={stop.fit}>
-                      <V on />
-                    </Fit>
-                  ) : (
-                    <V on />
-                  )}
-                </motion.div>
-              </AnimatePresence>
-            </div>
-          </div>
-
-          <div className="mx-5 mb-4 md:mx-14 md:mb-6">
-            <div className="mb-2 flex items-center justify-between gap-4 text-[13px] md:text-[14px]">
-              <span className="flex min-w-0 items-center gap-2 opacity-70">
-                <ArrowDown size={14} className="shrink-0" aria-hidden />
-                {at < n - 1 ? tr('AI drafts. I decide.', 'الذكاء الاصطناعي يقترح، وأنا أقرر.') : tr('Last stop. Keep scrolling', 'المحطة الأخيرة. تابع التمرير')}
-              </span>
-              {at < n - 1 && (
-                <button type="button" onClick={() => go(at + 1)} className="flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap font-semibold">
-                  <span className="font-normal opacity-60">{tr('Next', 'التالي')}</span>
-                  <Mark tool={STOPS[at + 1].tool} size={26} />
-                  <span className="hidden sm:inline">{STOPS[at + 1].tool}</span>
-                  <ArrowRight size={14} aria-hidden className="rtl:-scale-x-100" />
-                </button>
-              )}
-            </div>
-            <nav ref={road} aria-label={tr('How I work with AI', 'كيف أعمل مع الذكاء الاصطناعي')} className="relative" style={{ height: ROAD_H + 46 }} dir="ltr">
-              <svg width={roadW} height={ROAD_H} className="absolute left-0 top-0 overflow-visible" aria-hidden>
-                <path d={roadD(roadW)} fill="none" stroke="currentColor" strokeOpacity={0.22} strokeWidth={2} strokeDasharray="2 7" strokeLinecap="round" />
-                <motion.path d={roadD(roadW)} fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" style={{ pathLength: along }} />
-              </svg>
-              <motion.span aria-hidden className="pointer-events-none absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-current" style={{ left, top }} />
-              {STOPS.map((s, i) => {
-                const tt = (i + 0.5) / n;
-                const on = i === at;
-                return (
-                  <button
-                    key={s.id}
-                    type="button"
-                    onClick={() => go(i)}
-                    aria-current={on ? 'step' : undefined}
-                    aria-label={`${s.tool}: ${tr(s.title[0], s.title[1])}`}
-                    className="absolute flex -translate-x-1/2 flex-col items-center"
-                    style={{ left: `${tt * 100}%`, top: roadY(tt) - 22 }}
-                  >
-                    <span className="grid place-items-center" style={{ width: 56, height: 56, margin: -6 }}>
-                      <span
-                        className="grid place-items-center rounded-full transition-all duration-300"
-                        style={{ width: on ? 52 : 40, height: on ? 52 : 40, background: t.surface, boxShadow: on ? '0 0 0 3px #fff' : '0 0 0 2px currentColor' }}
-                      >
-                        <Mark tool={s.tool} size={on ? 44 : 34} />
-                      </span>
-                    </span>
-                    <span
-                      className={`items-center whitespace-nowrap text-[13px] transition-opacity duration-300 ${on ? 'flex' : 'hidden md:flex'}`}
-                      style={{ marginTop: ROAD_H / 2 + 10 - roadY(tt) + (on ? 6 : 0), opacity: on ? 1 : i < at ? 0.5 : 0.7, fontWeight: on ? 650 : 500 }}
-                    >
-                      {tr(s.kind[0], s.kind[1])}
-                    </span>
-                  </button>
-                );
-              })}
-            </nav>
-          </div>
-
-          <div
-            aria-hidden
-            className="pointer-events-none absolute bottom-[150px] right-3 top-6 hidden w-14 overflow-hidden md:block lg:right-5"
-            style={{ maskImage: 'linear-gradient(to bottom, transparent, #000 18%, #000 82%, transparent)', WebkitMaskImage: 'linear-gradient(to bottom, transparent, #000 18%, #000 82%, transparent)' }}
-          >
-            <motion.div className="absolute inset-x-0 top-0" style={{ y: reduce ? 0 : rulerY }}>
-              {Array.from({ length: 14 * n + 40 }, (_, k) => (
-                <div key={k} className="flex h-3 items-center justify-end">
-                  <span className="block bg-current" style={{ height: 1, width: k % 14 === 0 ? 26 : k % 7 === 0 ? 16 : 9, opacity: k % 14 === 0 ? 0.7 : 0.3 }} />
-                </div>
-              ))}
-            </motion.div>
-            <div className="absolute inset-x-0 top-1/2 flex -translate-y-1/2 items-center justify-end gap-2">
-              <span className="text-[11px] font-semibold tabular-nums">{String(at + 1).padStart(2, '0')}</span>
-              <span className="block h-[2px] w-8 rounded-full" style={{ background: t.accent }} />
-            </div>
-          </div>
+    <div ref={wrap} className="relative" style={{ height: `${n * 90 + 20}svh` }}>
+      <div ref={view} className="sticky top-0 flex h-[100svh] flex-col overflow-hidden pb-3 pt-[76px] md:pb-5 md:pt-[84px]" style={{ fontFamily: 'Inter, system-ui, sans-serif' }}>
+        {/* the track: scrolling down moves it sideways */}
+        <motion.div ref={track} dir="ltr" className="flex min-h-0 flex-1 gap-4 md:gap-6" style={{ x, paddingLeft: span.pad, paddingRight: span.pad }}>
+          {STOPS.map((s, i) => (
+            <Panel key={s.id} stop={s} i={i} n={n} pos={pos} on={i === at} />
+          ))}
         </motion.div>
+
+        {/* progress: a line that fills in the current stop's colour, then the road of tools */}
+        <div className="mx-auto mt-4 w-full max-w-[1180px] px-5 text-white md:mt-5 md:px-10">
+          <div className="mb-3 flex items-center justify-between gap-4 text-[13px] md:text-[14px]">
+            <span className="flex min-w-0 items-center gap-2 opacity-70">
+              <ArrowDown size={14} className="shrink-0" aria-hidden />
+              {at < n - 1 ? tr('Keep scrolling. AI drafts, I decide.', 'تابع التمرير. الذكاء الاصطناعي يقترح، وأنا أقرر.') : tr('Last stop. Keep scrolling', 'المحطة الأخيرة. تابع التمرير')}
+            </span>
+            {at < n - 1 && (
+              <button type="button" onClick={() => go(at + 1)} className="flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap font-semibold">
+                <span className="font-normal opacity-60">{tr('Next', 'التالي')}</span>
+                <Mark tool={STOPS[at + 1].tool} size={24} />
+                <span className="hidden sm:inline">{tr(STOPS[at + 1].kind[0], STOPS[at + 1].kind[1])}</span>
+                <ArrowRight size={14} aria-hidden className="rtl:-scale-x-100" />
+              </button>
+            )}
+          </div>
+          <nav ref={road} aria-label={tr('How I work with AI', 'كيف أعمل مع الذكاء الاصطناعي')} className="relative" style={{ height: ROAD_H + 40 }} dir="ltr">
+            <svg width={roadW} height={ROAD_H} className="absolute left-0 top-0 overflow-visible" aria-hidden>
+              <path d={roadD(roadW)} fill="none" stroke="currentColor" strokeOpacity={0.22} strokeWidth={2} strokeDasharray="2 7" strokeLinecap="round" />
+              <motion.path d={roadD(roadW)} fill="none" stroke={stop.bg} strokeWidth={3} strokeLinecap="round" style={{ pathLength: along, transition: 'stroke .5s' }} />
+            </svg>
+            <motion.span aria-hidden className="pointer-events-none absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full" style={{ left, top, background: stop.bg }} />
+            {STOPS.map((s, i) => {
+              const tt = (i + 0.5) / n;
+              const on = i === at;
+              const done = i < at;
+              return (
+                <button
+                  key={s.id}
+                  type="button"
+                  onClick={() => go(i)}
+                  aria-current={on ? 'step' : undefined}
+                  aria-label={`${s.tool}: ${tr(s.title[0], s.title[1])}`}
+                  className="absolute flex -translate-x-1/2 flex-col items-center"
+                  style={{ left: `${tt * 100}%`, top: roadY(tt) - 22 }}
+                >
+                  <span className="grid place-items-center" style={{ width: 56, height: 56, margin: -6 }}>
+                    <span
+                      className="grid place-items-center rounded-full transition-all duration-300"
+                      style={{ width: on ? 52 : 40, height: on ? 52 : 40, background: done || on ? s.bg : '#000', boxShadow: on ? '0 0 0 3px #fff' : `0 0 0 2px ${done ? s.bg : 'rgba(255,255,255,0.5)'}` }}
+                    >
+                      <Mark tool={s.tool} size={on ? 44 : 34} />
+                    </span>
+                  </span>
+                  <span
+                    className={`items-center whitespace-nowrap text-[13px] transition-opacity duration-300 ${on ? 'flex' : 'hidden md:flex'}`}
+                    style={{ marginTop: ROAD_H / 2 + 6 - roadY(tt) + (on ? 6 : 0), opacity: on ? 1 : done ? 0.55 : 0.75, fontWeight: on ? 650 : 500 }}
+                  >
+                    {tr(s.kind[0], s.kind[1])}
+                  </span>
+                </button>
+              );
+            })}
+          </nav>
+        </div>
       </div>
     </div>
   );
