@@ -202,7 +202,7 @@ export function Projects({ onProjectClick }: ProjectsProps) {
       <CaseReel projects={projects} onOpen={onProjectClick} />
 
       {/* how I work with AI, built like the Shots stage */}
-      <AIWorkflow />
+      <AIWorkflow onOpen={onProjectClick} />
     </section>
   );
 }
