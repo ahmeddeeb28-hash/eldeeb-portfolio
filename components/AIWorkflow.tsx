@@ -1,8 +1,9 @@
 import { motion, useMotionValueEvent, useReducedMotion, useScroll, useTransform, type MotionValue } from 'motion/react';
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { useLang } from '../lib/i18n';
 import { SectionHeader } from './SectionHeader';
 import { IPhone } from './IPhone';
+import { BrandMark } from './BrandMarks';
 import { SaryPhone } from './case-studies/sary/SaryPhone';
 import { FreshPhone, type PhoneState } from './case-studies/fresh/FreshPhone';
 
@@ -21,21 +22,11 @@ type T2 = [string, string];
 type Flow = { input: T2; ai: T2; gate: T2; output: T2 };
 type Stop = { id: string; stage: T2; tools: Tool[]; title: T2; flow: Flow; bg: string; ink: string; fit?: number; Visual: (p: { on: boolean }) => ReactNode };
 
-const TOOL: Record<Tool, { surface: string; accent: string; ink: string; mark: ReactNode }> = {
-  Claude: { surface: '#2A1912', accent: '#D97757', ink: '#2A1912', mark: <span className="font-serif text-[1.05em] leading-none">C</span> },
-  ChatGPT: { surface: '#0C2620', accent: '#10A37F', ink: '#0C2620', mark: <span className="font-bold leading-none">G</span> },
-  Figma: { surface: '#1C1530', accent: '#A259FF', ink: '#1C1530', mark: <span className="font-bold leading-none">F</span> },
-  'Claude Code': { surface: '#161514', accent: '#D97757', ink: '#161514', mark: <span className="font-mono text-[0.8em] font-bold leading-none">&gt;_</span> },
-};
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
 function Mark({ tool, size = 32, ring }: { tool: Tool; size?: number; ring?: string }) {
-  return (
-    <span className="grid shrink-0 place-items-center rounded-full text-white" style={{ width: size, height: size, background: TOOL[tool].accent, fontSize: size * 0.5, boxShadow: ring ? `0 0 0 2px ${ring}` : undefined }} aria-hidden>
-      {TOOL[tool].mark}
-    </span>
-  );
+  return <BrandMark tool={tool} size={size} ring={ring} />;
 }
 
 /* a desktop window, for the tools that aren't phones */
@@ -346,31 +337,58 @@ const STOPS: Stop[] = [
   },
 ];
 
-/* the Double Diamond as the section's map: a dot runs along it as the
-   panels move, each stage lights up, and the gates sit at the points */
-const DD = { w: 520, h: 64 };
-const DD_PATH = `M8,32 L134,6 L260,32 L134,58 Z M260,32 L386,6 L512,32 L386,58 Z`;
-const DD_X = [71, 197, 323, 449];
+/* the Double Diamond as the section's map. Each half is its stage's
+   shape in its stage's colour: Discover opens out, Define closes in,
+   then Develop and Deliver. A stage fills as you reach it, so the map
+   grows in colour as you scroll; the gates sit at the two points. */
+const DD = { w: 520, h: 100 };
+const C = 50;
+const HALVES = [
+  '8,50 134,4 134,96',
+  '134,4 260,50 134,96',
+  '260,50 386,4 386,96',
+  '386,4 512,50 386,96',
+];
+/* where each stage's logo and label sit along the map */
+const DD_X = [92, 176, 344, 428];
 function DiamondMap({ pos, at, onGo }: { pos: MotionValue<number>; at: number; onGo: (i: number) => void }) {
   const { tr } = useLang();
-  /* the dot sits on each stage's label at whole stops, and travels between them */
-  const x = useTransform(pos, (p) => {
-    const k = Math.min(DD_X.length - 2, Math.floor(p));
-    return DD_X[k] + (DD_X[k + 1] - DD_X[k]) * (p - k);
-  });
+  const id = 'dd' + useId().replace(/[^a-zA-Z0-9_-]/g, '');
+  /* the wipe: a stage is full once you're on it */
+  const wipe = useTransform(pos, (p) => 126 + 126 * Math.min(STOPS.length - 1, Math.max(0, p)));
   return (
-    <nav aria-label={tr('Framework stages', 'مراحل الإطار')} className="mx-auto w-full max-w-[560px] px-4 text-white" dir="ltr">
-      <svg viewBox={`0 0 ${DD.w} ${DD.h}`} className="block h-auto w-full overflow-visible" aria-hidden>
-        <path d={DD_PATH} fill="none" stroke="currentColor" strokeOpacity={0.25} strokeWidth={1.5} />
-        <line x1="8" y1="32" x2="512" y2="32" stroke="currentColor" strokeOpacity={0.15} strokeWidth={1} strokeDasharray="2 5" />
-        <motion.line x1={DD_X[0]} y1="32" x2={x} y2="32" stroke={STOPS[at].bg} strokeWidth={2.5} strokeLinecap="round" />
-        {/* the gates: where the call is mine */}
-        {[260, 512].map((gx) => (
-          <rect key={gx} x={gx - 5} y={27} width={10} height={10} transform={`rotate(45 ${gx} 32)`} fill="#000" stroke="currentColor" strokeOpacity={0.7} strokeWidth={1.5} />
+    <nav aria-label={tr('Framework stages', 'مراحل الإطار')} className="mx-auto w-full max-w-[600px] px-4 text-white" dir="ltr">
+      <div className="relative">
+        <svg viewBox={`0 0 ${DD.w} ${DD.h}`} className="block h-auto w-full overflow-visible" aria-hidden>
+          <defs>
+            <clipPath id={`${id}-w`}>
+              <motion.rect x={8} y={0} height={DD.h} width={wipe} />
+            </clipPath>
+          </defs>
+          {HALVES.map((pts, i) => (
+            <polygon key={`b${i}`} points={pts} fill={STOPS[i].bg} fillOpacity={0.14} stroke={STOPS[i].bg} strokeOpacity={0.45} strokeWidth={1.2} strokeLinejoin="round" />
+          ))}
+          <g clipPath={`url(#${id}-w)`}>
+            {HALVES.map((pts, i) => (
+              <polygon key={`f${i}`} points={pts} fill={STOPS[i].bg} stroke={STOPS[i].bg} strokeWidth={1.2} strokeLinejoin="round" />
+            ))}
+          </g>
+          {/* the gates: where the call is mine */}
+          {[260, 512].map((gx) => (
+            <rect key={gx} x={gx - 6} y={C - 6} width={12} height={12} transform={`rotate(45 ${gx} ${C})`} fill="#fff" stroke="#000" strokeWidth={2} />
+          ))}
+        </svg>
+        {STOPS.map((s, i) => (
+          <span key={s.id} className="pointer-events-none absolute top-1/2 -translate-x-1/2 -translate-y-1/2 transition-transform duration-300" style={{ left: `${(DD_X[i] / DD.w) * 100}%`, transform: `translate(-50%, -50%) scale(${i === at ? 1.15 : 0.9})` }}>
+            <span className="flex -space-x-1.5">
+              {s.tools.map((t) => (
+                <Mark key={t} tool={t} size={24} ring={i <= at ? '#fff' : undefined} />
+              ))}
+            </span>
+          </span>
         ))}
-        <motion.circle r={6} cx={x} cy={32} fill={STOPS[at].bg} stroke="#fff" strokeWidth={2} />
-      </svg>
-      <div className="relative mt-1 h-11">
+      </div>
+      <div className="relative mt-2 h-11">
         {STOPS.map((s, i) => (
           <button
             key={s.id}
@@ -378,7 +396,7 @@ function DiamondMap({ pos, at, onGo }: { pos: MotionValue<number>; at: number; o
             onClick={() => onGo(i)}
             aria-current={i === at ? 'step' : undefined}
             className="absolute top-0 flex min-h-11 -translate-x-1/2 items-start justify-center whitespace-nowrap text-[13px] transition-opacity duration-300 md:text-[14px]"
-            style={{ left: `${(DD_X[i] / DD.w) * 100}%`, opacity: i === at ? 1 : i < at ? 0.55 : 0.7, fontWeight: i === at ? 650 : 500, color: i === at ? s.bg : undefined }}
+            style={{ left: `${(DD_X[i] / DD.w) * 100}%`, opacity: i === at ? 1 : i < at ? 0.7 : 0.5, fontWeight: i === at ? 650 : 500, color: i <= at ? s.bg : undefined }}
           >
             {tr(s.stage[0], s.stage[1])}
           </button>
