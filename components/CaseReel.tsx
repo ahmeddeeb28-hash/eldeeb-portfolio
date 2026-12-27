@@ -1,13 +1,12 @@
 import { AnimatePresence, motion, useInView, useMotionValueEvent, useReducedMotion, useScroll, useTransform, type MotionValue } from 'motion/react';
 import { useLang } from '../lib/i18n';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ArrowUpRight, Leaf } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
 import { FUNNEL } from './case-studies/report/ReportData';
 import { SaryPhone } from './case-studies/sary/SaryPhone';
 import { FreshPhone, type PhoneState } from './case-studies/fresh/FreshPhone';
 import { DesktopFrame, PreviewView, type ModeId } from './case-studies/sampo/SampoUI';
 import { track } from '../lib/analytics';
-import { SARY_LOGO_PATH } from './case-studies/sary/saryLogoPath';
 
 /* ── Case reel ───────────────────────────────────────
    The Work section as one scroll sequence. Each case is a large card
@@ -435,107 +434,6 @@ const STAGE: Record<string, (props: { p: MotionValue<number> }) => ReactNode> = 
   'fresh-order-placed': FreshStage,
 };
 
-/* ── the four brand marks ─────────────────────────────────────────── */
-
-function SaryWord({ color, h }: { color: string; h: number }) {
-  return (
-    <svg viewBox="0 0 64 32" style={{ height: h, width: h * 2 }} aria-label="Sary">
-      <path fillRule="evenodd" clipRule="evenodd" d={SARY_LOGO_PATH} fill={color} />
-    </svg>
-  );
-}
-
-function SampoSquare({ size, color, cut }: { size: number; color: string; cut: string }) {
-  return (
-    <span
-      className="grid place-items-center font-black italic flex-none"
-      style={{ width: size, height: size, borderRadius: size * 0.28, fontSize: size * 0.56, background: color, color: cut }}
-    >
-      S
-    </span>
-  );
-}
-
-function FreshWord({ color, size }: { color: string; size: number | string }) {
-  return (
-    <span className="inline-flex items-center gap-[0.12em] font-extrabold tracking-[-0.04em] leading-none" style={{ color, fontSize: size }} aria-label="fresh">
-      <Leaf style={{ width: '0.85em', height: '0.85em' }} strokeWidth={2.6} />
-      fresh
-    </span>
-  );
-}
-
-/* The logo in a tone of the card's own colour; the brand is still
-   named for screen readers. */
-type Engrave = { ink: string; cut: string };
-/* Each ink clears 4.5:1 against the card behind it (measured on the
-   colour where the lockup sits), so the logo and the "Q4 ’22 report"
-   text stay readable. */
-const ENGRAVE: Record<string, Engrave> = {
-  'vault-split': {
-    ink: '#A9EB60', // 11:1 on #16280F
-    cut: '#16280F',
-  },
-  'sary-design-leadership': {
-    ink: '#0343F8', // 6.9:1 on #F2F3EE
-    cut: '#F2F3EE',
-  },
-  'sary-repeat-customers': {
-    ink: '#C0C7DF', // 6.4:1 on #1D368D
-    cut: '#1D368D',
-  },
-  'sary-usability-report': {
-    ink: '#4860A1', // 5.6:1 on #F2F6FB
-    cut: '#F2F6FB',
-  },
-  'sampo-ai-pricing': {
-    ink: '#ACA8DF', // 6.8:1 on #211A60
-    cut: '#211A60',
-  },
-  'fresh-order-placed': {
-    ink: '#2E7355', // 5.1:1 on #E6F6ED
-    cut: '#E6F6ED',
-  },
-};
-
-/* the lockup at the top of each card */
-const LOCKUP: Record<string, (e: Engrave) => ReactNode> = {
-  'sary-design-leadership': (e) => (
-    <span className="text-[15px] md:text-base font-bold" style={{ color: e.ink }}>
-      Leadership playbook
-    </span>
-  ),
-  'sary-repeat-customers': (e) => <SaryWord color={e.ink} h={40} />,
-  'sary-usability-report': (e) => (
-    <span className="inline-flex items-center gap-2.5">
-      <SaryWord color={e.ink} h={38} />
-      <span className="h-5 w-[2px] rounded-full" style={{ background: e.ink }} />
-      <span className="text-[15px] font-bold" style={{ color: e.ink }}>
-        Q4 ’22 report
-      </span>
-    </span>
-  ),
-  'sampo-ai-pricing': (e) => (
-    <span className="inline-flex items-center gap-2.5">
-      <SampoSquare size={32} color={e.ink} cut={e.cut} />
-      <b className="text-[16px]" style={{ color: e.ink }}>
-        Sampo AI
-      </b>
-    </span>
-  ),
-  'vault-split': (e) => (
-    <span className="inline-flex items-center gap-2.5">
-      <svg viewBox="0 0 24 24" width={26} height={26} aria-hidden>
-        <circle cx="12" cy="12" r="8.5" fill="none" stroke={e.ink} strokeWidth="3.2" strokeDasharray="44 10" strokeLinecap="round" transform="rotate(-60 12 12)" />
-      </svg>
-      <span className="text-[17px] font-bold tracking-[-0.01em]" style={{ color: e.ink }}>
-        Vault Split
-      </span>
-    </span>
-  ),
-  'fresh-order-placed': (e) => <FreshWord color={e.ink} size={30} />,
-};
-
 /* ── themes: each card dressed in its own product ───────────────────
    Sary in its navy with the wordmark, the report as a printed page,
    Sampo in indigo with its mode dial, fresh in its own mint. One
@@ -636,8 +534,55 @@ const THEMES: Record<string, Theme> = {
   },
 };
 
+/* ── the cover: a cream card, with the app in its own colour panel ──
+   The words sit on paper and the product sits in a panel of its own
+   colour, like a cover. The chip names the product, the proof slot
+   carries the case study's own numbers. */
+const PAPER = '#FFFDF9';
+const COVER_INK = '#1A1712';
+const COVER_SUB = '#5B554B';
+const LINE = 'rgba(26,23,18,0.12)';
+
+/* each accent clears 4.5:1 on the paper */
+const COVER: Record<string, { accent: string; panel: string; tag: string; tagAr: string }> = {
+  'sary-design-leadership': { accent: '#0343F8', panel: '#DDE4F7', tag: 'Leadership playbook', tagAr: 'دليل القيادة' },
+  'sary-repeat-customers': { accent: '#1D368D', panel: '#1D368D', tag: 'Sary · Buy Again', tagAr: 'ساري · اطلب مجددًا' },
+  'sary-usability-report': { accent: '#1E3A8A', panel: '#DCE5F3', tag: 'Sary · Usability report', tagAr: 'ساري · تقرير سهولة الاستخدام' },
+  'sampo-ai-pricing': { accent: '#4338CA', panel: '#211A60', tag: 'Sampo AI · Pricing', tagAr: 'سامبو · التسعير' },
+  'vault-split': { accent: '#2D5A14', panel: '#16280F', tag: 'Vault Split · Concept', tagAr: 'فولت سبليت · فكرة' },
+  'fresh-order-placed': { accent: '#0E7A4E', panel: '#CDEBDA', tag: 'fresh · Order placed', tagAr: 'فريش · تم الطلب' },
+};
+
+const coverTheme = (th: Theme, accent: string): Theme => ({
+  ...th,
+  ink: COVER_INK,
+  sub: COVER_SUB,
+  beatOn: accent,
+  beatOff: LINE,
+  tile: { ...th.tile, border: LINE },
+});
+
+/* a chip with a few tabs peeking out behind it */
+function Tag({ children }: { children: ReactNode }) {
+  return (
+    <span className="relative inline-flex">
+      {[3, 2, 1].map((k) => (
+        <span
+          key={k}
+          aria-hidden
+          className="absolute inset-y-0 start-0 end-0 rounded-[12px] border"
+          style={{ transform: `translateX(calc(${k * 9}px * var(--dir, 1)))`, background: PAPER, borderColor: LINE, opacity: 1 - k * 0.22 }}
+        />
+      ))}
+      <span className="relative rounded-[12px] border bg-white px-3.5 py-2 text-[14px] md:text-[15px] font-medium" style={{ borderColor: LINE, color: COVER_INK }}>
+        {children}
+      </span>
+    </span>
+  );
+}
+
 /* the numbers count up with the card's story */
-function Stats({ p, stats, th }: { p: MotionValue<number>; stats: Stat[]; th: Theme }) {
+function Stats({ p, stats, th, size = 'clamp(56px,6vw,104px)' }: { p: MotionValue<number>; stats: Stat[]; th: Theme; size?: string }) {
   const v = useStep(p);
   const t = clamp01(v / 0.45);
   const eased = 1 - Math.pow(1 - t, 3);
@@ -650,7 +595,7 @@ function Stats({ p, stats, th }: { p: MotionValue<number>; stats: Stat[]; th: Th
   return (
     <div className="flex items-end gap-8 xl:gap-12">
       <div className="min-w-0">
-        <p dir="ltr" className="font-extrabold tabular-nums leading-[0.85] tracking-[-0.06em] whitespace-nowrap text-[clamp(56px,6vw,104px)] rtl:text-right" style={{ color: th.beatOn }}>
+        <p dir="ltr" className="font-extrabold tabular-nums leading-[0.85] tracking-[-0.06em] whitespace-nowrap rtl:text-right" style={{ color: th.beatOn, fontSize: size }}>
           {show(lead)}
         </p>
         <p className="text-sm md:text-base mt-3 leading-snug" style={{ color: th.sub }}>
@@ -721,7 +666,9 @@ function Card({
   const { isAr, tr } = useLang();
   const copy = isAr && COPY_AR[project.id] ? { ...COPY[project.id], ...COPY_AR[project.id] } : COPY[project.id];
   const stats = STATS[project.id]?.map((s, k) => (isAr && STATS_AR[project.id]?.[k] ? { ...s, ...STATS_AR[project.id][k] } : s));
-  const th = THEMES[project.id];
+  const base = THEMES[project.id];
+  const cv = COVER[project.id];
+  const th = coverTheme(base, cv.accent);
   const Stage = STAGE[project.id];
   const x = useTransform(enter, [0, 1], [right ? '14%' : '-14%', '0%']);
   const rot = useTransform(enter, [0, 1], [right ? 4 : -4, 0]);
@@ -744,60 +691,57 @@ function Card({
     >
       <motion.div
         onClick={onOpen}
-        className={`relative h-full w-full overflow-hidden rounded-[32px] grid grid-rows-[auto_minmax(0,1fr)] lg:grid-rows-1 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1.2fr)] ${onOpen ? 'cursor-pointer' : ''}`}
+        className={`relative h-full w-full overflow-hidden rounded-[30px] md:rounded-[40px] grid grid-rows-[auto_minmax(0,1fr)] lg:grid-rows-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.12fr)] gap-2 md:gap-4 p-2.5 md:p-4 lg:p-5 ${onOpen ? 'cursor-pointer' : ''}`}
         style={{
           x: reduced ? 0 : x,
           rotate: reduced ? 0 : rot,
           scale: reduced ? 1 : scale,
           transformOrigin: right ? '100% 0%' : '0% 0%',
-          background: th.bg,
-          border: `1px solid ${th.border}`,
+          background: PAPER,
+          border: `1px solid ${LINE}`,
           boxShadow: '0 -30px 60px -30px rgba(0,0,0,0.9)',
         }}
       >
-        {th.decor}
-        {/* the story side */}
-        <div className="relative z-10 flex flex-col justify-between gap-5 p-6 md:p-10 lg:p-12">
+        {/* the words, on paper */}
+        <div className="relative z-10 flex flex-col justify-between gap-5 p-4 md:p-6 lg:p-8 rtl:[--dir:-1]">
           <div>
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mb-5 md:mb-6">
-              {LOCKUP[project.id] && (
-                <span className="inline-flex">
-                  {LOCKUP[project.id](ENGRAVE[project.id])}
-                </span>
-              )}
+            <div className="mb-5 md:mb-7">
+              <Tag>{isAr ? cv.tagAr : cv.tag}</Tag>
             </div>
-            <h3 className="font-extrabold tracking-[-0.05em] leading-[0.95] max-w-[12ch]" style={{ fontSize: 'clamp(36px, 4.4vw, 80px)', color: th.ink }}>{copy.name}</h3>
-            <p className="text-base md:text-xl leading-snug mt-4 md:mt-5 max-w-xl tracking-[-0.01em]" style={{ color: th.sub }}>{copy.line}</p>
+            <h3 className="leading-[1.02] max-w-[14ch]" style={{ fontSize: 'clamp(32px, 3.6vw, 62px)', color: COVER_INK }}>
+              {copy.name}
+            </h3>
+            <p className="text-base md:text-[19px] leading-snug mt-4 md:mt-6 max-w-[34rem]" style={{ color: '#2C2822' }}>
+              {copy.line}
+            </p>
           </div>
-          {stats && (
-            <div className="hidden lg:block">
-              <Stats p={story} stats={stats} th={th} />
-            </div>
-          )}
-          <div className="grid gap-5">
+          <div className="grid gap-6">
+            {stats && (
+              <div className="hidden lg:block">
+                <Stats p={story} stats={stats} th={th} size="clamp(44px,4.4vw,76px)" />
+              </div>
+            )}
             <div className="hidden lg:block">
               <Beat p={story} beats={copy.beats} th={th} />
             </div>
-            <div className="grid justify-items-start gap-3">
-              {onOpen && (
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onOpen();
-                  }}
-                  className="group flex-none w-fit inline-flex items-center gap-2 rounded-full text-[15px] font-semibold pl-6 pr-5 py-3 transition-transform hover:scale-[1.03] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
-                  style={{ background: th.btn.bg, color: th.btn.ink, outlineColor: th.btn.bg }}
-                >
-                  {tr('View case', 'عرض الدراسة')}
-                  <ArrowUpRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 rtl:-scale-x-100" />
-                </button>
-              )}
-            </div>
+            {onOpen && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onOpen();
+                }}
+                className="group flex-none w-fit inline-flex items-center gap-2 rounded-full text-[15px] md:text-base font-semibold ps-6 pe-5 py-3 md:py-3.5 transition-transform hover:scale-[1.03] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+                style={{ background: cv.accent, color: '#FFFFFF', outlineColor: cv.accent }}
+              >
+                {tr('View case', 'عرض الدراسة')}
+                <ArrowUpRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 rtl:-scale-x-100" />
+              </button>
+            )}
           </div>
         </div>
-        {/* the app */}
-        <div className="relative min-h-0" aria-hidden dir="ltr">
+        {/* the app, in its own colour */}
+        <div className="relative min-h-0 overflow-hidden rounded-[22px] md:rounded-[30px]" style={{ background: cv.panel }} aria-hidden dir="ltr">
           {Stage && <Stage p={story} />}
         </div>
         {/* sinks back as the next card covers it */}
