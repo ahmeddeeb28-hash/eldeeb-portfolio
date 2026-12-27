@@ -360,62 +360,152 @@ function Flank({ on, onClick, label }: { on: boolean; onClick: () => void; label
   );
 }
 
-/* where each stage's logo and label sit along the map */
-const DD_X = [92, 176, 344, 428];
+/* where each stage's label sits along the map */
+const DD_X = [71, 197, 323, 449];
+
+/* Ideas through gates. A swarm of dots (ideas) runs along the Double
+   Diamond with the scroll: it spreads in Discover and Develop and narrows
+   in Define and Deliver. At each point a gate stays shut until my "d."
+   stamps it open; only the chosen ideas pass, the rest drop away, and
+   one idea comes out the end. The dots are illustrative, not data. */
+const IDEAS = (() => {
+  let a = 7;
+  const rnd = () => {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const list = Array.from({ length: 26 }, (_, k) => ({ o: (rnd() * 2 - 1) * 0.9, lag: 4 + rnd() * 52, k }));
+  /* the seven closest to the middle pass the first gate, the closest of those the second */
+  const byMid = [...list].sort((x, y) => Math.abs(x.o) - Math.abs(y.o));
+  const pass1 = new Set(byMid.slice(0, 7).map((d) => d.k));
+  const pass2 = byMid[0].k;
+  return list.map((d) => ({ ...d, pass1: pass1.has(d.k), pass2: d.k === pass2 }));
+})();
+const G1 = 260;
+const G2 = 512;
+/* half the diamond's height at x, a little inside its edge */
+const env = (x: number) => {
+  const h = 40;
+  if (x <= 8 || x >= G2) return 0;
+  const l = x < G1 ? x - 8 : x - G1;
+  return (l <= 126 ? l / 126 : (252 - l) / 126) * h;
+};
+/* the front of the swarm, in map x: the middle of each stage when its panel is centred */
+const front = (p: number) => Math.max(0, Math.min(570, 8 + (p - 0.5) * 126));
+
 function DiamondMap({ pos, at: track, last, onGo }: { pos: MotionValue<number>; at: number; last: number; onGo: (i: number) => void }) {
   const at = track - 1;
   const { tr } = useLang();
+  const reduce = useReducedMotion();
   const id = 'dd' + useId().replace(/[^a-zA-Z0-9_-]/g, '');
-  /* the wipe: a stage is full once you're on it */
-  const wipe = useTransform(pos, (p) => (p < 0.5 ? 0 : 126 + 126 * Math.min(STOPS.length - 1, Math.max(0, p - 1))));
+  const wipe = useTransform(pos, (p) => Math.max(0, Math.min(504, front(p) - 8)));
+  const dots = useRef<(SVGCircleElement | null)[]>([]);
+  const [open, setOpen] = useState<[boolean, boolean]>([false, false]);
+  const paint = (p: number) => {
+    const F = front(p);
+    IDEAS.forEach((d, k) => {
+      const el = dots.current[k];
+      if (!el) return;
+      let x = F - d.lag;
+      let y = C + d.o * env(x);
+      let o = x <= 10 ? 0 : 1;
+      const drop = (gx: number) => {
+        const t = x - (gx - 8);
+        x = gx - 8 + Math.min(t, 12) * 0.35;
+        y = C + t * 0.9;
+        o = Math.max(0, 1 - t / 22);
+      };
+      if (!d.pass1 && x > G1 - 8) drop(G1);
+      else if (d.pass1 && !d.pass2 && x > G2 - 8) drop(G2);
+      else if (d.pass2 && x > G2) {
+        x = Math.min(x, G2 + 22);
+        y = C;
+      }
+      el.setAttribute('cx', x.toFixed(1));
+      el.setAttribute('cy', y.toFixed(1));
+      el.setAttribute('opacity', o.toFixed(2));
+    });
+    const g: [boolean, boolean] = [F > G1 - 14, F > G2 - 14];
+    setOpen((c) => (c[0] === g[0] && c[1] === g[1] ? c : g));
+  };
+  useMotionValueEvent(pos, 'change', paint);
+  useEffect(() => paint(pos.get()), []); // eslint-disable-line react-hooks/exhaustive-deps
+  /* called as a function, not a component, so its motion keeps state */
+  const gate = (gx: number, on: boolean) => (
+    <g key={gx}>
+      {/* the doors slide apart once the call is made */}
+      <motion.rect x={gx - 2} y={C - 15} width={4} height={14} rx={2} fill="#fff" initial={false} animate={{ y: on ? -14 : 0 }} transition={{ duration: reduce ? 0 : 0.5, ease: EASE }} />
+      <motion.rect x={gx - 2} y={C + 1} width={4} height={14} rx={2} fill="#fff" initial={false} animate={{ y: on ? 14 : 0 }} transition={{ duration: reduce ? 0 : 0.5, ease: EASE }} />
+      {/* my stamp */}
+      <motion.g initial={false} animate={{ opacity: on ? 1 : 0, scale: on ? 1 : 1.8 }} transition={{ duration: reduce ? 0 : 0.35, ease: EASE }} style={{ transformOrigin: `${gx}px ${C - 40}px`, transformBox: 'view-box' }}>
+        <circle cx={gx} cy={C - 40} r={10} fill="#fff" />
+        <text x={gx} y={C - 36.5} textAnchor="middle" fontSize={11} fontWeight={800} fill="#000" style={{ fontFamily: 'Inter, system-ui, sans-serif' }}>
+          d.
+        </text>
+      </motion.g>
+    </g>
+  );
   return (
     <nav aria-label={tr('Framework stages', 'مراحل الإطار')} className="mx-auto grid w-full max-w-[860px] grid-cols-2 items-center gap-x-2 px-3 text-white md:grid-cols-[auto_minmax(0,600px)_auto] md:gap-6" dir="ltr">
       <Flank on={track === 0} onClick={() => onGo(0)} label={tr('Why me', 'لماذا أنا')} />
       <div className="order-first col-span-2 md:order-none md:col-span-1">
-      <div className="relative">
-        <svg viewBox={`0 0 ${DD.w} ${DD.h}`} className="block h-auto w-full overflow-visible" aria-hidden>
-          <defs>
-            <clipPath id={`${id}-w`}>
-              <motion.rect x={8} y={0} height={DD.h} width={wipe} />
-            </clipPath>
-          </defs>
-          {HALVES.map((pts, i) => (
-            <polygon key={`b${i}`} points={pts} fill={STOPS[i].bg} fillOpacity={0.14} stroke={STOPS[i].bg} strokeOpacity={0.45} strokeWidth={1.2} strokeLinejoin="round" />
-          ))}
-          <g clipPath={`url(#${id}-w)`}>
+        <div className="relative pt-5">
+          <svg viewBox={`0 0 ${DD.w} ${DD.h}`} className="block h-auto w-full overflow-visible" aria-hidden>
+            <defs>
+              <clipPath id={`${id}-w`}>
+                <motion.rect x={8} y={0} height={DD.h} width={wipe} />
+              </clipPath>
+            </defs>
             {HALVES.map((pts, i) => (
-              <polygon key={`f${i}`} points={pts} fill={STOPS[i].bg} stroke={STOPS[i].bg} strokeWidth={1.2} strokeLinejoin="round" />
+              <polygon key={`b${i}`} points={pts} fill={STOPS[i].bg} fillOpacity={0.1} stroke={STOPS[i].bg} strokeOpacity={0.5} strokeWidth={1.2} strokeLinejoin="round" />
             ))}
-          </g>
-          {/* the gates: where the call is mine */}
-          {[260, 512].map((gx) => (
-            <rect key={gx} x={gx - 6} y={C - 6} width={12} height={12} transform={`rotate(45 ${gx} ${C})`} fill="#fff" stroke="#000" strokeWidth={2} />
-          ))}
-        </svg>
-        {STOPS.map((s, i) => (
-          <span key={s.id} className="pointer-events-none absolute top-1/2 -translate-x-1/2 -translate-y-1/2 transition-transform duration-300" style={{ left: `${(DD_X[i] / DD.w) * 100}%`, transform: `translate(-50%, -50%) scale(${i === at ? 1.15 : 0.9})` }}>
-            <span className="flex -space-x-1.5">
-              {s.tools.map((t) => (
-                <Mark key={t} tool={t} size={24} ring={i <= at ? '#fff' : undefined} />
+            <g clipPath={`url(#${id}-w)`}>
+              {HALVES.map((pts, i) => (
+                <polygon key={`f${i}`} points={pts} fill={STOPS[i].bg} fillOpacity={0.55} stroke={STOPS[i].bg} strokeWidth={1.2} strokeLinejoin="round" />
               ))}
-            </span>
-          </span>
-        ))}
-      </div>
-      <div className="relative mt-1 h-8 md:mt-2 md:h-11">
-        {STOPS.map((s, i) => (
-          <button
-            key={s.id}
-            type="button"
-            onClick={() => onGo(i + 1)}
-            aria-current={i === at ? 'step' : undefined}
-            className={`absolute top-0 min-h-11 -translate-x-1/2 items-start justify-center whitespace-nowrap text-[13px] transition-opacity duration-300 md:flex md:text-[14px] ${i === at ? 'flex' : 'hidden'}`}
-            style={{ left: `${(DD_X[i] / DD.w) * 100}%`, opacity: i === at ? 1 : i < at ? 0.7 : 0.5, fontWeight: i === at ? 650 : 500, color: i <= at ? s.bg : undefined }}
-          >
-            {tr(s.stage[0], s.stage[1])}
-          </button>
-        ))}
-      </div>
+            </g>
+            {IDEAS.map((d, k) => (
+              <circle
+                key={k}
+                ref={(el) => {
+                  dots.current[k] = el;
+                }}
+                r={d.pass2 ? 4 : 2.6}
+                fill="#fff"
+                stroke={d.pass2 ? '#F5B83D' : 'none'}
+                strokeWidth={d.pass2 ? 2 : 0}
+                opacity={0}
+              />
+            ))}
+            {gate(G1, open[0])}
+            {gate(G2, open[1])}
+          </svg>
+        </div>
+        <div className="relative mt-1 h-8 md:mt-2 md:h-11">
+          {STOPS.map((s, i) => (
+            <button
+              key={s.id}
+              type="button"
+              onClick={() => onGo(i + 1)}
+              aria-current={i === at ? 'step' : undefined}
+              className={`absolute top-0 min-h-11 -translate-x-1/2 items-start justify-center gap-1.5 whitespace-nowrap text-[13px] transition-opacity duration-300 md:flex md:text-[14px] ${i === at ? 'flex' : 'hidden'}`}
+              style={{ left: `${(DD_X[i] / DD.w) * 100}%`, opacity: i === at ? 1 : i < at ? 0.75 : 0.5, fontWeight: i === at ? 650 : 500, color: i <= at ? s.bg : undefined }}
+            >
+              <span className="mt-[1px] flex -space-x-1">
+                {s.tools.map((t) => (
+                  <Mark key={t} tool={t} size={16} />
+                ))}
+              </span>
+              {tr(s.stage[0], s.stage[1])}
+            </button>
+          ))}
+        </div>
+        <p className="mt-0.5 hidden text-center text-[12.5px] text-white/55 md:block">
+          {tr('AI widens the options. The gates open when I make the call.', 'الذكاء الاصطناعي يوسّع الخيارات، والبوابات تُفتح حين أتخذ القرار.')}
+        </p>
       </div>
       <Flank on={track > STOPS.length} onClick={() => onGo(track > STOPS.length ? last : STOPS.length + 1)} label={tr('Framework and proof', 'الإطار والدليل')} />
     </nav>
