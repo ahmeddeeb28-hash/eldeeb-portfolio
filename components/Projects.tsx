@@ -33,6 +33,7 @@ import { HIDDEN_PROJECTS } from './case-studies/registry';
 import { CaseReel } from './CaseReel';
 import { SectionHeader } from './SectionHeader';
 import { VisualHooks } from './VisualHooks';
+import { AIWorkflow } from './AIWorkflow';
 
 interface ProjectsProps {
   onProjectClick?: (id: string) => void;
@@ -199,6 +200,9 @@ export function Projects({ onProjectClick }: ProjectsProps) {
       {/* The case reel: large panels set left and right in turn, each
          playing its own story as it scrolls in. */}
       <CaseReel projects={projects} onOpen={onProjectClick} />
+
+      {/* how I work with AI, built like the Shots stage */}
+      <AIWorkflow />
     </section>
   );
 }

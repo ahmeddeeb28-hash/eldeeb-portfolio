@@ -106,9 +106,12 @@ export function SaryPhone({
   toast,
   slide = 0,
   bare,
+  device,
 }: {
   /* no bezel or corner radius: for slots that draw their own frame */
   bare?: boolean;
+  /* inside a real iPhone bezel: no frame and no drawn Dynamic Island */
+  device?: boolean;
   state: SaryState;
   width?: number;
   /* animation knobs used by the looping sequence */
@@ -140,7 +143,7 @@ export function SaryPhone({
           height: H,
           transform: `scale(${scale})`,
           transformOrigin: '0 0',
-          borderRadius: bare ? 0 : 56,
+          borderRadius: bare || device ? 0 : 56,
           overflow: 'hidden',
           background: '#fff',
           color: S.ink,
@@ -148,11 +151,11 @@ export function SaryPhone({
           fontSize: 14,
           lineHeight: 1.4,
           // black bezel, then a thin titanium band, like a current Pro Max
-          boxShadow: bare ? 'none' : '0 0 0 11px #07090C, 0 0 0 12.5px #6E7177, 0 0 0 14px #2B2E33',
+          boxShadow: bare || device ? 'none' : '0 0 0 11px #07090C, 0 0 0 12.5px #6E7177, 0 0 0 14px #2B2E33',
           isolation: 'isolate',
         }}
       >
-        <StatusBar />
+        <StatusBar island={!device} />
         {state === 'home' && <HomeScreen badge={count} />}
         {(state === 'hub' || state === 'added' || state === 'routine') && (
           <HubScreen pressed={pressed} added={isAdded} badge={count} flying={flying} />
@@ -215,10 +218,10 @@ const LABELS: Record<SaryState, string> = {
   deals: 'Discover tab: a campaign carousel, shop by business, and sponsored products for cafés',
 };
 
-function StatusBar() {
+function StatusBar({ island = true }: { island?: boolean }) {
   return (
     <>
-      <div
+      {island && <div
         style={{
           position: 'absolute',
           top: 11,
@@ -230,7 +233,7 @@ function StatusBar() {
           background: '#0B0F14',
           zIndex: 98,
         }}
-      />
+      />}
       <div
         style={{
           position: 'absolute',

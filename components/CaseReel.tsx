@@ -1,11 +1,12 @@
 import { AnimatePresence, motion, useInView, useMotionValueEvent, useReducedMotion, useScroll, useSpring, useTransform, type MotionValue } from 'motion/react';
 import { useLang } from '../lib/i18n';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { SaryPhone } from './case-studies/sary/SaryPhone';
 import { FreshPhone, type PhoneState } from './case-studies/fresh/FreshPhone';
 import { DesktopFrame, PreviewView, type ModeId } from './case-studies/sampo/SampoUI';
 import { track } from '../lib/analytics';
+import { IPhone, iphoneW } from './IPhone';
 
 /* ── Case reel ───────────────────────────────────────
    The Work section as one scroll sequence. Each case is a large card
@@ -172,26 +173,29 @@ function Rise({ p, top = '9%', className = '', children }: { p: MotionValue<numb
   );
 }
 
-/* phone width so it starts near the top and runs a little past the bottom */
-const phoneW = (box: { w: number; h: number }, ratio: number, cap = 0.6) => Math.min(box.w * cap, box.h * 1.02 * ratio);
+/* a real iPhone that starts near the top and runs a little past the bottom */
+const phoneW = (box: { w: number; h: number }, cap = 0.6) => Math.min(box.w * cap, iphoneW(box.h * 1.02));
 
 function SaryStage({ p }: { p: MotionValue<number> }) {
   const v = useStep(p);
   const [ref, box] = useBox<HTMLDivElement>();
-  const w = phoneW(box, 390 / 844);
+  const w = phoneW(box);
   return (
     <div ref={ref} className="absolute inset-0">
       {w > 0 && (
         <Rise p={p}>
+          <IPhone width={w} finish="deep-blue">{(sw) => (
           <SaryPhone
+            device
             state={v < 0.22 ? 'home' : 'hub'}
-            width={w}
+            width={sw}
             pressed={v >= 0.5 && v < 0.58}
             flying={v >= 0.58 && v < 0.7}
             added={v >= 0.7}
             badge={v >= 0.7 ? 21 : undefined}
             cartBar={v >= 0.7}
           />
+          )}</IPhone>
         </Rise>
       )}
     </div>
@@ -200,25 +204,24 @@ function SaryStage({ p }: { p: MotionValue<number> }) {
 
 function ReportStage({ p }: { p: MotionValue<number> }) {
   const [ref, box] = useBox<HTMLDivElement>();
-  const w = phoneW(box, 0.49);
+  const w = phoneW(box);
   return (
     <div ref={ref} className="absolute inset-0">
       {w > 0 && (
         <Rise p={p}>
-          {/* the bezel, island and status bar are drawn; the screenshots
-              are cropped to their content */}
-          <div className="@container relative" style={{ width: w, aspectRatio: '0.49' }}>
-            <div className="relative h-full w-full rounded-[13cqi] bg-[#0B0C0F] p-[3.2cqi] shadow-[0_40px_70px_-30px_rgba(15,27,61,0.55),0_0_0_1px_rgba(15,27,61,0.16)]">
-              <div className="relative h-full w-full rounded-[10cqi] overflow-hidden bg-white flex flex-col">
-                <div className="relative flex-none h-[11cqi] flex items-center justify-between px-[8cqi] text-[#0F1B3D] text-[4.6cqi] font-semibold">
+          {/* the heatmap screenshot is cropped to its content, so the
+              status bar sits above it */}
+          <IPhone width={w}>
+            {(sw) => (
+              <div className="flex h-full flex-col">
+                <div className="flex flex-none items-center justify-between font-semibold text-[#0F1B3D]" style={{ height: sw * 0.13, padding: `0 ${sw * 0.09}px`, fontSize: sw * 0.042 }}>
                   <span>9:41</span>
-                  <span aria-hidden className="absolute left-1/2 top-[2.4cqi] -translate-x-1/2 h-[7.5cqi] w-[30cqi] rounded-full bg-[#0B0C0F]" />
-                  <span aria-hidden className="w-[5cqi] h-[2.6cqi] rounded-[0.8cqi] border border-[#0F1B3D]/70" />
+                  <span style={{ width: sw * 0.06, height: sw * 0.028, borderRadius: sw * 0.008, border: '1.5px solid rgba(15,27,61,0.7)' }} />
                 </div>
-                <img src="/images/case-studies/sary-report/heat-2-screen.webp" alt="" aria-hidden className="flex-1 min-h-0 w-full object-cover object-top" />
+                <img src="/images/case-studies/sary-report/heat-2-screen.webp" alt="" aria-hidden className="min-h-0 w-full flex-1 object-cover object-top" />
               </div>
-            </div>
-          </div>
+            )}
+          </IPhone>
         </Rise>
       )}
     </div>
@@ -249,41 +252,100 @@ function SampoStage({ p }: { p: MotionValue<number> }) {
 function FreshStage({ p }: { p: MotionValue<number> }) {
   const v = useStep(p);
   const [ref, box] = useBox<HTMLDivElement>();
-  const w = phoneW(box, 440 / 956);
+  const w = phoneW(box);
   const pay = clamp01(v / 0.38);
   const state: PhoneState = v < 0.38 ? 'placing' : v < 0.45 ? 'sent' : v < 0.7 ? 'edit-address' : v < 0.78 ? 'burst' : 'placed';
   return (
     <div ref={ref} className="absolute inset-0">
       {w > 0 && (
         <Rise p={p}>
-          <FreshPhone state={state} progress={v < 0.38 ? pay : v < 0.7 ? 0.38 : 1} width={w} />
+          <IPhone width={w}>{(sw) => <FreshPhone device state={state} progress={v < 0.38 ? pay : v < 0.7 ? 0.38 : 1} width={sw} />}</IPhone>
         </Rise>
       )}
     </div>
   );
 }
 
-/* the leadership story as its illustrations: the cover, then the three
-   practices, one at a time, crossfading as the story plays */
-const LEAD_IMG = '/images/case-studies/leadership';
-const DECK = [
-  { src: `${LEAD_IMG}/cover.webp`, alt: 'Design leadership: building the team behind the product' },
-  { src: `${LEAD_IMG}/priority.webp`, alt: 'Making a priority actionable: frame, choose, own' },
-  { src: `${LEAD_IMG}/critique.webp`, alt: 'Turning critique into a decision: show the reasoning, challenge the work, record the decision' },
-  { src: `${LEAD_IMG}/coaching.webp`, alt: 'Coaching through the work: listen, practise, reflect' },
+/* the leadership story as one diagram that builds with the beats:
+   the team shape at Sary, then one owner per objective, then the
+   critique lane, then 1:1s with every designer. Facts from the
+   leadership case study. */
+const L = { ink: '#101216', sub: '#55565E', blue: '#0343F8', line: 'rgba(16,18,22,0.16)', tile: '#FFFFFF' };
+const STREAMS: [string, string][] = [
+  ['Demand', 'Retailers'],
+  ['Supply', 'Suppliers'],
+  ['Logistics', 'Drivers'],
 ];
 function TeamStage({ p }: { p: MotionValue<number> }) {
   const v = useStep(p);
-  const cur = Math.min(DECK.length - 1, Math.floor(clamp01((v - 0.04) / 0.8) * DECK.length));
+  const beat = Math.min(3, Math.floor(clamp01(v) * 4 * 0.999));
+  const reduced = useReducedMotion();
+  const raw = useTransform(p, [0, 1], [24, -6]);
+  const y = useSpring(raw, { stiffness: 50, damping: 22, mass: 0.8 });
+  const show = (k: number): CSSProperties => ({ opacity: beat >= k ? 1 : 0, transform: `translateY(${beat >= k ? 0 : 10}px)`, transition: 'opacity .7s cubic-bezier(.22,1,.36,1), transform .7s cubic-bezier(.22,1,.36,1)' });
+  const font = 'Inter, system-ui, sans-serif';
+  const dx = (i: number) => 66 + i * 66.9;
   return (
-    <div className="absolute inset-0">
-      <Rise p={p} top="14%" className="w-[92%] max-w-[720px]">
-        <div className="relative aspect-[3/2] rounded-xl md:rounded-2xl overflow-hidden shadow-[0_40px_70px_-30px_rgba(0,0,0,0.5)]">
-          {DECK.map((d, i) => (
-            <img key={d.src} src={d.src} alt={i === cur ? d.alt : ''} aria-hidden={i !== cur} loading="lazy" decoding="async" className={`absolute inset-0 h-full w-full object-cover ${SOFT}`} style={{ opacity: i === cur ? 1 : 0 }} />
+    <div className="absolute inset-0 grid place-items-center p-[5%]">
+      <motion.svg viewBox="0 0 600 600" className="h-full w-full max-w-[680px]" style={{ y: reduced ? 0 : y, fontFamily: font }}>
+        <text x="20" y="34" fontSize="22" fontWeight="650" fill={L.ink} letterSpacing="-0.4">How my team ran at Sary</text>
+        <text x="20" y="60" fontSize="15" fill={L.sub}>Three streams, one design team behind them</text>
+
+        {/* the streams, each with its PM */}
+        {STREAMS.map(([n, who], i) => {
+          const x = 20 + i * 193;
+          return (
+            <g key={n}>
+              <rect x={x} y="88" width="174" height="96" rx="18" fill={L.tile} stroke={L.line} />
+              <text x={x + 18} y="122" fontSize="19" fontWeight="650" fill={L.ink}>{n}</text>
+              <text x={x + 18} y="146" fontSize="14" fill={L.sub}>{who}</text>
+              <rect x={x + 18} y="157" width="36" height="18" rx="9" fill="none" stroke={L.line} />
+              <text x={x + 36} y="170" fontSize="11" fontWeight="600" fill={L.sub} textAnchor="middle">PM</text>
+              <g style={show(1)}>
+                <rect x={x + 62} y="157" width="94" height="18" rx="9" fill={L.blue} />
+                <text x={x + 109} y="170" fontSize="11" fontWeight="600" fill="#fff" textAnchor="middle">One owner</text>
+              </g>
+              <line x1={x + 87} y1="184" x2={x + 87} y2="212" stroke={L.ink} strokeOpacity="0.35" strokeWidth="1.5" />
+            </g>
+          );
+        })}
+        <line x1="107" y1="212" x2="493" y2="212" stroke={L.ink} strokeOpacity="0.35" strokeWidth="1.5" />
+
+        {/* eight designers, each working day to day with a stream */}
+        {Array.from({ length: 8 }, (_, i) => (
+          <g key={i}>
+            <line x1={dx(i)} y1="212" x2={dx(i)} y2="236" stroke={L.ink} strokeOpacity="0.2" strokeWidth="1.2" />
+            <circle cx={dx(i)} cy="256" r="18" fill={L.ink} />
+            <circle cx={dx(i)} cy="251" r="5.5" fill="#F2F3EE" />
+            <path d={`M${dx(i) - 9},${266} a9,7 0 0 1 18,0`} fill="#F2F3EE" />
+            <circle cx={dx(i)} cy="256" r="25" fill="none" stroke={L.blue} strokeWidth="2.5" style={show(3)} />
+          </g>
+        ))}
+        <text x="300" y="312" fontSize="15" fill={L.sub} textAnchor="middle">
+          {beat >= 3 ? 'Bi-weekly 1:1s with every designer, each with a growth plan' : '8 designers, each paired with a stream and its PM'}
+        </text>
+
+        {/* the critique lane: work from every stream, one decision */}
+        <g style={show(2)}>
+          {[['Design review', 20], ['Design crit', 213], ['Decision recorded', 406]].map(([t, x], i) => (
+            <g key={t as string}>
+              <rect x={x as number} y="344" width="174" height="52" rx="26" fill={i === 2 ? L.blue : L.tile} stroke={i === 2 ? L.blue : L.line} />
+              <text x={(x as number) + 87} y="375" fontSize="15" fontWeight="600" fill={i === 2 ? '#fff' : L.ink} textAnchor="middle">{t as string}</text>
+              {i < 2 && <path d={`M${(x as number) + 178},370 l13,0 m-5,-5 l5,5 l-5,5`} fill="none" stroke={L.ink} strokeOpacity="0.5" strokeWidth="1.6" />}
+            </g>
           ))}
-        </div>
-      </Rise>
+          <text x="20" y="420" fontSize="13" fill={L.sub}>Weekly, across all three streams</text>
+        </g>
+
+        {/* one team underneath: the system the engineers build from */}
+        <rect x="20" y="448" width="560" height="128" rx="22" fill={L.ink} />
+        <text x="44" y="486" fontSize="19" fontWeight="650" fill="#fff">One design team</text>
+        <text x="44" y="512" fontSize="14" fill="rgba(255,255,255,0.7)">The design system, research and one standard</text>
+        <rect x="44" y="532" width="250" height="26" rx="13" fill="rgba(255,255,255,0.1)" />
+        <text x="169" y="550" fontSize="13" fontWeight="600" fill="#fff" textAnchor="middle">25+ engineers build from it</text>
+        <rect x="306" y="532" width="250" height="26" rx="13" fill={L.blue} />
+        <text x="431" y="550" fontSize="13" fontWeight="600" fill="#fff" textAnchor="middle">Handoff 30% faster</text>
+      </motion.svg>
     </div>
   );
 }
@@ -294,19 +356,24 @@ const VAULT_FRONT = '/images/case-studies/vault/plan-reason.webp';
 function VaultStage({ p }: { p: MotionValue<number> }) {
   const v = useStep(p);
   const [ref, box] = useBox<HTMLDivElement>();
-  const w = phoneW(box, 320 / 690);
+  const w = phoneW(box);
   const plan = v >= 0.35;
-  const bezel = Math.max(4, w * 0.028);
   return (
     <div ref={ref} className="absolute inset-0">
       {w > 0 && (
         <Rise p={p}>
-          <div className="bg-[#0A0D08]" style={{ width: w, padding: bezel, borderRadius: w * 0.13, boxShadow: '0 0 0 1px rgba(255,255,255,0.10), 0 60px 90px -40px rgba(0,0,0,0.95)' }}>
-            <div className="relative overflow-hidden" style={{ borderRadius: w * 0.13 - bezel }}>
-              <img src={VAULT_FRONT} alt="" draggable={false} className="block w-full h-auto" />
-              <img src={VAULT_BACK} alt="" draggable={false} className={`absolute inset-0 h-full w-full object-cover object-top ${SOFT}`} style={{ opacity: plan ? 0 : 1 }} />
-            </div>
-          </div>
+          <IPhone width={w}>
+            {(sw) => (
+              <>
+                {/* the plan screenshot starts below the status bar */}
+                <div className="absolute inset-0 flex flex-col bg-white">
+                  <div className="flex-none" style={{ height: sw * 0.13 }} />
+                  <img src={VAULT_FRONT} alt="" draggable={false} className="block w-full" style={{ clipPath: `inset(0 round ${sw * 0.1}px ${sw * 0.1}px 0 0)` }} />
+                </div>
+                <img src={VAULT_BACK} alt="" draggable={false} className={`absolute inset-0 h-full w-full object-cover object-top ${SOFT}`} style={{ opacity: plan ? 0 : 1 }} />
+              </>
+            )}
+          </IPhone>
         </Rise>
       )}
     </div>
