@@ -61,8 +61,11 @@ export function FreshPhone({
   progress = 0,
   width = 300,
   place = HOME,
+  device,
 }: {
   state: PhoneState;
+  /* inside a real iPhone bezel: no frame and no drawn Dynamic Island */
+  device?: boolean;
   place?: Place;
   /* 0 → 1 across the five second placing window */
   progress?: number;
@@ -84,16 +87,16 @@ export function FreshPhone({
           height: H,
           transform: `scale(${scale})`,
           transformOrigin: '0 0',
-          borderRadius: 58,
+          borderRadius: device ? 0 : 58,
           overflow: 'hidden',
           background: F.bg,
           color: F.ink,
           fontFamily: ui,
-          boxShadow: '0 0 0 11px #070908, 0 0 0 12px #333a36, 0 50px 90px -30px rgba(0,0,0,.7)',
+          boxShadow: device ? 'none' : '0 0 0 11px #070908, 0 0 0 12px #333a36, 0 50px 90px -30px rgba(0,0,0,.7)',
           isolation: 'isolate',
         }}
       >
-        <StatusBar />
+        <StatusBar island={!device} />
         <PlaceCtx.Provider value={place}>
           <Screen state={state} progress={progress} />
         </PlaceCtx.Provider>
@@ -140,10 +143,10 @@ const LABELS: Record<PhoneState, string> = {
   scheduled: 'Scheduled order confirmed for tomorrow, charged later',
 };
 
-function StatusBar() {
+function StatusBar({ island = true }: { island?: boolean }) {
   return (
     <>
-      <div
+      {island && <div
         style={{
           position: 'absolute',
           top: 12,
@@ -155,7 +158,7 @@ function StatusBar() {
           borderRadius: 20,
           zIndex: 90,
         }}
-      />
+      />}
       <div
         style={{
           position: 'absolute',

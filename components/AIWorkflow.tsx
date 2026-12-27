@@ -1,0 +1,1054 @@
+import { motion, useMotionValueEvent, useReducedMotion, useScroll, useTransform, type MotionValue } from 'motion/react';
+import { createContext, useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useLang } from '../lib/i18n';
+import { SectionHeader } from './SectionHeader';
+import { IPhone } from './IPhone';
+import { BrandMark } from './BrandMarks';
+import { SaryPhone } from './case-studies/sary/SaryPhone';
+import { FreshPhone, type PhoneState } from './case-studies/fresh/FreshPhone';
+
+/* ── Designing with AI ───────────────────────────────
+   Under the case studies, built like the Shots stage: a pinned panel
+   that changes stop as you scroll, a road of tools along the bottom
+   and a ruler on the right. Each stop is one place AI sits in my
+   work, what it does there, and what stays my call. The prompts and
+   notes shown are examples, labelled as such; the phones are real
+   iPhone bezels around screens from my own case studies. */
+
+type Tool = 'Claude' | 'ChatGPT' | 'Figma' | 'Claude Code' | 'Jira' | 'Confluence';
+type T2 = [string, string];
+/* fit: the design width of a window visual, scaled down to fit its box */
+/* bg and ink: the panel's own colour; ink clears 4.5:1 on bg */
+type Flow = { input: T2; ai: T2; gate: T2; output: T2 };
+type Stop = { id: string; stage: T2; tools: Tool[]; title: T2; flow: Flow; bg: string; ink: string; fit?: number; link?: { id: string; label: T2 }; Visual: (p: { on: boolean }) => ReactNode };
+
+
+const EASE = [0.22, 1, 0.36, 1] as const;
+
+function Mark({ tool, size = 32, ring }: { tool: Tool; size?: number; ring?: string }) {
+  return <BrandMark tool={tool} size={size} ring={ring} />;
+}
+
+/* a desktop window, for the tools that aren't phones */
+function Window({ title, children, className = '' }: { title: string; children: ReactNode; className?: string }) {
+  return (
+    <div className={`overflow-hidden rounded-[18px] bg-[#FAF9F5] text-[#1F1E1D] shadow-[0_40px_80px_-30px_rgba(0,0,0,0.8)] ${className}`}>
+      <div className="flex items-center gap-2 border-b border-black/[0.07] px-4 py-2.5">
+        <span className="h-2.5 w-2.5 rounded-full bg-black/15" />
+        <span className="h-2.5 w-2.5 rounded-full bg-black/15" />
+        <span className="h-2.5 w-2.5 rounded-full bg-black/15" />
+        <span className="ms-2 text-[12px] font-medium text-black/50">{title}</span>
+      </div>
+      {children}
+    </div>
+  );
+}
+
+/* a panel you've already passed keeps its content when it peeks back in */
+const Seen = createContext(false);
+
+/* lines that arrive one by one the first time the stop is on */
+function Lines({ on, items, step = 0.12, delay = 0.2 }: { on: boolean; items: ReactNode[]; step?: number; delay?: number }) {
+  const rm = useReducedMotion();
+  const seen = useContext(Seen);
+  const reduced = rm || seen;
+  return (
+    <>
+      {items.map((it, i) => (
+        <motion.div key={i} initial={false} animate={on || reduced ? { opacity: 1, y: 0 } : { opacity: 0, y: 8 }} transition={{ duration: 0.5, ease: EASE, delay: on && !reduced ? delay + i * step : 0 }}>
+          {it}
+        </motion.div>
+      ))}
+    </>
+  );
+}
+
+const Example = () => <p className="px-5 pb-4 text-[11px] text-black/40">Example prompt</p>;
+
+/* 01 · Claude: the brief, pressure-tested */
+function BriefVisual({ on }: { on: boolean }) {
+  return (
+    <Window title="Claude" className="w-full">
+      <div className="grid gap-3 p-5 text-[14px] leading-snug">
+        <Lines
+          on={on}
+          items={[
+            <p key="u" className="ms-auto max-w-[80%] rounded-2xl bg-[#EDE9E0] px-4 py-2.5">Here’s the brief for a Buy Again hub for grocery stores. What am I assuming, and what should I ask store owners first?</p>,
+            <p key="h" className="font-semibold">Assumptions in the brief</p>,
+            <ul key="a" className="grid gap-1.5 text-black/75">
+              <li>· Owners reorder roughly the same basket each week</li>
+              <li>· They trust a one tap add if they can review it after</li>
+              <li>· Price changes since the last order won’t put them off</li>
+            </ul>,
+            <p key="q" className="font-semibold">Ask first</p>,
+            <ul key="b" className="grid gap-1.5 text-black/75">
+              <li>· How do you decide what to restock today?</li>
+              <li>· When did a reorder last go wrong, and why?</li>
+            </ul>,
+          ]}
+        />
+      </div>
+      <Example />
+    </Window>
+  );
+}
+
+/* 02 · ChatGPT: notes into themes I then check */
+const NOTES = ['“I order the same things every Sunday”', '“Prices changed and nobody told me”', '“I’m scared of ordering the wrong size”', '“Searching takes my whole break”', '“I don’t trust the total until I see it”', '“I keep a list on paper”'];
+const THEMES: [string, number[]][] = [
+  ['Time to reorder', [0, 3, 5]],
+  ['Trust in the price', [1, 4]],
+  ['Fear of mistakes', [2]],
+];
+function ThemesVisual({ on }: { on: boolean }) {
+  const reduced = useReducedMotion();
+  const seen = useContext(Seen);
+  const [sorted, setSorted] = useState(false);
+  useEffect(() => {
+    if (seen) return setSorted(true);
+    if (!on || reduced) return setSorted(!!reduced || false);
+    const t = setTimeout(() => setSorted(true), 1100);
+    return () => clearTimeout(t);
+  }, [on, reduced, seen]);
+  return (
+    <Window title="ChatGPT · interview notes" className="w-full">
+      <div className="grid grid-cols-3 gap-3 p-5">
+        {THEMES.map(([name, ids]) => (
+          <div key={name} className="rounded-2xl border border-black/[0.08] bg-white p-3">
+            <p className="mb-2 text-[13px] font-semibold">{name}</p>
+            <div className="grid min-h-[150px] content-start gap-2">
+              {ids.map((k, j) => (
+                <motion.p
+                  key={k}
+                  layout
+                  initial={false}
+                  animate={sorted ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.9 }}
+                  transition={{ duration: 0.5, ease: EASE, delay: sorted ? j * 0.12 : 0 }}
+                  className="rounded-lg bg-[#FFF3C4] px-2.5 py-2 text-[11.5px] leading-snug text-black/80"
+                >
+                  {NOTES[k]}
+                </motion.p>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="flex items-center justify-between px-5 pb-4 text-[12px] text-black/50">
+        <span>Example notes</span>
+        <span className="rounded-full bg-black/[0.06] px-2.5 py-1 font-medium text-black/70">Every theme checked against the source</span>
+      </div>
+    </Window>
+  );
+}
+
+/* 03 · Figma: the layout tested against awkward data */
+const EDGES = ['Long Arabic store name', 'Price up since last order', 'Item out of stock', 'Empty basket'];
+function EdgeVisual({ on }: { on: boolean }) {
+  return (
+    <div className="relative flex h-full w-full items-center justify-center">
+      <div className="h-[92%]" style={{ aspectRatio: '1350 / 2760' }}>
+        <PhoneFit>{(w) => <IPhone width={w}>{(sw) => <SaryPhone device state="review" width={sw} />}</IPhone>}</PhoneFit>
+      </div>
+      <div className="absolute inset-y-0 end-0 hidden flex-col justify-center gap-3 md:flex lg:end-[2%]">
+        <Lines
+          on={on}
+          step={0.15}
+          delay={0.35}
+          items={EDGES.map((e) => (
+            <span key={e} className="inline-flex items-center gap-2 rounded-full bg-white px-3.5 py-2 text-[13px] font-medium text-[#1C1530] shadow-[0_16px_30px_-16px_rgba(0,0,0,0.6)]">
+              <span className="h-2 w-2 rounded-full bg-[#A259FF]" />
+              {e}
+            </span>
+          ))}
+        />
+      </div>
+    </div>
+  );
+}
+
+/* a window drawn at its design width, scaled down to fit the box */
+function Fit({ w, children }: { w: number; children: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null);
+  const inner = useRef<HTMLDivElement>(null);
+  const [k, setK] = useState(1);
+  useEffect(() => {
+    const b = box.current;
+    const i = inner.current;
+    if (!b || !i) return;
+    const fit = () => setK(Math.min(1, b.clientWidth / w, b.clientHeight / Math.max(1, i.offsetHeight)));
+    const ro = new ResizeObserver(fit);
+    ro.observe(b);
+    ro.observe(i);
+    fit();
+    return () => ro.disconnect();
+  }, [w]);
+  return (
+    <div ref={box} className="absolute inset-0">
+      <div ref={inner} className="absolute left-1/2 top-1/2" style={{ width: w, transform: `translate(-50%, -50%) scale(${k})` }}>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+/* the phone at the height its box gives it */
+function PhoneFit({ children }: { children: (w: number) => ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [w, setW] = useState(0);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setW(el.clientWidth));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return (
+    <div ref={ref} className="h-full w-full">
+      {w > 0 && children(w)}
+    </div>
+  );
+}
+
+/* 04 · Claude Code: a prototype that runs */
+const SEQ: { s: PhoneState; ms: number }[] = [
+  { s: 'placing', ms: 5000 },
+  { s: 'edit-address', ms: 2400 },
+  { s: 'burst', ms: 900 },
+  { s: 'placed', ms: 2600 },
+];
+function ProtoVisual({ on }: { on: boolean }) {
+  const reduced = useReducedMotion();
+  const [k, setK] = useState(0);
+  const [prog, setProg] = useState(0);
+  useEffect(() => {
+    if (!on || reduced) return;
+    let raf = 0;
+    let idx = 0;
+    let t0 = performance.now();
+    const tick = (t: number) => {
+      const el = t - t0;
+      if (el > SEQ[idx].ms) {
+        idx = (idx + 1) % SEQ.length;
+        t0 = t;
+        setK(idx);
+      }
+      if (idx === 0) setProg(Math.min(1, el / SEQ[0].ms));
+      raf = requestAnimationFrame(tick);
+    };
+    setK(0);
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [on, reduced]);
+  const st = reduced ? 'placed' : SEQ[k].s;
+  return (
+    <div className="relative flex h-full w-full items-center justify-center gap-[4%]">
+      <div className="hidden w-[52%] max-w-[380px] md:block">
+        <div className="overflow-hidden rounded-[16px] bg-[#0E0E0D] font-mono text-[12px] leading-relaxed text-white/80 shadow-[0_40px_80px_-30px_rgba(0,0,0,0.9)] ring-1 ring-white/10">
+          <div className="border-b border-white/10 px-4 py-2 text-[11px] text-white/45">claude · ~/fresh-checkout</div>
+          <div className="grid gap-1 p-4">
+            <Lines
+              on={on}
+              step={0.35}
+              items={[
+                <p key="1"><span className="text-[#D97757]">›</span> Build the screen after Pay as a five second window: a ring, then edit address or items, then placed.</p>,
+                <p key="2" className="text-white/50">Reading FreshPhone.tsx, tokens.ts</p>,
+                <p key="3"><span className="text-[#10A37F]">✓</span> Placing state with a 5s ring</p>,
+                <p key="4"><span className="text-[#10A37F]">✓</span> Edit address sheet, clock paused</p>,
+                <p key="5"><span className="text-[#10A37F]">✓</span> Placed, then tracking</p>,
+                <p key="6" className="text-white/50">I review the diff, then run it on the phone.</p>,
+              ]}
+            />
+          </div>
+        </div>
+        <p className="mt-3 text-[11px] opacity-60">Example session</p>
+      </div>
+      <div className="h-[92%]" style={{ aspectRatio: '1350 / 2760' }}>
+        <PhoneFit>{(w) => <IPhone width={w}>{(sw) => <FreshPhone device state={st} progress={st === 'placing' ? prog : st === 'edit-address' ? 0.38 : 1} width={sw} />}</IPhone>}</PhoneFit>
+      </div>
+    </div>
+  );
+}
+
+/* the framework: four stages of the Double Diamond, each with what I
+   give the tools, what they draft, the gate where the call is mine,
+   and what comes out */
+const STOPS: Stop[] = [
+  {
+    id: 'discover',
+    stage: ['Discover', 'الاستكشاف'],
+    tools: ['Claude'],
+    title: ['Sharper questions before the first interview', 'أسئلة أدق قبل أول مقابلة'],
+    flow: {
+      input: ['The brief, what we know so far, the constraints', 'الموجز، وما نعرفه حتى الآن، والقيود'],
+      ai: ['Hidden assumptions, open questions, risks', 'الافتراضات الخفية، والأسئلة المفتوحة، والمخاطر'],
+      gate: ['I pick which questions are worth a user’s time', 'أختار الأسئلة التي تستحق وقت المستخدم'],
+      output: ['Interviews that test the riskiest assumptions first', 'مقابلات تختبر أخطر الافتراضات أولًا'],
+    },
+    bg: '#E8835F',
+    ink: '#1E0F08',
+    fit: 560,
+    Visual: BriefVisual,
+  },
+  {
+    id: 'define',
+    stage: ['Define', 'التحديد'],
+    tools: ['ChatGPT'],
+    title: ['Research themes you can trace to a quote', 'محاور بحث يمكن تتبّعها إلى اقتباس'],
+    flow: {
+      input: ['Interview and usability notes', 'ملاحظات المقابلات واختبارات الاستخدام'],
+      ai: ['A first pass at themes, with quotes', 'مسودة أولى للمحاور، مع الاقتباسات'],
+      gate: ['Every theme traced back to what people said', 'كل محور أعود به إلى ما قاله الناس'],
+      output: ['A problem statement everyone can check', 'تعريف للمشكلة يستطيع الجميع التحقق منه'],
+    },
+    bg: '#19B98C',
+    ink: '#022218',
+    fit: 600,
+    Visual: ThemesVisual,
+  },
+  {
+    id: 'develop',
+    stage: ['Develop', 'التطوير'],
+    tools: ['Figma', 'Claude'],
+    title: ['Screens that survive real data', 'شاشات تصمد أمام البيانات الحقيقية'],
+    flow: {
+      input: ['My layouts and the design system', 'تصاميمي ونظام التصميم'],
+      ai: ['Hard cases: long Arabic names, price changes, missing items', 'الحالات الصعبة: أسماء عربية طويلة، تغيّر الأسعار، منتجات ناقصة'],
+      gate: ['Hierarchy, taste and components stay mine', 'التسلسل والذوق والمكوّنات تبقى قراري'],
+      output: ['Every state designed, fewer surprises for engineering', 'كل الحالات مصممة، ومفاجآت أقل للمهندسين'],
+    },
+    link: { id: 'sary-repeat-customers', label: ['See it in the Sary case', 'شاهدها في دراسة ساري'] },
+    bg: '#7B3FE4',
+    ink: '#FFFFFF',
+    Visual: EdgeVisual,
+  },
+  {
+    id: 'deliver',
+    stage: ['Deliver', 'التسليم'],
+    tools: ['Claude Code'],
+    title: ['A prototype people can use, not a deck', 'نموذج يستخدمه الناس، لا عرض شرائح'],
+    flow: {
+      input: ['The screens, states and timing', 'الشاشات والحالات والتوقيت'],
+      ai: ['A working prototype or front-end in React', 'نموذج يعمل أو واجهة أمامية بـ React'],
+      gate: ['I review every change and test it on a phone', 'أراجع كل تغيير وأجرّبه على الهاتف'],
+      output: ['Ideas tested before anyone commits to building them', 'أفكار تُختبر قبل أن يلتزم أحد ببنائها'],
+    },
+    link: { id: 'fresh-order-placed', label: ['See it in the fresh case', 'شاهدها في دراسة fresh'] },
+    bg: '#F5B83D',
+    ink: '#1F1503',
+    Visual: ProtoVisual,
+  },
+];
+
+/* the Double Diamond as the section's map. Each half is its stage's
+   shape in its stage's colour: Discover opens out, Define closes in,
+   then Develop and Deliver. A stage fills as you reach it, so the map
+   grows in colour as you scroll; the gates sit at the two points. */
+const DD = { w: 520, h: 100 };
+const C = 50;
+const HALVES = [
+  '8,50 134,4 134,96',
+  '134,4 260,50 134,96',
+  '260,50 386,4 386,96',
+  '386,4 512,50 386,96',
+];
+/* the chapters either side of the four stages */
+function Flank({ on, onClick, label }: { on: boolean; onClick: () => void; label: string }) {
+  return (
+    <button type="button" onClick={onClick} aria-current={on ? 'step' : undefined} className="min-h-11 justify-self-start rounded-full px-3 text-[13px] last:justify-self-end md:justify-self-auto font-medium transition-colors duration-300 md:px-4 md:text-[14px]" style={{ background: on ? '#fff' : 'rgba(255,255,255,0.08)', color: on ? '#000' : 'rgba(255,255,255,0.7)' }}>
+      {label}
+    </button>
+  );
+}
+
+/* where each stage's label sits along the map */
+const DD_X = [71, 197, 323, 449];
+
+/* Ideas through gates. A swarm of dots (ideas) runs along the Double
+   Diamond with the scroll: it spreads in Discover and Develop and narrows
+   in Define and Deliver. At each point a gate stays shut until my "d."
+   stamps it open; only the chosen ideas pass, the rest drop away, and
+   one idea comes out the end. The dots are illustrative, not data. */
+const IDEAS = (() => {
+  let a = 7;
+  const rnd = () => {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const list = Array.from({ length: 26 }, (_, k) => ({ o: (rnd() * 2 - 1) * 0.9, lag: 4 + rnd() * 52, k }));
+  /* the seven closest to the middle pass the first gate, the closest of those the second */
+  const byMid = [...list].sort((x, y) => Math.abs(x.o) - Math.abs(y.o));
+  const pass1 = new Set(byMid.slice(0, 7).map((d) => d.k));
+  const pass2 = byMid[0].k;
+  return list.map((d) => ({ ...d, pass1: pass1.has(d.k), pass2: d.k === pass2 }));
+})();
+const G1 = 260;
+const G2 = 512;
+/* half the diamond's height at x, a little inside its edge */
+const env = (x: number) => {
+  const h = 40;
+  if (x <= 8 || x >= G2) return 0;
+  const l = x < G1 ? x - 8 : x - G1;
+  return (l <= 126 ? l / 126 : (252 - l) / 126) * h;
+};
+/* the front of the swarm, in map x: the middle of each stage when its panel is centred */
+const front = (p: number) => Math.max(0, Math.min(570, 8 + (p - 0.5) * 126));
+
+function DiamondMap({ pos, at: track, last, onGo }: { pos: MotionValue<number>; at: number; last: number; onGo: (i: number) => void }) {
+  const at = track - 1;
+  const { tr } = useLang();
+  const reduce = useReducedMotion();
+  const id = 'dd' + useId().replace(/[^a-zA-Z0-9_-]/g, '');
+  const wipe = useTransform(pos, (p) => Math.max(0, Math.min(504, front(p) - 8)));
+  const dots = useRef<(SVGCircleElement | null)[]>([]);
+  const [open, setOpen] = useState<[boolean, boolean]>([false, false]);
+  const paint = (p: number) => {
+    const F = front(p);
+    IDEAS.forEach((d, k) => {
+      const el = dots.current[k];
+      if (!el) return;
+      let x = F - d.lag;
+      let y = C + d.o * env(x);
+      let o = x <= 10 ? 0 : 1;
+      const drop = (gx: number) => {
+        const t = x - (gx - 8);
+        x = gx - 8 + Math.min(t, 12) * 0.35;
+        y = C + t * 0.9;
+        o = Math.max(0, 1 - t / 22);
+      };
+      if (!d.pass1 && x > G1 - 8) drop(G1);
+      else if (d.pass1 && !d.pass2 && x > G2 - 8) drop(G2);
+      else if (d.pass2 && x > G2) {
+        x = Math.min(x, G2 + 22);
+        y = C;
+      }
+      el.setAttribute('cx', x.toFixed(1));
+      el.setAttribute('cy', y.toFixed(1));
+      el.setAttribute('opacity', o.toFixed(2));
+    });
+    const g: [boolean, boolean] = [F > G1 - 14, F > G2 - 14];
+    setOpen((c) => (c[0] === g[0] && c[1] === g[1] ? c : g));
+  };
+  useMotionValueEvent(pos, 'change', paint);
+  useEffect(() => paint(pos.get()), []); // eslint-disable-line react-hooks/exhaustive-deps
+  /* called as a function, not a component, so its motion keeps state */
+  const gate = (gx: number, on: boolean) => (
+    <g key={gx}>
+      {/* the doors slide apart once the call is made */}
+      <motion.rect x={gx - 2} y={C - 15} width={4} height={14} rx={2} fill="#fff" initial={false} animate={{ y: on ? -14 : 0 }} transition={{ duration: reduce ? 0 : 0.5, ease: EASE }} />
+      <motion.rect x={gx - 2} y={C + 1} width={4} height={14} rx={2} fill="#fff" initial={false} animate={{ y: on ? 14 : 0 }} transition={{ duration: reduce ? 0 : 0.5, ease: EASE }} />
+      {/* my stamp */}
+      <motion.g initial={false} animate={{ opacity: on ? 1 : 0, scale: on ? 1 : 1.8 }} transition={{ duration: reduce ? 0 : 0.35, ease: EASE }} style={{ transformOrigin: `${gx}px ${C - 40}px`, transformBox: 'view-box' }}>
+        <circle cx={gx} cy={C - 40} r={10} fill="#fff" />
+        <text x={gx} y={C - 36.5} textAnchor="middle" fontSize={11} fontWeight={800} fill="#000" style={{ fontFamily: 'Inter, system-ui, sans-serif' }}>
+          d.
+        </text>
+      </motion.g>
+    </g>
+  );
+  return (
+    <nav aria-label={tr('Framework stages', 'مراحل الإطار')} className="mx-auto grid w-full max-w-[860px] grid-cols-2 items-center gap-x-2 px-3 text-white md:grid-cols-[auto_minmax(0,600px)_auto] md:gap-6" dir="ltr">
+      <Flank on={track === 0} onClick={() => onGo(0)} label={tr('Why me', 'لماذا أنا')} />
+      <div className="order-first col-span-2 md:order-none md:col-span-1">
+        <div className="relative pt-5">
+          <svg viewBox={`0 0 ${DD.w} ${DD.h}`} className="block h-auto w-full overflow-visible" aria-hidden>
+            <defs>
+              <clipPath id={`${id}-w`}>
+                <motion.rect x={8} y={0} height={DD.h} width={wipe} />
+              </clipPath>
+            </defs>
+            {HALVES.map((pts, i) => (
+              <polygon key={`b${i}`} points={pts} fill={STOPS[i].bg} fillOpacity={0.1} stroke={STOPS[i].bg} strokeOpacity={0.5} strokeWidth={1.2} strokeLinejoin="round" />
+            ))}
+            <g clipPath={`url(#${id}-w)`}>
+              {HALVES.map((pts, i) => (
+                <polygon key={`f${i}`} points={pts} fill={STOPS[i].bg} fillOpacity={0.55} stroke={STOPS[i].bg} strokeWidth={1.2} strokeLinejoin="round" />
+              ))}
+            </g>
+            {IDEAS.map((d, k) => (
+              <circle
+                key={k}
+                ref={(el) => {
+                  dots.current[k] = el;
+                }}
+                r={d.pass2 ? 4 : 2.6}
+                fill="#fff"
+                stroke={d.pass2 ? '#F5B83D' : 'none'}
+                strokeWidth={d.pass2 ? 2 : 0}
+                opacity={0}
+              />
+            ))}
+            {gate(G1, open[0])}
+            {gate(G2, open[1])}
+          </svg>
+        </div>
+        <div className="relative mt-1 h-8 md:mt-2 md:h-11">
+          {STOPS.map((s, i) => (
+            <button
+              key={s.id}
+              type="button"
+              onClick={() => onGo(i + 1)}
+              aria-current={i === at ? 'step' : undefined}
+              className={`absolute top-0 min-h-11 -translate-x-1/2 items-start justify-center gap-1.5 whitespace-nowrap text-[13px] transition-opacity duration-300 md:flex md:text-[14px] ${i === at ? 'flex' : 'hidden'}`}
+              style={{ left: `${(DD_X[i] / DD.w) * 100}%`, opacity: i === at ? 1 : i < at ? 0.75 : 0.5, fontWeight: i === at ? 650 : 500, color: i <= at ? s.bg : undefined }}
+            >
+              <span className="mt-[1px] flex -space-x-1">
+                {s.tools.map((t) => (
+                  <Mark key={t} tool={t} size={16} />
+                ))}
+              </span>
+              {tr(s.stage[0], s.stage[1])}
+            </button>
+          ))}
+        </div>
+        <p className="mt-0.5 hidden text-center text-[12.5px] text-white/55 md:block">
+          {tr('AI widens the options. The gates open when I make the call.', 'الذكاء الاصطناعي يوسّع الخيارات، والبوابات تُفتح حين أتخذ القرار.')}
+        </p>
+      </div>
+      <Flank on={track > STOPS.length} onClick={() => onGo(track > STOPS.length ? last : STOPS.length + 1)} label={tr('Framework and proof', 'الإطار والدليل')} />
+    </nav>
+  );
+}
+
+/* one stage as a panel on the track: the headline, then the flow from
+   input to output with my gate marked, and the artefact beside it */
+/* every panel on the track: full size in the middle, smaller and dimmer
+   at the edges */
+function Shell({ i, pos, label, bg, ink, className = '', children }: { i: number; pos: MotionValue<number>; label: string; bg: string; ink: string; className?: string; children: ReactNode }) {
+  const { isAr } = useLang();
+  const reduce = useReducedMotion();
+  const near = useTransform(pos, (p) => Math.min(1, Math.abs(p - i)));
+  const scale = useTransform(near, [0, 1], [1, 0.9]);
+  const opacity = useTransform(near, [0, 1], [1, 0.55]);
+  return (
+    <motion.article
+      dir={isAr ? 'rtl' : 'ltr'}
+      aria-label={label}
+      className={`relative h-full w-[86vw] flex-none overflow-hidden rounded-[28px] p-5 md:w-[76vw] md:max-w-[1180px] md:rounded-[36px] md:px-10 md:py-8 lg:px-14 ${className}`}
+      style={{ background: bg, color: ink, scale: reduce ? 1 : scale, opacity: reduce ? 1 : opacity }}
+    >
+      {children}
+    </motion.article>
+  );
+}
+
+function Panel({ stop, i, n, pos, on, onOpen }: { stop: Stop; i: number; n: number; pos: MotionValue<number>; on: boolean; onOpen?: (id: string) => void }) {
+  const { tr, isAr } = useLang();
+  const V = stop.Visual;
+  const [seen, setSeen] = useState(false);
+  const was = useRef(false);
+  useEffect(() => {
+    if (on) was.current = true;
+    else if (was.current) setSeen(true);
+  }, [on]);
+  const light = stop.ink === '#FFFFFF';
+  const sub = light ? 'rgba(255,255,255,0.88)' : `${stop.ink}C8`;
+  const rows: { k: T2; v: T2; gate?: boolean; out?: boolean }[] = [
+    { k: ['In', 'المُدخل'], v: stop.flow.input },
+    { k: ['AI drafts', 'الذكاء الاصطناعي يقترح'], v: stop.flow.ai },
+    { k: ['I decide', 'أنا أقرر'], v: stop.flow.gate, gate: true },
+    { k: ['Your team gets', 'ما يحصل عليه فريقك'], v: stop.flow.output, out: true },
+  ];
+  return (
+    <Shell
+      i={i}
+      pos={pos}
+      bg={stop.bg}
+      ink={stop.ink}
+      label={`${i + 1} of ${n}: ${tr(stop.stage[0], stop.stage[1])}. ${tr(stop.title[0], stop.title[1])}`}
+      className="grid grid-rows-[auto_minmax(0,1fr)] gap-4 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:grid-rows-1 md:gap-8"
+    >
+      <div className="relative flex min-w-0 flex-col justify-center">
+        <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2 md:mb-4">
+          <span className="text-[15px] font-semibold tabular-nums">{tr('Stage', 'المرحلة')} {String(i).padStart(2, '0')} · {tr(stop.stage[0], stop.stage[1])}</span>
+          <span className="flex items-center gap-1.5">
+            {stop.tools.map((t) => (
+              <span key={t} className="inline-flex items-center gap-1.5 rounded-full py-1 pe-2.5 ps-1 text-[12.5px] font-medium" style={{ background: light ? 'rgba(255,255,255,0.16)' : 'rgba(0,0,0,0.1)' }}>
+                <Mark tool={t} size={20} />
+                {t}
+              </span>
+            ))}
+          </span>
+        </div>
+        <h3 className="max-w-[18ch] text-[26px] leading-[1.06] md:text-[38px] lg:text-[44px]">{tr(stop.title[0], stop.title[1])}</h3>
+        {/* the flow, top to bottom; the gate is the solid step */}
+        <ol className="relative mt-5 grid gap-2.5 md:mt-7 md:gap-3">
+          <span aria-hidden className="absolute bottom-3 top-3 w-px start-[9px]" style={{ background: stop.ink, opacity: 0.3 }} />
+          {rows.map((r, k) => (
+            <li key={k} className={`relative grid grid-cols-[20px_minmax(0,1fr)] items-start gap-3 ${k === 1 ? 'hidden md:grid' : ''}`}>
+              <span
+                aria-hidden
+                className="relative mt-[3px] h-[18px] w-[18px] rounded-full"
+                style={r.gate ? { background: stop.ink, transform: 'rotate(45deg)', borderRadius: 4 } : { background: stop.bg, boxShadow: `inset 0 0 0 2px ${stop.ink}` }}
+              />
+              <p className="text-[14px] leading-snug md:text-[16px]">
+                <span className="me-2 font-semibold" style={r.gate ? undefined : { color: sub }}>{tr(r.k[0], r.k[1])}</span>
+                <span className={r.gate || r.out ? 'font-semibold' : ''}>{tr(r.v[0], r.v[1])}</span>
+              </p>
+            </li>
+          ))}
+        </ol>
+        {stop.link && onOpen && (
+          <button type="button" onClick={() => onOpen(stop.link!.id)} className="mt-4 inline-flex min-h-11 items-center gap-1.5 self-start text-[15px] font-semibold underline decoration-2 underline-offset-4 md:mt-5">
+            {tr(stop.link.label[0], stop.link.label[1])} <span aria-hidden>{isAr ? '←' : '→'}</span>
+          </button>
+        )}
+      </div>
+      <div className="relative min-h-0" aria-hidden dir="ltr">
+        <Seen.Provider value={seen}>
+          <div className="absolute inset-0 grid place-items-center">
+            {stop.fit ? (
+              <Fit w={stop.fit}>
+                <V on={on} />
+              </Fit>
+            ) : (
+              <V on={on} />
+            )}
+          </div>
+        </Seen.Provider>
+      </div>
+    </Shell>
+  );
+}
+
+/* 03 · this site: real commits, reviewed and pushed by me */
+const COMMITS = [
+  'Swap in the new CV and match the site’s numbers to it',
+  'Shots: drop the drag cursor, add a scrolling ruler',
+  'Sampo: scroll scene, page colour bands and focus-in headlines',
+  ];
+function SiteProof({ on }: { on: boolean }) {
+  return (
+    <div className="w-full max-w-[460px] overflow-hidden rounded-[16px] bg-[#0E0E0D] font-mono text-[12px] leading-relaxed text-white/80 shadow-[0_40px_80px_-30px_rgba(0,0,0,0.9)] ring-1 ring-white/10">
+      <div className="flex items-center justify-between border-b border-white/10 px-4 py-2 text-[11px] text-white/45">
+        <span>git log · eldeeb-portfolio</span>
+        <span>React · TypeScript</span>
+      </div>
+      <div className="grid gap-1.5 p-4">
+        <Lines
+          on={on}
+          step={0.18}
+          items={[
+            ...COMMITS.map((c) => (
+              <p key={c}>
+                <span className="text-[#F5B83D]">●</span> {c}
+              </p>
+            )),
+            <p key="n" className="pt-1 text-white/50">Over 300 commits, English and Arabic, each one reviewed by me before it went live.</p>,
+          ]}
+        />
+      </div>
+    </div>
+  );
+}
+
+const RULES: T2[] = [
+  ['Company and user data stay out of tools the company hasn’t approved.', 'بيانات الشركة والمستخدمين لا تدخل أدوات لم تعتمدها الشركة.'],
+  ['No research finding without the quote behind it.', 'لا نتيجة بحثية بلا اقتباس يدعمها.'],
+  ['No code goes live without my review.', 'لا كود يُنشر دون مراجعتي.'],
+  ['The design decision is never handed to a tool.', 'قرار التصميم لا يُسلَّم لأداة أبدًا.'],
+];
+
+const CV = '/cv/Ahmad_Eldeeb_Lead_Product_Designer_CV.pdf';
+
+/* the workflow as a plain diagram: four rows, one per stage. A
+   highlight walks down the rows on a loop: the stage lights in its
+   colour, the AI draft arrives, then my decision is stamped. */
+const SHORT: { ai: T2; me: T2 }[] = [
+  { ai: ['Assumptions and open questions', 'الافتراضات والأسئلة المفتوحة'], me: ['Which questions we ask users', 'أي الأسئلة نطرحها على المستخدمين'] },
+  { ai: ['Themes from the interview notes', 'محاور من ملاحظات المقابلات'], me: ['Each theme checked against quotes', 'كل محور يُراجع مقابل الاقتباسات'] },
+  { ai: ['Hard cases for my layouts', 'حالات صعبة لتصاميمي'], me: ['Hierarchy, taste, the system', 'التسلسل والذوق ونظام التصميم'] },
+  { ai: ['Prototype and front-end code', 'كود النموذج والواجهة'], me: ['Every change reviewed and tested', 'كل تغيير يُراجع ويُجرَّب'] },
+];
+function WorkflowDiagram({ on }: { on: boolean }) {
+  const { tr } = useLang();
+  const reduce = useReducedMotion();
+  /* step 0..7: row = floor(step/2); odd steps stamp the decision */
+  const [step, setStep] = useState(reduce ? 7 : -1);
+  useEffect(() => {
+    if (reduce || !on) return;
+    setStep(0);
+    const t = setInterval(() => setStep((k) => (k + 1) % 10), 900);
+    return () => clearInterval(t);
+  }, [on, reduce]);
+  const done = step >= 8 || !!reduce;
+  return (
+    <div className="w-full rounded-[22px] bg-white p-3 text-[#151412] shadow-[0_30px_60px_-30px_rgba(0,0,0,0.35)] md:p-4">
+      <div className="mb-2 grid grid-cols-[minmax(0,0.8fr)_minmax(0,1fr)] md:grid-cols-[minmax(0,0.9fr)_minmax(0,1fr)_minmax(0,1fr)] gap-2 px-2 text-[11px] font-semibold text-black/45 md:text-[12px]">
+        <span>{tr('Stage', 'المرحلة')}</span>
+        <span className="hidden md:block">{tr('AI drafts', 'الذكاء الاصطناعي يقترح')}</span>
+        <span>{tr('I decide', 'أنا أقرر')}</span>
+      </div>
+      <ol className="relative grid gap-1.5">
+        {STOPS.map((st, k) => {
+          const active = Math.floor(step / 2) === k && step < 8;
+          const drafted = done || step >= k * 2;
+          const decided = done || step >= k * 2 + 1;
+          return (
+            <li
+              key={st.id}
+              className="grid grid-cols-[minmax(0,0.8fr)_minmax(0,1fr)] md:grid-cols-[minmax(0,0.9fr)_minmax(0,1fr)_minmax(0,1fr)] items-center gap-2 rounded-[14px] px-2 py-1.5 transition-colors duration-500 md:py-2.5"
+              style={{ background: active ? `${st.bg}2E` : 'rgba(0,0,0,0.03)' }}
+            >
+              <span className="flex min-w-0 items-center gap-2">
+                <span className="flex shrink-0 -space-x-1.5">
+                  {st.tools.map((t) => (
+                    <Mark key={t} tool={t} size={22} />
+                  ))}
+                </span>
+                <span className="truncate text-[12.5px] font-semibold md:text-[13.5px]">{tr(st.stage[0], st.stage[1])}</span>
+              </span>
+              <motion.span
+                initial={false}
+                animate={{ opacity: drafted ? 1 : 0.15, x: drafted ? 0 : -6 }}
+                transition={{ duration: 0.45, ease: EASE }}
+                className="hidden text-[11.5px] leading-snug text-black/70 md:block md:text-[12.5px]"
+              >
+                {tr(SHORT[k].ai[0], SHORT[k].ai[1])}
+              </motion.span>
+              <span className="flex min-w-0 items-start gap-1.5">
+                <motion.span
+                  initial={false}
+                  animate={{ scale: decided ? 1 : 0.6, backgroundColor: decided ? st.bg : 'rgba(0,0,0,0.12)' }}
+                  transition={{ duration: 0.35, ease: EASE }}
+                  className="mt-[3px] h-2.5 w-2.5 shrink-0 rotate-45 rounded-[2px]"
+                  aria-hidden
+                />
+                <motion.span
+                  initial={false}
+                  animate={{ opacity: decided ? 1 : 0.15 }}
+                  transition={{ duration: 0.45, ease: EASE }}
+                  className="text-[11.5px] font-semibold leading-snug md:text-[12.5px]"
+                >
+                  {tr(SHORT[k].me[0], SHORT[k].me[1])}
+                </motion.span>
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+      <motion.div
+        initial={false}
+        animate={{ opacity: done ? 1 : 0.25 }}
+        transition={{ duration: 0.5, ease: EASE }}
+        className="mt-2 hidden items-center justify-between gap-3 rounded-[14px] bg-[#151412] px-3 py-2.5 text-white md:flex"
+      >
+        <span className="text-[12px] font-semibold md:text-[13px]">{tr('Result: an idea people have tried', 'النتيجة: فكرة جرّبها الناس')}</span>
+        <span className="text-[11px] text-white/60 md:text-[12px]">{tr('before it’s built', 'قبل أن تُبنى')}</span>
+      </motion.div>
+    </div>
+  );
+}
+
+/* 00 · the pitch: why hire me now, and the map of how */
+const WHY: [T2, T2][] = [
+  [['Working prototypes, not just mockups', 'نماذج تعمل، لا مجرد تصاميم'], ['Ideas get tested before anyone commits to build them.', 'تُختبر الأفكار قبل أن يلتزم أحد ببنائها.']],
+  [['Hard cases caught before handoff', 'الحالات الصعبة تُكتشف قبل التسليم'], ['Engineering gets every state, not surprises.', 'يستلم المهندسون كل الحالات بلا مفاجآت.']],
+  [['Research you can trace to a quote', 'بحث يمكن تتبّعه إلى اقتباس'], ['Decisions rest on what people said, not on a summary.', 'القرارات مبنية على ما قاله الناس، لا على ملخص.']],
+];
+function IntroPanel({ i, pos, on }: { i: number; pos: MotionValue<number>; on: boolean }) {
+  const { tr } = useLang();
+  return (
+    <Shell i={i} pos={pos} bg="#F2F0EA" ink="#151412" label={tr('Why hire me now', 'لماذا توظفني الآن')} className="grid grid-rows-[auto_minmax(0,1fr)] gap-4 md:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] md:grid-rows-1 md:gap-10">
+      <div className="flex min-w-0 flex-col justify-center">
+        <p className="mb-2 text-[15px] font-semibold text-black/55 md:mb-3">{tr('Why hire me now', 'لماذا توظفني الآن')}</p>
+        <h3 className="max-w-[20ch] text-[26px] leading-[1.06] md:text-[38px] lg:text-[44px]">{tr('I get ideas in front of people sooner, and I own every call.', 'أضع الأفكار أمام الناس أسرع، وأتحمّل كل قرار.')}</h3>
+        <ol className="mt-4 grid gap-2 md:mt-7 md:gap-4">
+          {WHY.map(([h, b], k) => (
+            <li key={k} className="grid grid-cols-[28px_minmax(0,1fr)] gap-3 border-t border-black/10 pt-2 md:pt-3">
+              <span className="text-[14px] font-semibold tabular-nums text-black/45">{String(k + 1).padStart(2, '0')}</span>
+              <p className="text-[15px] leading-snug md:text-[16px]">
+                <span className="font-semibold">{tr(h[0], h[1])}.</span> <span className="hidden text-black/65 md:inline">{tr(b[0], b[1])}</span>
+              </p>
+            </li>
+          ))}
+        </ol>
+        <p className="mt-5 hidden text-[14px] text-black/55 md:block">{tr('Keep scrolling: how I work, stage by stage.', 'تابع التمرير: كيف أعمل، مرحلة بمرحلة.')}</p>
+      </div>
+      {/* the method at a glance: each stage, what AI drafts, and the call I keep */}
+      <div className="relative flex min-h-0 items-end md:items-center [@media(max-height:760px)]:max-md:hidden" dir="ltr">
+        <WorkflowDiagram on={on} />
+      </div>
+    </Shell>
+  );
+}
+
+/* Framework 01 · design reviews. A Claude Skill connected to Jira,
+   Confluence and the design system runs a first pass before the review;
+   every comment says where it came from, and what we decide goes back
+   into the Skill. From my "Better design reviews" deck: the example
+   screen there is made up, and the results are given without numbers. */
+const SOURCES: { tool: Tool; name: string; what: T2 }[] = [
+  { tool: 'Jira', name: 'Jira', what: ['The task and its scope', 'المهمة ونطاقها'] },
+  { tool: 'Confluence', name: 'Confluence', what: ['The spec and the business reason', 'المواصفات وسبب العمل'] },
+  { tool: 'Figma', name: 'Design system', what: ['The components we already have', 'المكوّنات الموجودة لدينا'] },
+];
+const COMMENTS: { kind: T2; text: T2; c: string }[] = [
+  { kind: ['Requirement', 'متطلب'], text: ['Show the 15 SAR fee before they confirm', 'أظهر رسوم 15 ريالًا قبل التأكيد'], c: '#0052CC' },
+  { kind: ['Guideline', 'إرشاد'], text: ['“Proceed” doesn’t say what happens', '«متابعة» لا تقول ما الذي سيحدث'], c: '#7B3FE4' },
+  { kind: ['Suggestion', 'اقتراح'], text: ['Show when the money arrives. Open to challenge', 'أظهر موعد وصول المال. قابل للنقاش'], c: '#C2410C' },
+];
+function ReviewDiagram({ on }: { on: boolean }) {
+  const { tr } = useLang();
+  const reduce = useReducedMotion();
+  /* 0 sources · 1 the Skill · 2 first pass · 3 review · 4 back into the Skill */
+  const [step, setStep] = useState(reduce ? 4 : -1);
+  useEffect(() => {
+    if (reduce || !on) return;
+    setStep(0);
+    const t = setInterval(() => setStep((k) => (k + 1) % 6), 1300);
+    return () => clearInterval(t);
+  }, [on, reduce]);
+  const lit = (k: number) => !!reduce || step >= k;
+  const fade = (k: number) => ({ initial: false as const, animate: { opacity: lit(k) ? 1 : 0.18, y: lit(k) ? 0 : 6 }, transition: { duration: 0.5, ease: EASE } });
+  const Line = ({ k }: { k: number }) => (
+    <div className="mx-auto h-4 w-0.5 overflow-hidden rounded bg-[#0B1A3D]/15 md:h-5">
+      <motion.div initial={false} animate={{ scaleY: lit(k) ? 1 : 0 }} transition={{ duration: 0.45, ease: EASE }} className="h-full w-full origin-top bg-[#0B1A3D]" />
+    </div>
+  );
+  return (
+    <div className="relative w-full max-w-[540px] pe-7 text-[#0B1A3D]">
+      <div className="grid grid-cols-3 gap-2">
+        {SOURCES.map((sc) => (
+          <motion.div key={sc.name} {...fade(0)} className="rounded-[14px] bg-white p-2.5 shadow-[0_12px_24px_-16px_rgba(11,26,61,0.5)]">
+            <div className="flex items-center gap-1.5">
+              <Mark tool={sc.tool} size={20} />
+              <span className="truncate text-[12px] font-semibold md:text-[13px]">{sc.name}</span>
+            </div>
+            <p className="mt-1 hidden text-[11px] leading-snug text-black/60 md:block">{tr(sc.what[0], sc.what[1])}</p>
+          </motion.div>
+        ))}
+      </div>
+      <Line k={1} />
+      <motion.div
+        initial={false}
+        animate={{ opacity: lit(1) ? 1 : 0.18, boxShadow: step === 4 ? '0 0 0 3px #D97757' : '0 0 0 0px #D97757' }}
+        transition={{ duration: 0.5, ease: EASE }}
+        className="relative rounded-[16px] bg-[#0B1A3D] p-3 text-white md:p-3.5"
+      >
+        <div className="flex items-center gap-2">
+          <Mark tool="Claude" size={24} />
+          <span className="text-[13.5px] font-semibold md:text-[15px]">{tr('The review Skill', 'مهارة المراجعة')}</span>
+        </div>
+        <p className="mt-1 text-[11.5px] text-white/65 md:text-[12.5px]">{tr('Also knows our product taste, writing style and visual direction', 'وتعرف أيضًا ذوق المنتج وأسلوب الكتابة والاتجاه البصري')}</p>
+      </motion.div>
+      <Line k={2} />
+      <motion.div {...fade(2)} className="rounded-[16px] bg-white p-2.5 shadow-[0_12px_24px_-16px_rgba(11,26,61,0.5)] md:p-3">
+        <p className="mb-1.5 text-[11.5px] font-semibold text-black/50 md:text-[12px]">{tr('First pass, before we meet', 'المراجعة الأولى، قبل أن نجتمع')}</p>
+        <ul className="grid gap-1.5">
+          {COMMENTS.map((cm, k) => (
+            <motion.li
+              key={k}
+              initial={false}
+              animate={{ opacity: lit(2) ? 1 : 0, x: lit(2) ? 0 : -8 }}
+              transition={{ duration: 0.45, ease: EASE, delay: lit(2) && !reduce && step === 2 ? k * 0.15 : 0 }}
+              className="flex items-start gap-2 text-[11.5px] leading-snug md:text-[12.5px]"
+            >
+              <span className="shrink-0 rounded-full px-2 py-0.5 text-[10.5px] font-semibold text-white md:text-[11px]" style={{ background: cm.c }}>
+                {tr(cm.kind[0], cm.kind[1])}
+              </span>
+              <span>{tr(cm.text[0], cm.text[1])}</span>
+            </motion.li>
+          ))}
+        </ul>
+      </motion.div>
+      <Line k={3} />
+      <div className="grid grid-cols-2 gap-2">
+        <motion.div {...fade(3)} className="rounded-[14px] bg-white px-3 py-2 text-[12px] font-semibold md:text-[13px]">
+          {tr('Review together', 'نراجع معًا')}
+          <span className="block text-[11px] font-normal text-black/55 md:text-[11.5px]">{tr('Only the open trade-offs', 'المفاضلات المفتوحة فقط')}</span>
+        </motion.div>
+        <motion.div {...fade(4)} className="rounded-[14px] bg-[#D97757] px-3 py-2 text-[12px] font-semibold text-[#1E0F08] md:text-[13px]">
+          {tr('Update the Skill', 'نحدّث المهارة')}
+          <span className="block text-[11px] font-normal text-[#1E0F08]/75 md:text-[11.5px]">{tr('What we decided, and why', 'ما قررناه، ولماذا')}</span>
+        </motion.div>
+      </div>
+      {/* the loop: what we decide goes back into the Skill */}
+      <motion.div
+        aria-hidden
+        initial={false}
+        animate={{ opacity: lit(4) ? 1 : 0.15 }}
+        transition={{ duration: 0.5, ease: EASE }}
+        className="pointer-events-none absolute bottom-[22px] end-0 top-[86px] w-5 rounded-e-[12px] border-y-2 border-e-2 border-[#D97757] md:top-[104px]"
+      />
+    </div>
+  );
+}
+
+function ReviewPanel({ i, pos, on }: { i: number; pos: MotionValue<number>; on: boolean }) {
+  const { tr } = useLang();
+  const RESULTS: T2[] = [
+    ['Fewer review meetings', 'اجتماعات مراجعة أقل'],
+    ['Fewer repeated comments', 'تعليقات مكررة أقل'],
+    ['Meetings spent on trade-offs', 'اجتماعات للمفاضلات'],
+  ];
+  return (
+    <Shell i={i} pos={pos} bg="#DCE6FF" ink="#0B1A3D" label={tr('Framework 01: design reviews', 'الإطار 01: مراجعات التصميم')} className="grid grid-rows-[auto_minmax(0,1fr)] gap-4 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:grid-rows-1 md:gap-8">
+      <div className="flex min-w-0 flex-col justify-center">
+        <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2 md:mb-4">
+          <span className="text-[15px] font-semibold">{tr('Framework 01 · Design reviews', 'الإطار 01 · مراجعات التصميم')}</span>
+          <span className="flex -space-x-1.5">
+            {(['Jira', 'Confluence', 'Figma', 'Claude'] as Tool[]).map((t) => (
+              <Mark key={t} tool={t} size={22} ring="#DCE6FF" />
+            ))}
+          </span>
+        </div>
+        <h3 className="max-w-[18ch] text-[26px] leading-[1.06] md:text-[38px] lg:text-[44px]">{tr('Review meetings for decisions, not repeats', 'اجتماعات المراجعة للقرارات، لا للتكرار')}</h3>
+        <p className="mt-4 hidden max-w-[46ch] text-[16px] leading-relaxed text-[#0B1A3D]/80 md:block">
+          {tr(
+            'I connected a Claude Skill to Jira, Confluence and our design system. Designers run a first pass before we meet, and every comment says where it came from: a requirement, a guideline, or a suggestion anyone can challenge.',
+            'ربطت مهارة Claude بـ Jira وConfluence ونظام التصميم. يجري المصممون مراجعة أولى قبل أن نجتمع، وكل تعليق يوضح مصدره: متطلب، أو إرشاد، أو اقتراح يمكن لأي أحد مناقشته.',
+          )}
+        </p>
+        <ul className="mt-4 hidden flex-wrap gap-2 md:flex">
+          {RESULTS.map((rs) => (
+            <li key={rs[0]} className="rounded-full bg-[#0B1A3D] px-3 py-1.5 text-[13px] font-semibold text-white">{tr(rs[0], rs[1])}</li>
+          ))}
+        </ul>
+      </div>
+      <div className="relative flex min-h-0 items-center justify-center" aria-hidden dir="ltr">
+        <ReviewDiagram on={on} />
+      </div>
+    </Shell>
+  );
+}
+
+/* 06 · the proof: this site */
+function ProofPanel({ i, pos, on }: { i: number; pos: MotionValue<number>; on: boolean }) {
+  const { tr } = useLang();
+  return (
+    <Shell i={i} pos={pos} bg="#2563EB" ink="#FFFFFF" label={tr('The proof: this site', 'الدليل: هذا الموقع')} className="grid grid-rows-[auto_minmax(0,1fr)] gap-4 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:grid-rows-1 md:gap-8">
+      <div className="flex min-w-0 flex-col justify-center">
+        <div className="mb-3 flex items-center gap-3 md:mb-4">
+          <span className="text-[15px] font-semibold">{tr('The proof', 'الدليل')}</span>
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 py-1 pe-2.5 ps-1 text-[12.5px] font-medium">
+            <Mark tool="Claude Code" size={20} />
+            Claude Code
+          </span>
+        </div>
+        <h3 className="max-w-[18ch] text-[26px] leading-[1.06] md:text-[38px] lg:text-[44px]">{tr('You are looking at it', 'أنت تنظر إليه الآن')}</h3>
+        <p className="mt-4 max-w-[44ch] text-[15px] leading-relaxed text-white/90 md:text-[17px]">
+          {tr(
+            'I designed and built deeb.design with Claude Code: React, TypeScript, English and Arabic. I set the direction, review every change and test it on a phone before it goes live.',
+            'صممت deeb.design وبنيته مع Claude Code: React وTypeScript، بالعربية والإنجليزية. أحدد الاتجاه، وأراجع كل تغيير وأجرّبه على الهاتف قبل نشره.',
+          )}
+        </p>
+      </div>
+      <div className="relative min-h-0" aria-hidden dir="ltr">
+        <div className="absolute inset-0 flex items-center justify-center">
+          <SiteProof on={on} />
+        </div>
+      </div>
+    </Shell>
+  );
+}
+
+/* 06 · the rules, and the next step */
+function RulesPanel({ i, pos }: { i: number; pos: MotionValue<number> }) {
+  const { tr } = useLang();
+  return (
+    <Shell i={i} pos={pos} bg="#151412" ink="#FFFFFF" label={tr('What I never hand over', 'ما لا أسلّمه أبدًا')} className="grid content-center gap-6 ring-1 ring-white/15 md:grid-cols-[minmax(0,4fr)_minmax(0,6fr)] md:gap-10">
+      <div className="flex flex-col justify-center">
+        <h3 className="max-w-[14ch] text-[26px] leading-[1.06] md:text-[38px] lg:text-[44px]">{tr('What I never hand over', 'ما لا أسلّمه أبدًا')}</h3>
+        <p className="mt-3 max-w-[36ch] text-[15px] text-white/65 md:text-[16px]">{tr('AI makes me faster. It doesn’t change who is accountable for the work.', 'الذكاء الاصطناعي يجعلني أسرع، لكنه لا يغيّر من يتحمّل مسؤولية العمل.')}</p>
+        <a href={CV} target="_blank" rel="noreferrer" className="mt-6 inline-flex min-h-11 items-center gap-2 self-start rounded-full bg-white px-5 text-[15px] font-semibold text-black">
+          {tr('Download my CV', 'حمّل سيرتي الذاتية')}
+        </a>
+      </div>
+      <ol className="grid content-center gap-x-8 gap-y-4 sm:grid-cols-2">
+        {RULES.map((rl, k) => (
+          <li key={k} className="flex gap-3 border-t border-white/15 pt-4">
+            <span className="mt-[4px] h-3.5 w-3.5 shrink-0 rotate-45 rounded-[3px] bg-white" aria-hidden />
+            <p className="text-[15px] font-medium leading-snug md:text-[17px]">{tr(rl[0], rl[1])}</p>
+          </li>
+        ))}
+      </ol>
+    </Shell>
+  );
+}
+
+function Stage({ onOpen }: { onOpen?: (id: string) => void }) {
+  const reduce = useReducedMotion();
+  const wrap = useRef<HTMLDivElement>(null);
+  const view = useRef<HTMLDivElement>(null);
+  const track = useRef<HTMLDivElement>(null);
+  const n = STOPS.length + 4;
+  const { scrollYProgress } = useScroll({ target: wrap, offset: ['start start', 'end end'] });
+  /* a short hold at each end, so the first and last panels settle */
+  const prog = useTransform(scrollYProgress, [0.05, 0.95], [0, 1], { clamp: true });
+  const pos = useTransform(prog, (p) => p * (n - 1));
+  const [span, setSpan] = useState({ shift: 0, pad: 0 });
+  useEffect(() => {
+    const measure = () => {
+      const v = view.current;
+      const t = track.current;
+      if (!v || !t) return;
+      const first = t.firstElementChild as HTMLElement | null;
+      const pw = first?.offsetWidth ?? v.clientWidth;
+      const pad = (v.clientWidth - pw) / 2;
+      // move the last panel to where the first one sits
+      const last = t.lastElementChild as HTMLElement | null;
+      setSpan({ shift: last && first ? last.offsetLeft - first.offsetLeft : 0, pad });
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    if (view.current) ro.observe(view.current);
+    return () => ro.disconnect();
+  }, []);
+  const x = useTransform(prog, (p) => -p * span.shift);
+  const [at, setAt] = useState(0);
+  useMotionValueEvent(pos, 'change', (p) => {
+    const k = Math.round(p);
+    if (k !== at) setAt(k);
+  });
+  const go = (i: number) => {
+    const el = wrap.current;
+    if (!el) return;
+    const f = 0.05 + (i / (n - 1)) * 0.9;
+    const y = el.getBoundingClientRect().top + window.scrollY + f * (el.offsetHeight - window.innerHeight);
+    window.scrollTo({ top: y, behavior: reduce ? 'auto' : 'smooth' });
+  };
+  return (
+    <div ref={wrap} className="relative" style={{ height: `${n * 85 + 20}svh` }}>
+      <div ref={view} className="sticky top-0 flex h-[100svh] flex-col overflow-hidden pb-3 pt-[76px] md:pb-5 md:pt-[84px]" style={{ fontFamily: 'Inter, system-ui, sans-serif' }}>
+        {/* the track: scrolling down moves it sideways */}
+        <motion.div ref={track} dir="ltr" className="flex min-h-0 flex-1 gap-4 md:gap-6" style={{ x, paddingLeft: span.pad, paddingRight: span.pad }}>
+          <IntroPanel i={0} pos={pos} on={at === 0} />
+          {STOPS.map((s, k) => (
+            <Panel key={s.id} stop={s} i={k + 1} n={n} pos={pos} on={k + 1 === at} onOpen={onOpen} />
+          ))}
+          <ReviewPanel i={n - 3} pos={pos} on={at === n - 3} />
+          <ProofPanel i={n - 2} pos={pos} on={at === n - 2} />
+          <RulesPanel i={n - 1} pos={pos} />
+        </motion.div>
+        <div className="mt-4 md:mt-5">
+          <DiamondMap pos={pos} at={at} last={n - 1} onGo={go} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function AIWorkflow({ onOpen }: { onOpen?: (id: string) => void }) {
+  const { tr } = useLang();
+  return (
+    <div className="relative w-full pb-24">
+      <div className="mx-auto mb-10 max-w-[1320px] px-4 md:px-8" role="separator" aria-hidden>
+        <div className="mb-24 h-px w-full bg-white/10" />
+      </div>
+      <SectionHeader
+        title={tr('Ideas tested sooner.', 'أفكار تُختبر أسرع.')}
+        flourish={tr('Decisions still mine.', 'والقرار يبقى لي.')}
+        subtitle={tr(
+          'How I design with Claude, ChatGPT and Claude Code: why it matters to your team, how it works stage by stage, a framework I built for my team, the proof, and the rules I keep.',
+          'كيف أصمم مع Claude وChatGPT وClaude Code: لماذا يهم فريقك، وكيف أعمل مرحلة بمرحلة، والدليل، والقواعد التي ألتزم بها.',
+        )}
+        maxWidth={1120}
+        marginBottom={40}
+      />
+      <Stage onOpen={onOpen} />
+    </div>
+  );
+}
