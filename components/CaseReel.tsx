@@ -1,8 +1,7 @@
-import { AnimatePresence, motion, useInView, useMotionValueEvent, useReducedMotion, useScroll, useTransform, type MotionValue } from 'motion/react';
+import { AnimatePresence, motion, useInView, useMotionValueEvent, useReducedMotion, useScroll, useSpring, useTransform, type MotionValue } from 'motion/react';
 import { useLang } from '../lib/i18n';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowUpRight } from 'lucide-react';
-import { FUNNEL } from './case-studies/report/ReportData';
 import { SaryPhone } from './case-studies/sary/SaryPhone';
 import { FreshPhone, type PhoneState } from './case-studies/fresh/FreshPhone';
 import { DesktopFrame, PreviewView, type ModeId } from './case-studies/sampo/SampoUI';
@@ -155,88 +154,73 @@ function useBox<T extends HTMLElement>() {
   return [ref, box] as const;
 }
 
-/* ── the screens ───────────────────────────────────────────────────── */
+/* ── the screens ───────────────────────────────────────────────────
+   One hero screen per card, standing in its panel and running off the
+   bottom edge. It drifts up slowly on a spring as the story plays, and
+   its moments crossfade rather than jump, so the panel stays calm. */
+
+const SOFT = 'transition-opacity duration-[900ms] ease-[cubic-bezier(0.22,1,0.36,1)]';
+
+function Rise({ p, top = '9%', className = '', children }: { p: MotionValue<number>; top?: string; className?: string; children: ReactNode }) {
+  const reduced = useReducedMotion();
+  const raw = useTransform(p, [0, 1], [56, -8]);
+  const y = useSpring(raw, { stiffness: 50, damping: 22, mass: 0.8 });
+  return (
+    <motion.div className={`absolute left-1/2 ${className}`} style={{ top, x: '-50%', y: reduced ? 0 : y }}>
+      {children}
+    </motion.div>
+  );
+}
+
+/* phone width so it starts near the top and runs a little past the bottom */
+const phoneW = (box: { w: number; h: number }, ratio: number, cap = 0.6) => Math.min(box.w * cap, box.h * 1.02 * ratio);
 
 function SaryStage({ p }: { p: MotionValue<number> }) {
   const v = useStep(p);
   const [ref, box] = useBox<HTMLDivElement>();
-  const w = Math.min(box.w * 0.62, (box.h * 0.94 * 390) / 844);
-  const state = v < 0.22 ? 'home' : 'hub';
-  const taps = Math.round(39 - 36 * clamp01((v - 0.15) / 0.7));
+  const w = phoneW(box, 390 / 844);
   return (
-    <div ref={ref} className="absolute inset-0 grid place-items-center">
+    <div ref={ref} className="absolute inset-0">
       {w > 0 && (
-        <div className="relative">
+        <Rise p={p}>
           <SaryPhone
-            state={state}
+            state={v < 0.22 ? 'home' : 'hub'}
             width={w}
             pressed={v >= 0.5 && v < 0.58}
             flying={v >= 0.58 && v < 0.7}
             added={v >= 0.7}
             badge={v >= 0.7 ? 21 : undefined}
             cartBar={v >= 0.7}
-            sheet={v >= 0.86}
           />
-          <TapCount n={taps} />
-        </div>
+        </Rise>
       )}
     </div>
   );
 }
 
-function TapCount({ n }: { n: number }) {
-  return (
-    <div className="absolute -left-4 md:-left-24 top-[14%] rounded-2xl px-4 py-3 text-white shadow-[0_20px_40px_-20px_rgba(0,0,0,0.7)]" style={{ background: '#101218', border: '1px solid rgba(255,255,255,0.12)' }}>
-      <p className="text-3xl md:text-4xl font-semibold tabular-nums leading-none tracking-tight">{n}</p>
-      <p className="text-[11px] text-white/55 mt-1">taps to restock</p>
-    </div>
-  );
-}
-
 function ReportStage({ p }: { p: MotionValue<number> }) {
-  const v = useStep(p);
-  const shown = FUNNEL[0].n - (FUNNEL[0].n - FUNNEL[3].n) * clamp01((v - 0.1) / 0.55);
-  const heat = clamp01((v - 0.62) / 0.15);
+  const [ref, box] = useBox<HTMLDivElement>();
+  const w = phoneW(box, 0.49);
   return (
-    <div className="absolute inset-0 flex items-center justify-center gap-[5%] px-[6%]">
-      <div className="flex-1 max-w-[340px] flex flex-col items-center gap-2">
-        {FUNNEL.map((f, i) => {
-          const t = clamp01((v - 0.08 - i * 0.12) / 0.3);
-          const final = 34 + 66 * Math.sqrt(f.pct / 100);
-          return (
-            <div key={f.k} className="min-w-fit h-9 md:h-11 rounded-xl grid place-items-center text-white text-[11px] md:text-xs font-semibold transition-[width] duration-200" style={{ width: `${100 - (100 - final) * t}%`, background: ['#2DD4BF', '#38BDF8', '#3B82F6', '#1E3A8A'][i] }}>
-              <span className="whitespace-nowrap px-3">
-                {f.k} · {f.pct}%
-              </span>
+    <div ref={ref} className="absolute inset-0">
+      {w > 0 && (
+        <Rise p={p}>
+          {/* the bezel, island and status bar are drawn; the screenshots
+              are cropped to their content */}
+          <div className="@container relative" style={{ width: w, aspectRatio: '0.49' }}>
+            <div className="relative h-full w-full rounded-[13cqi] bg-[#0B0C0F] p-[3.2cqi] shadow-[0_40px_70px_-30px_rgba(15,27,61,0.55),0_0_0_1px_rgba(15,27,61,0.16)]">
+              <div className="relative h-full w-full rounded-[10cqi] overflow-hidden bg-white flex flex-col">
+                <div className="relative flex-none h-[11cqi] flex items-center justify-between px-[8cqi] text-[#0F1B3D] text-[4.6cqi] font-semibold">
+                  <span>9:41</span>
+                  <span aria-hidden className="absolute left-1/2 top-[2.4cqi] -translate-x-1/2 h-[7.5cqi] w-[30cqi] rounded-full bg-[#0B0C0F]" />
+                  <span aria-hidden className="w-[5cqi] h-[2.6cqi] rounded-[0.8cqi] border border-[#0F1B3D]/70" />
+                </div>
+                <img src="/images/case-studies/sary-report/heat-2-screen.webp" alt="" aria-hidden className="flex-1 min-h-0 w-full object-cover object-top" />
+              </div>
             </div>
-          );
-        })}
-        <p className="mt-3 text-center text-[#0F1B3D]">
-          <span className="block text-3xl md:text-4xl font-semibold tabular-nums tracking-tight">{Math.round(shown).toLocaleString('en-US')}</span>
-          <span className="text-[#5B6478] text-xs">shoppers {v > 0.62 ? 'reached Discover' : 'still in'}</span>
-        </p>
-      </div>
-      {/* one clean frame around the real screen: the heatmap screenshot is
-          cropped to its content, the bezel, island and status bar are drawn */}
-      <div
-        className="@container relative h-[86%] aspect-[0.49] hidden sm:block lg:hidden xl:block"
-        style={{ opacity: 0.25 + 0.75 * heat, transform: `translateY(${(1 - heat) * 16}px)` }}
-      >
-       <div className="relative h-full w-full rounded-[13cqi] bg-[#0B0C0F] p-[3.2cqi] shadow-[0_40px_70px_-30px_rgba(15,27,61,0.6),0_0_0_1px_rgba(15,27,61,0.18)]">
-        <div className="relative h-full w-full rounded-[10cqi] overflow-hidden bg-white flex flex-col">
-          <div className="relative flex-none h-[11cqi] flex items-center justify-between px-[8cqi] text-[#0F1B3D] text-[4.6cqi] font-semibold">
-            <span>9:41</span>
-            <span aria-hidden className="absolute left-1/2 top-[2.4cqi] -translate-x-1/2 h-[7.5cqi] w-[30cqi] rounded-full bg-[#0B0C0F]" />
-            <span aria-hidden className="flex items-center gap-[1.4cqi]">
-              <span className="w-[5cqi] h-[2.6cqi] rounded-[0.8cqi] border border-[#0F1B3D]/70" />
-            </span>
           </div>
-          <img src="/images/case-studies/sary-report/heat-2-screen.webp" alt="" aria-hidden className="flex-1 min-h-0 w-full object-cover object-top" />
-          <span aria-hidden className="absolute bottom-[2.2cqi] left-1/2 -translate-x-1/2 h-[1.3cqi] w-[34cqi] rounded-full bg-[#0F1B3D]/80" />
-        </div>
-        <span className="absolute left-[7cqi] bottom-[9cqi] rounded-full bg-[#0F1B3D] text-white text-[4.4cqi] font-semibold px-[3.5cqi] py-[1.2cqi]">Discover heatmap</span>
-       </div>
-      </div>
+        </Rise>
+      )}
     </div>
   );
 }
@@ -246,82 +230,41 @@ function SampoStage({ p }: { p: MotionValue<number> }) {
   const sel = pick<ModeId>(v, [0.3, 0.52], ['careful', 'high', 'balanced']);
   const stage = pick(v, [0.72, 0.86], ['preview', 'confirm', 'live'] as const);
   return (
-    <div className="absolute inset-0 flex items-center justify-center px-[4%]">
-      <div className="w-full max-w-[760px] rounded-xl overflow-hidden shadow-[0_40px_70px_-30px_rgba(0,0,0,0.8)]">
-        <DesktopFrame canvasH={830} url="app.sampo.ai/strategies/returning-visitor">
-          <PreviewView selected={sel} stage={stage} interactive={false} />
-        </DesktopFrame>
-      </div>
+    <div className="absolute inset-0">
+      {/* the dashboard runs off the right and bottom edges, larger than
+          the panel, so it reads as a view into the product, not a slide */}
+      <Rise p={p} top="11%" className="w-[128%] min-w-[640px] max-w-[980px] !left-[8%]">
+        <div style={{ transform: 'translateX(50%)' }}>
+          <div className="rounded-xl overflow-hidden shadow-[0_40px_80px_-30px_rgba(0,0,0,0.8)]">
+            <DesktopFrame canvasH={830} url="app.sampo.ai/strategies/returning-visitor">
+              <PreviewView selected={sel} stage={stage} interactive={false} />
+            </DesktopFrame>
+          </div>
+        </div>
+      </Rise>
     </div>
   );
 }
 
-/* three phones, one per action: Pay starts the window, the address is
-   fixed while the clock pauses, then placed. They rise in one after
-   another, float on a slow offset bob, and the phone for the current
-   beat steps forward. */
-const FRESH_CSS = `@keyframes fresh-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-2.2%)}}
-@media (prefers-reduced-motion: reduce){.fresh-bob{animation:none!important}}`;
 function FreshStage({ p }: { p: MotionValue<number> }) {
   const v = useStep(p);
   const [ref, box] = useBox<HTMLDivElement>();
-  // the centre phone at a comfortable size; the two behind it peek out
-  // either side, so the whole group always fits inside the card
-  const w = Math.min(box.w * 0.4, (box.h * 0.74 * 440) / 956);
-  const focus = v < 0.4 ? 0 : v < 0.7 ? 1 : 2;
+  const w = phoneW(box, 440 / 956);
   const pay = clamp01(v / 0.38);
-  const phones: { state: PhoneState; progress: number; label: string }[] = [
-    { state: pay >= 1 ? 'sent' : 'placing', progress: pay, label: 'Pay' },
-    { state: 'edit-address', progress: 0.38, label: 'Fix it' },
-    { state: v >= 0.7 && v < 0.78 ? 'burst' : 'placed', progress: 1, label: 'Placed' },
-  ];
+  const state: PhoneState = v < 0.38 ? 'placing' : v < 0.45 ? 'sent' : v < 0.7 ? 'edit-address' : v < 0.78 ? 'burst' : 'placed';
   return (
     <div ref={ref} className="absolute inset-0">
-      <style>{FRESH_CSS}</style>
-      {w > 0 &&
-        phones.map((ph, i) => {
-          // 0 = centre, 1 = behind on the right, -1 = behind on the left
-          const d = (i - focus + 3) % 3;
-          const role = d === 0 ? 0 : d === 1 ? 1 : -1;
-          const on = role === 0;
-          const rise = clamp01((v + 0.02 - i * 0.035) / 0.1);
-          const x = role * w * 0.62;
-          return (
-            <div
-              key={i}
-              className="absolute left-1/2 top-1/2 transition-[transform,opacity,filter] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]"
-              style={{
-                transform: `translate(calc(-50% + ${x}px), calc(-55% + ${(1 - rise) * 30}%)) scale(${on ? 1 : 0.8})`,
-                opacity: rise * (on ? 1 : 0.55),
-                filter: on ? 'none' : 'saturate(0.8)',
-                zIndex: on ? 3 : 1,
-              }}
-            >
-              <div className="fresh-bob" style={{ animation: `fresh-bob 3.6s ease-in-out ${i * -1.2}s infinite` }}>
-                <FreshPhone state={ph.state} progress={ph.progress} width={w} />
-              </div>
-            </div>
-          );
-        })}
-      {/* one label for the phone in front */}
-      <div className="absolute left-1/2 -translate-x-1/2 bottom-[3%] flex gap-1.5 z-10">
-        {phones.map((ph, i) => (
-          <span
-            key={ph.label}
-            className="rounded-full px-2.5 md:px-3 py-1 text-[10px] md:text-xs font-bold whitespace-nowrap transition-colors duration-300"
-            style={{ background: i === focus ? '#0E7A4E' : 'rgba(14,122,78,0.12)', color: i === focus ? '#FFFFFF' : '#2F5E47' }}
-          >
-            {String(i + 1).padStart(2, '0')} · {ph.label}
-          </span>
-        ))}
-      </div>
+      {w > 0 && (
+        <Rise p={p}>
+          <FreshPhone state={state} progress={v < 0.38 ? pay : v < 0.7 ? 0.38 : 1} width={w} />
+        </Rise>
+      )}
     </div>
   );
 }
 
-/* the leadership story as a deck of illustrated cutouts: the cover,
-   then the three practices. Each one lands on top of the last as
-   the card's story plays; the ones before stay stacked behind. */
+/* the leadership story as its illustrations: the cover, then the three
+   practices, one at a time, crossfading as the story plays */
 const LEAD_IMG = '/images/case-studies/leadership';
 const DECK = [
   { src: `${LEAD_IMG}/cover.webp`, alt: 'Design leadership: building the team behind the product' },
@@ -333,93 +276,38 @@ function TeamStage({ p }: { p: MotionValue<number> }) {
   const v = useStep(p);
   const cur = Math.min(DECK.length - 1, Math.floor(clamp01((v - 0.04) / 0.8) * DECK.length));
   return (
-    <div className="absolute inset-0 grid place-items-center px-[5%]">
-      <div className="relative w-full max-w-[680px] aspect-[3/2]">
-        {DECK.map((d, i) => {
-          const past = i < cur;
-          const on = i === cur;
-          const depth = cur - i;
-          return (
-            <img
-              key={d.src}
-              src={d.src}
-              alt={on ? d.alt : ''}
-              aria-hidden={!on}
-              loading="lazy"
-              decoding="async"
-              className="absolute inset-0 w-full h-full object-cover rounded-xl md:rounded-2xl transition-all duration-500 ease-out"
-              style={{
-                opacity: on ? 1 : past ? Math.max(0, 0.55 - depth * 0.18) : 0,
-                transform: on
-                  ? 'translateY(0) rotate(0deg) scale(1)'
-                  : past
-                    ? `translateY(${-depth * 4}%) rotate(${(i % 2 ? 1 : -1) * (2 + depth)}deg) scale(${1 - depth * 0.05})`
-                    : 'translateY(8%) rotate(0deg) scale(0.96)',
-                zIndex: i,
-                boxShadow: on ? '0 40px 70px -30px rgba(0,0,0,0.85)' : 'none',
-              }}
-            />
-          );
-        })}
-      </div>
+    <div className="absolute inset-0">
+      <Rise p={p} top="14%" className="w-[92%] max-w-[720px]">
+        <div className="relative aspect-[3/2] rounded-xl md:rounded-2xl overflow-hidden shadow-[0_40px_70px_-30px_rgba(0,0,0,0.5)]">
+          {DECK.map((d, i) => (
+            <img key={d.src} src={d.src} alt={i === cur ? d.alt : ''} aria-hidden={i !== cur} loading="lazy" decoding="async" className={`absolute inset-0 h-full w-full object-cover ${SOFT}`} style={{ opacity: i === cur ? 1 : 0 }} />
+          ))}
+        </div>
+      </Rise>
     </div>
   );
 }
 
-/* Vault Split: the two strongest screens, big and fully lit, as one
-   hero shot. The dark Nafath check sits behind, the real plan in
-   front; they drift apart a little as the card's story plays. */
+/* Vault Split: one phone, the Nafath check giving way to the real plan */
 const VAULT_BACK = '/images/case-studies/vault/check.webp';
 const VAULT_FRONT = '/images/case-studies/vault/plan-reason.webp';
-function VaultPhone({ src, w }: { src: string; w: number }) {
-  const bezel = Math.max(4, w * 0.028);
-  return (
-    <div
-      className="bg-[#0A0D08]"
-      style={{
-        padding: bezel,
-        borderRadius: w * 0.13,
-        boxShadow: '0 0 0 1px rgba(255,255,255,0.10), 0 60px 90px -40px rgba(0,0,0,0.95)',
-      }}
-    >
-      <img src={src} alt="" draggable={false} className="block w-full h-auto" style={{ borderRadius: w * 0.13 - bezel }} />
-    </div>
-  );
-}
 function VaultStage({ p }: { p: MotionValue<number> }) {
   const v = useStep(p);
   const [ref, box] = useBox<HTMLDivElement>();
-  const w = Math.min(box.w * (box.w < 600 ? 0.47 : 0.4), (box.h * 0.86 * 320) / 690);
-  const inBack = clamp01((v + 0.02) / 0.14);
-  const inFront = clamp01((v - 0.04) / 0.14);
-  const drift = (v - 0.5) * 18;
-  const ease = 'transition-[transform,opacity] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]';
+  const w = phoneW(box, 320 / 690);
+  const plan = v >= 0.35;
+  const bezel = Math.max(4, w * 0.028);
   return (
     <div ref={ref} className="absolute inset-0">
       {w > 0 && (
-        <>
-          <div
-            className={`absolute left-1/2 top-1/2 ${ease}`}
-            style={{
-              width: w * 0.92,
-              transform: `translate(calc(-50% - ${w * 0.36 + drift}px), calc(-50% - ${w * 0.08}px)) rotate(-5deg) translateX(${(1 - inBack) * -40}px)`,
-              opacity: inBack,
-            }}
-          >
-            <VaultPhone src={VAULT_BACK} w={w * 0.92} />
+        <Rise p={p}>
+          <div className="bg-[#0A0D08]" style={{ width: w, padding: bezel, borderRadius: w * 0.13, boxShadow: '0 0 0 1px rgba(255,255,255,0.10), 0 60px 90px -40px rgba(0,0,0,0.95)' }}>
+            <div className="relative overflow-hidden" style={{ borderRadius: w * 0.13 - bezel }}>
+              <img src={VAULT_FRONT} alt="" draggable={false} className="block w-full h-auto" />
+              <img src={VAULT_BACK} alt="" draggable={false} className={`absolute inset-0 h-full w-full object-cover object-top ${SOFT}`} style={{ opacity: plan ? 0 : 1 }} />
+            </div>
           </div>
-          <div
-            className={`absolute left-1/2 top-1/2 ${ease}`}
-            style={{
-              width: w,
-              transform: `translate(calc(-50% + ${w * 0.34 + drift}px), calc(-50% + ${w * 0.1 + (1 - inFront) * w * 0.3}px)) rotate(3deg)`,
-              opacity: inFront,
-              zIndex: 2,
-            }}
-          >
-            <VaultPhone src={VAULT_FRONT} w={w} />
-          </div>
-        </>
+        </Rise>
       )}
     </div>
   );
@@ -538,44 +426,31 @@ const THEMES: Record<string, Theme> = {
    The words sit on paper and the product sits in a panel of its own
    colour, like a cover. The chip names the product, the proof slot
    carries the case study's own numbers. */
-const PAPER = '#FFFDF9';
-const COVER_INK = '#1A1712';
-const COVER_SUB = '#5B554B';
-const LINE = 'rgba(26,23,18,0.12)';
-
-/* each accent clears 4.5:1 on the paper */
-const COVER: Record<string, { accent: string; panel: string; tag: string; tagAr: string }> = {
-  'sary-design-leadership': { accent: '#0343F8', panel: '#DDE4F7', tag: 'Leadership playbook', tagAr: 'دليل القيادة' },
-  'sary-repeat-customers': { accent: '#1D368D', panel: '#1D368D', tag: 'Sary · Buy Again', tagAr: 'ساري · اطلب مجددًا' },
-  'sary-usability-report': { accent: '#1E3A8A', panel: '#DCE5F3', tag: 'Sary · Usability report', tagAr: 'ساري · تقرير سهولة الاستخدام' },
-  'sampo-ai-pricing': { accent: '#4338CA', panel: '#211A60', tag: 'Sampo AI · Pricing', tagAr: 'سامبو · التسعير' },
-  'vault-split': { accent: '#2D5A14', panel: '#16280F', tag: 'Vault Split · Concept', tagAr: 'فولت سبليت · فكرة' },
-  'fresh-order-placed': { accent: '#0E7A4E', panel: '#CDEBDA', tag: 'fresh · Order placed', tagAr: 'فريش · تم الطلب' },
+/* the panel is a step lighter or darker than the card, in the product's own colour */
+const COVER: Record<string, { panel: string; tag: string; tagAr: string }> = {
+  'sary-design-leadership': { panel: '#E2E4DA', tag: 'Leadership playbook', tagAr: 'دليل القيادة' },
+  'sary-repeat-customers': { panel: '#2A47A6', tag: 'Sary · Buy Again', tagAr: 'ساري · اطلب مجددًا' },
+  'sary-usability-report': { panel: '#DFE7F3', tag: 'Sary · Usability report', tagAr: 'ساري · تقرير سهولة الاستخدام' },
+  'sampo-ai-pricing': { panel: '#2E2683', tag: 'Sampo AI · Pricing', tagAr: 'سامبو · التسعير' },
+  'vault-split': { panel: '#223B18', tag: 'Vault Split · Concept', tagAr: 'فولت سبليت · فكرة' },
+  'fresh-order-placed': { panel: '#CDEBDA', tag: 'fresh · Order placed', tagAr: 'فريش · تم الطلب' },
 };
 
-const coverTheme = (th: Theme, accent: string): Theme => ({
-  ...th,
-  ink: COVER_INK,
-  sub: COVER_SUB,
-  beatOn: accent,
-  beatOff: LINE,
-  tile: { ...th.tile, border: LINE },
-});
-
 /* a chip with a few tabs peeking out behind it */
-function Tag({ children }: { children: ReactNode }) {
+function Tag({ th, children }: { th: Theme; children: ReactNode }) {
   return (
     <span className="relative inline-flex">
       {[3, 2, 1].map((k) => (
         <span
           key={k}
           aria-hidden
-          className="absolute inset-y-0 start-0 end-0 rounded-[12px] border"
-          style={{ transform: `translateX(calc(${k * 9}px * var(--dir, 1)))`, background: PAPER, borderColor: LINE, opacity: 1 - k * 0.22 }}
+          className="absolute inset-0 rounded-[12px] border"
+          style={{ transform: `translateX(calc(${k * 9}px * var(--dir, 1)))`, background: th.bg, borderColor: th.tile.border, opacity: 1 - k * 0.22 }}
         />
       ))}
-      <span className="relative rounded-[12px] border bg-white px-3.5 py-2 text-[14px] md:text-[15px] font-medium" style={{ borderColor: LINE, color: COVER_INK }}>
-        {children}
+      <span className="relative rounded-[12px] border px-3.5 py-2 text-[14px] md:text-[15px] font-medium" style={{ background: th.bg, borderColor: th.tile.border, color: th.ink }}>
+        <span aria-hidden className="absolute inset-0 rounded-[12px]" style={{ background: th.tile.bg }} />
+        <span className="relative">{children}</span>
       </span>
     </span>
   );
@@ -666,9 +541,8 @@ function Card({
   const { isAr, tr } = useLang();
   const copy = isAr && COPY_AR[project.id] ? { ...COPY[project.id], ...COPY_AR[project.id] } : COPY[project.id];
   const stats = STATS[project.id]?.map((s, k) => (isAr && STATS_AR[project.id]?.[k] ? { ...s, ...STATS_AR[project.id][k] } : s));
-  const base = THEMES[project.id];
+  const th = THEMES[project.id];
   const cv = COVER[project.id];
-  const th = coverTheme(base, cv.accent);
   const Stage = STAGE[project.id];
   const x = useTransform(enter, [0, 1], [right ? '14%' : '-14%', '0%']);
   const rot = useTransform(enter, [0, 1], [right ? 4 : -4, 0]);
@@ -697,8 +571,8 @@ function Card({
           rotate: reduced ? 0 : rot,
           scale: reduced ? 1 : scale,
           transformOrigin: right ? '100% 0%' : '0% 0%',
-          background: PAPER,
-          border: `1px solid ${LINE}`,
+          background: th.bg,
+          border: `1px solid ${th.border}`,
           boxShadow: '0 -30px 60px -30px rgba(0,0,0,0.9)',
         }}
       >
@@ -706,12 +580,12 @@ function Card({
         <div className="relative z-10 flex flex-col justify-between gap-5 p-4 md:p-6 lg:p-8 rtl:[--dir:-1]">
           <div>
             <div className="mb-5 md:mb-7">
-              <Tag>{isAr ? cv.tagAr : cv.tag}</Tag>
+              <Tag th={th}>{isAr ? cv.tagAr : cv.tag}</Tag>
             </div>
-            <h3 className="leading-[1.02] max-w-[14ch]" style={{ fontSize: 'clamp(32px, 3.6vw, 62px)', color: COVER_INK }}>
+            <h3 className="leading-[1.02] max-w-[14ch]" style={{ fontSize: 'clamp(32px, 3.6vw, 62px)', color: th.ink }}>
               {copy.name}
             </h3>
-            <p className="text-base md:text-[19px] leading-snug mt-4 md:mt-6 max-w-[34rem]" style={{ color: '#2C2822' }}>
+            <p className="text-base md:text-[19px] leading-snug mt-4 md:mt-6 max-w-[34rem]" style={{ color: th.sub }}>
               {copy.line}
             </p>
           </div>
@@ -732,7 +606,7 @@ function Card({
                   onOpen();
                 }}
                 className="group flex-none w-fit inline-flex items-center gap-2 rounded-full text-[15px] md:text-base font-semibold ps-6 pe-5 py-3 md:py-3.5 transition-transform hover:scale-[1.03] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
-                style={{ background: cv.accent, color: '#FFFFFF', outlineColor: cv.accent }}
+                style={{ background: th.btn.bg, color: th.btn.ink, outlineColor: th.btn.bg }}
               >
                 {tr('View case', 'عرض الدراسة')}
                 <ArrowUpRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 rtl:-scale-x-100" />
