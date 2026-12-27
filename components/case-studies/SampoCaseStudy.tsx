@@ -8,6 +8,7 @@ import { ScrollSteps } from './_shared/ScrollSteps';
 import { AgreedVisual, DiagnosisVisual, FixesVisual, PrototypeVisual, RulesVisual } from './sampo/ProcessVisuals';
 import type { Chapter, CaseStudyComponentProps } from './_shared/types';
 import { FocusFilm, type FocusScene, type FocusStep } from './sampo/FocusFilm';
+import { Converge, FocusWords, Struck } from './sampo/SampoMotion';
 import { MarqueeGallery, desktopLayout, type Screen } from './_shared/MarqueeGallery';
 import { LiveStrategyView, ProductView, SimulationView } from './sampo/SampoMoreUI';
 import {
@@ -292,14 +293,14 @@ function Flows() {
 function Dashboard() {
   return (
     <>
-      <h2 className="text-white text-2xl md:text-4xl font-semibold tracking-[-0.03em] max-w-2xl mb-6">The dashboard shows four numbers first, then revenue, Sampo’s share and profit.</h2>
+      <FocusWords text="The dashboard shows four numbers first, then revenue, Sampo’s share and profit." className="text-white text-2xl md:text-4xl font-semibold tracking-[-0.03em] max-w-2xl mb-6" />
       <FocusFilm scenes={[{ node: <DashboardView />, active: 'dashboard', url: 'app.sampo.ai/dashboard' }]} steps={DASH_STEPS} h={780} accent={ACCENT} />
     </>
   );
 }
 
 /* ── Decisions: earlier Figma versions against what shipped ── */
-type Decision = { n: string; title: string; before?: { img: string; cap: string }; saw: string; weighed: string; chose: string; after: ReactNode; afterCap: string };
+type Decision = { n: string; was: string; title: string; before?: { img: string; cap: string }; saw: string; weighed: string; chose: string; after: ReactNode; afterCap: string };
 
 const frame = (node: ReactNode, active: 'dashboard' | 'strategies' | 'products' | 'yours' = 'strategies', url?: string) => (
   <DesktopFrame canvasH={700} active={active} url={url}>
@@ -310,6 +311,7 @@ const frame = (node: ReactNode, active: 'dashboard' | 'strategies' | 'products' 
 const DECISIONS: Decision[] = [
   {
     n: '01',
+    was: 'Configure every setting',
     title: 'Choose a strategy, don’t configure one.',
     before: { img: '/images/case-studies/sampo/iteration-params.webp', cap: 'Earlier version: the engine’s own settings, from stock thresholds to markup ranges up to 900%.' },
     saw: 'Merchants think in goals, like winning back someone who looked twice. Every slider was a call they could not judge, so they made none.',
@@ -320,6 +322,7 @@ const DECISIONS: Decision[] = [
   },
   {
     n: '02',
+    was: 'One forecast and an Enable switch',
     title: 'A test instead of a forecast.',
     before: { img: '/images/case-studies/sampo/iteration-toggle.webp', cap: 'Next version: one Enable switch and a predicted gain of +28% revenue and +47% profit.' },
     saw: 'One number reads as a promise the engine can’t keep. One switch makes trying it feel permanent, so doing nothing stayed the safest choice.',
@@ -330,6 +333,7 @@ const DECISIONS: Decision[] = [
   },
   {
     n: '03',
+    was: 'Quiet once it’s live',
     title: 'Let status travel.',
     saw: 'After launch the strategy went silent. Nothing told the merchant whether it was working, or where it was touching their store.',
     weighed: 'A separate reports page, or the same status and result shown wherever the strategy acts.',
@@ -344,6 +348,9 @@ function Decisions() {
     <div className="space-y-24">
       {DECISIONS.map((d) => (
         <motion.article key={d.n} {...reveal}>
+          <p className="text-base md:text-lg mb-2 md:pl-[52px]">
+            <Struck>{d.was}</Struck>
+          </p>
           <div className="flex items-baseline gap-4 mb-6">
             <span className="font-semibold tabular-nums text-2xl" style={{ color: ACCENT }}>
               {d.n}
@@ -425,6 +432,7 @@ export function SampoCaseStudy({ onBack, onNext }: CaseStudyComponentProps) {
     <CaseShell chapters={CHAPTERS} metaLine="Sampo AI · Pricing" onBack={onBack} onNext={onNext} resetKey="sampo-ai-pricing" pillId="sampo-tab-pill">
       <div className="max-w-6xl mx-auto px-6 pt-16 pb-24">
         {/* ── 01 OVERVIEW ── */}
+        <span aria-hidden data-tint="#0A0A0A" />
         <ChapterTitle total="VIII" chapter={CHAPTERS[0]} />
         <section id="overview" className="mb-32 scroll-mt-24">
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}>
@@ -481,40 +489,28 @@ export function SampoCaseStudy({ onBack, onNext }: CaseStudyComponentProps) {
         </section>
 
         {/* ── 02 PROBLEM ── */}
+        <span aria-hidden data-tint="#100C33" />
         <ChapterTitle total="VIII" chapter={CHAPTERS[1]} tone="red" />
         <section id="problem" className="mb-32 scroll-mt-24">
-          <motion.p {...reveal} className="text-white text-3xl md:text-5xl font-semibold leading-[1.1] tracking-tight max-w-4xl mb-12">
-            Merchants were asked to trust a black box with their margin.
-          </motion.p>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-12">
-            {PROBLEMS.map((p, i) => (
-              <motion.div key={p.k} {...reveal} transition={{ ...reveal.transition, delay: i * 0.06 }} className="rounded-[24px] border border-[#FF5F5F]/15 bg-[#FF5F5F]/[0.03] p-7">
-                <p className="text-white text-xl font-bold tracking-tight mb-2">{p.k}</p>
-                <p className="text-white/50 text-sm leading-relaxed">{p.d}</p>
-              </motion.div>
-            ))}
-          </div>
-          <motion.p {...reveal} className="text-2xl md:text-3xl font-bold tracking-tight text-white/90">
-            The goal:{' '}
-            <span style={{ color: ACCENT }}>every price change explained, previewed and undoable.</span>
-          </motion.p>
+          <FocusWords text="Merchants were asked to trust a black box with their margin." className="text-white text-3xl md:text-5xl font-semibold leading-[1.1] tracking-tight max-w-4xl mb-4" />
+          <Converge />
         </section>
 
         {/* ── 03 CONCEPT ── */}
+        <span aria-hidden data-tint="#100C33" />
         <ChapterTitle total="VIII" chapter={CHAPTERS[2]} tone="teal" />
         <section id="concept" className="mb-32 scroll-mt-24">
-          <motion.h2 {...reveal} className="text-white text-3xl md:text-5xl font-semibold tracking-[-0.03em] mb-10 max-w-3xl">
-            Control is handed over one rung at a time.
-          </motion.h2>
+          <FocusWords text="Control is handed over one rung at a time." className="text-white text-3xl md:text-5xl font-semibold tracking-[-0.03em] mb-10 max-w-3xl" />
           <div className="grid grid-cols-1 sm:grid-cols-5 gap-2 items-end">
             {RUNGS.map((r, i) => (
               <motion.div
                 key={r.n}
-                initial={{ opacity: 0, y: 24 }}
-                whileInView={{ opacity: 1, y: 0 }}
+                initial={{ opacity: 0, y: 28, filter: 'blur(8px)' }}
+                whileInView={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
                 viewport={{ once: true, margin: '-10% 0px' }}
-                transition={{ duration: 0.5, delay: i * 0.12, ease: [0.22, 1, 0.36, 1] }}
-                className="rounded-2xl border border-white/10 bg-[#0D0D0D] p-5"
+                transition={{ duration: 0.6, delay: i * 0.1, ease: [0.22, 1, 0.36, 1] }}
+                whileHover={{ y: -4 }}
+                className="rounded-2xl border border-white/10 bg-white/[0.04] p-5"
                 style={{ minHeight: 120 + i * 18 }}
               >
                 <span className="block font-semibold tabular-nums text-3xl mb-2" style={{ color: ACCENT, opacity: 0.4 + i * 0.15 }}>
@@ -528,11 +524,10 @@ export function SampoCaseStudy({ onBack, onNext }: CaseStudyComponentProps) {
         </section>
 
         {/* ── 04 PROCESS ── */}
+        <span aria-hidden data-tint="#0A0A0A" />
         <ChapterTitle total="VIII" chapter={CHAPTERS[3]} tone="teal" />
         <section id="process" className="mb-32 scroll-mt-24">
-          <motion.h2 {...reveal} className="text-white text-3xl md:text-5xl font-semibold tracking-[-0.03em] mb-4 max-w-3xl">
-            I ran it as a consultant: agree first, then prototype, then test.
-          </motion.h2>
+          <FocusWords text="I ran it as a consultant: agree first, then prototype, then test." className="text-white text-3xl md:text-5xl font-semibold tracking-[-0.03em] mb-4 max-w-3xl" />
           <motion.p {...reveal} className="text-white/55 text-base md:text-lg leading-relaxed max-w-2xl mb-12">
             My job was to get product, data and engineering to one plan, and to prove it with something people could click.
           </motion.p>
@@ -540,11 +535,10 @@ export function SampoCaseStudy({ onBack, onNext }: CaseStudyComponentProps) {
         </section>
 
         {/* ── 05 DECISIONS ── */}
+        <span aria-hidden data-tint="#0A0A0A" />
         <ChapterTitle total="VIII" chapter={CHAPTERS[4]} tone="teal" />
         <section id="decisions" className="mb-32 scroll-mt-24">
-          <motion.h2 {...reveal} className="text-white text-3xl md:text-5xl font-semibold tracking-[-0.03em] mb-4 max-w-3xl">
-            Three versions in Figma, and the call behind each change.
-          </motion.h2>
+          <FocusWords text="Three versions in Figma, and the call behind each change." className="text-white text-3xl md:text-5xl font-semibold tracking-[-0.03em] mb-4 max-w-3xl" />
           <motion.p {...reveal} className="text-white/55 text-base md:text-lg leading-relaxed max-w-2xl mb-14">
             The first designs worked on paper. Each one still asked the merchant for something they could not give. Here is what I saw, what I weighed, and what I chose.
           </motion.p>
@@ -554,10 +548,9 @@ export function SampoCaseStudy({ onBack, onNext }: CaseStudyComponentProps) {
 
       {/* ── 06 SCREENS ── full width, like the Sary gallery */}
       <div className="max-w-6xl mx-auto px-6">
+        <span aria-hidden data-tint="#100C33" />
         <ChapterTitle total="VIII" chapter={CHAPTERS[5]} />
-        <motion.h2 {...reveal} className="text-white text-3xl md:text-5xl font-semibold tracking-[-0.03em] mb-4 max-w-3xl">
-          Twelve screens, one system.
-        </motion.h2>
+        <FocusWords text="Twelve screens, one system." className="text-white text-3xl md:text-5xl font-semibold tracking-[-0.03em] mb-4 max-w-3xl" />
         <motion.p {...reveal} className="text-white/55 text-base md:text-lg leading-relaxed max-w-2xl mb-10">
           Strategies, the A/B simulation, confirmation, results, a live strategy, products and the store dashboard. Same parts, same status, same three mode colours throughout.
         </motion.p>
@@ -568,6 +561,7 @@ export function SampoCaseStudy({ onBack, onNext }: CaseStudyComponentProps) {
 
       <div className="max-w-6xl mx-auto px-6 pb-24">
         {/* ── 07 FLOWS ── */}
+        <span aria-hidden data-tint="#0A0A0A" />
         <ChapterTitle total="VIII" chapter={CHAPTERS[6]} tone="teal" />
         <section id="flows" className="mb-32 scroll-mt-24">
           <p className="text-white/55 text-base md:text-lg leading-relaxed max-w-2xl mb-10">
@@ -577,6 +571,7 @@ export function SampoCaseStudy({ onBack, onNext }: CaseStudyComponentProps) {
         </section>
 
         {/* ── 08 DASHBOARD ── */}
+        <span aria-hidden data-tint="#0A0A0A" />
         <ChapterTitle total="VIII" chapter={CHAPTERS[7]} />
         <section id="dashboard" className="mb-16 scroll-mt-24">
           <Dashboard />

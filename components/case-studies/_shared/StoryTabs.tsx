@@ -105,8 +105,8 @@ export function StoryTabs({
           </ol>
 
           {/* Edge fade-masks (mobile) — hint at scrollable tabs */}
-          <div className="md:hidden pointer-events-none absolute left-0 top-0 bottom-0 w-8 bg-gradient-to-r from-[#0A0A0A] to-transparent" />
-          <div className="md:hidden pointer-events-none absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-[#0A0A0A] to-transparent" />
+          <div className="md:hidden pointer-events-none absolute left-0 top-0 bottom-0 w-8 bg-gradient-to-r from-[var(--page,#0A0A0A)] to-transparent" />
+          <div className="md:hidden pointer-events-none absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-[var(--page,#0A0A0A)] to-transparent" />
         </div>
 
         {/* Scroll-progress hairline — fills as you read the case study */}

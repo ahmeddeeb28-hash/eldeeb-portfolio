@@ -1,6 +1,6 @@
 import { motion, useMotionValueEvent, useScroll } from 'motion/react';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState, ReactNode } from 'react';
+import { createContext, useCallback, useEffect, useRef, useState, ReactNode, type RefObject } from 'react';
 import { FloatingNav } from '../../FloatingNav';
 import { SECTION_IDS } from '../../../lib/scrollToSection';
 import Lenis from 'lenis';
@@ -23,6 +23,12 @@ import { StoryTabs } from './StoryTabs';
    Children render the chapter sections (they own their own
    ChapterTitle, content blocks, etc.). Each project's
    component composes CaseShell + sections inside. */
+/* The overlay is the scroll container, not the window, so scroll-linked
+   pieces inside a case study read it from here. */
+export const CaseScrollRoot = createContext<RefObject<HTMLDivElement | null> | null>(null);
+
+const PAGE = '#0A0A0A';
+
 export function CaseShell({
   chapters,
   metaLine,
@@ -106,6 +112,33 @@ export function CaseShell({
     else if (prev - y > 4) setBarHidden(false);
   });
 
+  // Sections can set the page colour with data-tint: the last marker
+  // above the middle of the screen wins, and the colour eases across.
+  const tintAt = useRef(PAGE);
+  const [tint, setTint] = useState(PAGE);
+  const applyTint = useCallback(() => {
+    const root = containerRef.current;
+    if (!root) return;
+    const marks = root.querySelectorAll<HTMLElement>('[data-tint]');
+    if (!marks.length) return;
+    const line = window.innerHeight * 0.55;
+    let tint = PAGE;
+    marks.forEach((m) => {
+      if (m.getBoundingClientRect().top < line) tint = m.dataset.tint || PAGE;
+    });
+    if (tint !== tintAt.current) {
+      tintAt.current = tint;
+      root.style.setProperty('--page', tint);
+      setTint(tint);
+    }
+  }, []);
+  useMotionValueEvent(scrollY, 'change', applyTint);
+  useEffect(() => {
+    tintAt.current = PAGE;
+    containerRef.current?.style.setProperty('--page', PAGE);
+    setTint(PAGE);
+  }, [resetKey]);
+
   // while the floating menu is open, hold this page still
   const lockScroll = useCallback(() => {
     const el = containerRef.current;
@@ -135,8 +168,19 @@ export function CaseShell({
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       className="fixed inset-0 z-[100] bg-[#0A0A0A] overflow-y-auto overflow-x-hidden"
+      style={{ ['--page' as string]: PAGE }}
     >
-      <div ref={contentRef}>
+      {/* the page colour lives on a fixed layer so a change repaints one
+          flat surface instead of the whole scrolling page */}
+      <motion.div
+        aria-hidden
+        className="pointer-events-none fixed inset-0"
+        initial={false}
+        animate={{ backgroundColor: tint }}
+        transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
+      />
+      <CaseScrollRoot.Provider value={containerRef}>
+      <div ref={contentRef} className="relative">
       {/* Sticky header: back row + chapter tabs */}
       {siteNav && (
         <FloatingNav
@@ -160,7 +204,7 @@ export function CaseShell({
       )}
       {!(hideTabs && siteNav) && (
       <header
-        className={`sticky top-0 z-40 bg-[#0A0A0A]/90 backdrop-blur-md border-b border-white/5 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${siteNav ? 'pt-[84px]' : ''}`}
+        className={`sticky top-0 z-40 bg-[color-mix(in_srgb,var(--page)_90%,transparent)] backdrop-blur-md border-b border-white/5 transition-[transform,background-color] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${siteNav ? 'pt-[84px]' : ''}`}
         style={{ transform: siteNav && barHidden ? 'translateY(-100%)' : 'translateY(0)' }}
       >
         {!siteNav && (
@@ -205,6 +249,7 @@ export function CaseShell({
 
       {children}
       </div>
+      </CaseScrollRoot.Provider>
     </motion.div>
   );
 }
