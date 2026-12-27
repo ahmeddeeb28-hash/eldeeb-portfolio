@@ -1,6 +1,5 @@
 import { motion, useMotionValueEvent, useReducedMotion, useScroll, useTransform, type MotionValue } from 'motion/react';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
-import { ArrowDown, ArrowRight } from 'lucide-react';
 import { useLang } from '../lib/i18n';
 import { SectionHeader } from './SectionHeader';
 import { IPhone } from './IPhone';
@@ -19,7 +18,8 @@ type Tool = 'Claude' | 'ChatGPT' | 'Figma' | 'Claude Code';
 type T2 = [string, string];
 /* fit: the design width of a window visual, scaled down to fit its box */
 /* bg and ink: the panel's own colour; ink clears 4.5:1 on bg */
-type Stop = { id: string; tool: Tool; kind: T2; title: T2; how: T2; mine: T2; bg: string; ink: string; fit?: number; Visual: (p: { on: boolean }) => ReactNode };
+type Flow = { input: T2; ai: T2; gate: T2; output: T2 };
+type Stop = { id: string; stage: T2; tools: Tool[]; title: T2; flow: Flow; bg: string; ink: string; fit?: number; Visual: (p: { on: boolean }) => ReactNode };
 
 const TOOL: Record<Tool, { surface: string; accent: string; ink: string; mark: ReactNode }> = {
   Claude: { surface: '#2A1912', accent: '#D97757', ink: '#2A1912', mark: <span className="font-serif text-[1.05em] leading-none">C</span> },
@@ -278,102 +278,118 @@ function ProtoVisual({ on }: { on: boolean }) {
   );
 }
 
-/* 05 · Claude Code: this site, shipped */
-function ShipVisual({ on }: { on: boolean }) {
-  return (
-    <div className="relative w-full pb-6">
-      <div className="overflow-hidden rounded-[16px] bg-[#111] shadow-[0_40px_80px_-30px_rgba(0,0,0,0.9)] ring-1 ring-white/10">
-        <div className="flex items-center gap-2 px-4 py-2.5">
-          <span className="h-2.5 w-2.5 rounded-full bg-white/20" />
-          <span className="h-2.5 w-2.5 rounded-full bg-white/20" />
-          <span className="h-2.5 w-2.5 rounded-full bg-white/20" />
-          <span className="mx-auto rounded-md bg-white/[0.08] px-10 py-1 text-[11px] text-white/60">deeb.design</span>
-        </div>
-        <img src="/images/ai/deeb-home.webp" alt="" loading="lazy" decoding="async" className="block w-full" />
-      </div>
-      <div className="absolute bottom-0 start-5 flex flex-wrap gap-2">
-        <Lines
-          on={on}
-          step={0.15}
-          delay={0.4}
-          items={['React · TypeScript', 'English and Arabic', 'Reviewed and pushed by me'].map((t) => (
-            <span key={t} className="inline-block rounded-full bg-[#D97757] px-3.5 py-2 text-[12.5px] font-semibold text-[#161514]">
-              {t}
-            </span>
-          ))}
-        />
-      </div>
-    </div>
-  );
-}
-
+/* the framework: four stages of the Double Diamond, each with what I
+   give the tools, what they draft, the gate where the call is mine,
+   and what comes out */
 const STOPS: Stop[] = [
   {
-    id: 'brief',
-    tool: 'Claude',
-    kind: ['Thinking partner', 'شريك تفكير'],
-    title: ['Pressure-testing the brief before I design', 'أختبر الموجز قبل أن أصمم'],
-    how: ['I give Claude the brief and ask what it assumes and what I should ask users first.', 'أعطي Claude الموجز وأسأله: ما الذي يفترضه، وما الذي يجب أن أسأل المستخدمين عنه أولًا؟'],
-    mine: ['Which questions are worth a user’s time', 'أي الأسئلة تستحق وقت المستخدم'],
-    fit: 560,
+    id: 'discover',
+    stage: ['Discover', 'الاستكشاف'],
+    tools: ['Claude'],
+    title: ['Context in, sharper questions out', 'سياق يدخل، وأسئلة أدق تخرج'],
+    flow: {
+      input: ['The brief, what we know so far, the constraints', 'الموجز، وما نعرفه حتى الآن، والقيود'],
+      ai: ['Hidden assumptions, open questions, risks', 'الافتراضات الخفية، والأسئلة المفتوحة، والمخاطر'],
+      gate: ['I pick which questions are worth a user’s time', 'أختار الأسئلة التي تستحق وقت المستخدم'],
+      output: ['An interview guide', 'دليل للمقابلات'],
+    },
     bg: '#E8835F',
     ink: '#1E0F08',
+    fit: 560,
     Visual: BriefVisual,
   },
   {
-    id: 'themes',
-    tool: 'ChatGPT',
-    kind: ['Research synthesis', 'تلخيص البحث'],
-    title: ['Sorting interview notes into themes', 'أرتّب ملاحظات المقابلات في محاور'],
-    how: ['A first pass at themes from my notes, with the quotes behind each one.', 'مسودة أولى للمحاور من ملاحظاتي، ومع كل محور الاقتباسات التي يستند إليها.'],
-    mine: ['Checking every theme against what people actually said', 'مطابقة كل محور مع ما قاله الناس فعلًا'],
-    fit: 600,
+    id: 'define',
+    stage: ['Define', 'التحديد'],
+    tools: ['ChatGPT'],
+    title: ['Notes in, themes I can trace', 'ملاحظات تدخل، ومحاور يمكن تتبّعها'],
+    flow: {
+      input: ['Interview and usability notes', 'ملاحظات المقابلات واختبارات الاستخدام'],
+      ai: ['A first pass at themes, with quotes', 'مسودة أولى للمحاور، مع الاقتباسات'],
+      gate: ['Every theme traced back to what people said', 'كل محور أعود به إلى ما قاله الناس'],
+      output: ['The problem worth solving', 'المشكلة التي تستحق الحل'],
+    },
     bg: '#19B98C',
     ink: '#022218',
+    fit: 600,
     Visual: ThemesVisual,
   },
   {
-    id: 'edges',
-    tool: 'Figma',
-    kind: ['Design', 'التصميم'],
-    title: ['Designing for the awkward data, not the happy path', 'أصمم للبيانات الصعبة، لا للحالة المثالية'],
-    how: ['AI writes the hard cases: long Arabic names, price changes, missing items. I design the screen around them.', 'الذكاء الاصطناعي يكتب الحالات الصعبة: أسماء عربية طويلة، تغيّر الأسعار، منتجات ناقصة. وأنا أصمم الشاشة حولها.'],
-    mine: ['The layout, the hierarchy and the taste', 'التخطيط والتسلسل والذوق'],
+    id: 'develop',
+    stage: ['Develop', 'التطوير'],
+    tools: ['Figma', 'Claude'],
+    title: ['Layouts tested against the awkward data', 'تصاميم تُختبر أمام البيانات الصعبة'],
+    flow: {
+      input: ['My layouts and the design system', 'تصاميمي ونظام التصميم'],
+      ai: ['Hard cases: long Arabic names, price changes, missing items', 'الحالات الصعبة: أسماء عربية طويلة، تغيّر الأسعار، منتجات ناقصة'],
+      gate: ['Hierarchy, taste and components stay mine', 'التسلسل والذوق والمكوّنات تبقى قراري'],
+      output: ['Screens that hold up in real use', 'شاشات تصمد في الاستخدام الحقيقي'],
+    },
     bg: '#7B3FE4',
     ink: '#FFFFFF',
     Visual: EdgeVisual,
   },
   {
-    id: 'proto',
-    tool: 'Claude Code',
-    kind: ['Prototyping', 'النماذج الأولية'],
-    title: ['Prototypes that run, not click-throughs', 'نماذج تعمل فعلًا، لا شاشات متصلة'],
-    how: ['I build prototypes in code with Claude Code, so timing and states are real. This fresh screen runs as code.', 'أبني النماذج بالكود مع Claude Code، فيكون التوقيت والحالات حقيقية. شاشة فريش هذه تعمل بالكود.'],
-    mine: ['Reviewing every change before it runs', 'مراجعة كل تغيير قبل تشغيله'],
+    id: 'deliver',
+    stage: ['Deliver', 'التسليم'],
+    tools: ['Claude Code'],
+    title: ['Designs in, running code out', 'تصميم يدخل، وكود يعمل يخرج'],
+    flow: {
+      input: ['The screens, states and timing', 'الشاشات والحالات والتوقيت'],
+      ai: ['A working prototype or front-end in React', 'نموذج يعمل أو واجهة أمامية بـ React'],
+      gate: ['I review every change and test it on a phone', 'أراجع كل تغيير وأجرّبه على الهاتف'],
+      output: ['A prototype people can use. This site was built this way', 'نموذج يستخدمه الناس فعلًا. وهذا الموقع بُني بالطريقة نفسها'],
+    },
     bg: '#F5B83D',
     ink: '#1F1503',
     Visual: ProtoVisual,
   },
-  {
-    id: 'ship',
-    tool: 'Claude Code',
-    kind: ['Front-end', 'الواجهة الأمامية'],
-    title: ['This portfolio, built and shipped by me', 'هذا الموقع، بنيته ونشرته بنفسي'],
-    how: ['React, TypeScript and motion, in English and Arabic, built with Claude Code.', 'React وTypeScript والحركة، بالعربية والإنجليزية، مبني مع Claude Code.'],
-    mine: ['Every design call, and the push to live', 'كل قرار تصميم، وقرار النشر'],
-    fit: 640,
-    bg: '#2563EB',
-    ink: '#FFFFFF',
-    Visual: ShipVisual,
-  },
 ];
 
-const ROAD_H = 56;
-const roadY = (t: number) => ROAD_H / 2 + Math.sin(t * Math.PI * 3) * 11;
-const roadD = (w: number) => Array.from({ length: 81 }, (_, k) => `${k ? 'L' : 'M'}${((k / 80) * w).toFixed(1)},${roadY(k / 80).toFixed(2)}`).join(' ');
+/* the Double Diamond as the section's map: a dot runs along it as the
+   panels move, each stage lights up, and the gates sit at the points */
+const DD = { w: 520, h: 64 };
+const DD_PATH = `M8,32 L134,6 L260,32 L134,58 Z M260,32 L386,6 L512,32 L386,58 Z`;
+const DD_X = [71, 197, 323, 449];
+function DiamondMap({ pos, at, onGo }: { pos: MotionValue<number>; at: number; onGo: (i: number) => void }) {
+  const { tr } = useLang();
+  /* the dot sits on each stage's label at whole stops, and travels between them */
+  const x = useTransform(pos, (p) => {
+    const k = Math.min(DD_X.length - 2, Math.floor(p));
+    return DD_X[k] + (DD_X[k + 1] - DD_X[k]) * (p - k);
+  });
+  return (
+    <nav aria-label={tr('Framework stages', 'مراحل الإطار')} className="mx-auto w-full max-w-[560px] px-4 text-white" dir="ltr">
+      <svg viewBox={`0 0 ${DD.w} ${DD.h}`} className="block h-auto w-full overflow-visible" aria-hidden>
+        <path d={DD_PATH} fill="none" stroke="currentColor" strokeOpacity={0.25} strokeWidth={1.5} />
+        <line x1="8" y1="32" x2="512" y2="32" stroke="currentColor" strokeOpacity={0.15} strokeWidth={1} strokeDasharray="2 5" />
+        <motion.line x1={DD_X[0]} y1="32" x2={x} y2="32" stroke={STOPS[at].bg} strokeWidth={2.5} strokeLinecap="round" />
+        {/* the gates: where the call is mine */}
+        {[260, 512].map((gx) => (
+          <rect key={gx} x={gx - 5} y={27} width={10} height={10} transform={`rotate(45 ${gx} 32)`} fill="#000" stroke="currentColor" strokeOpacity={0.7} strokeWidth={1.5} />
+        ))}
+        <motion.circle r={6} cx={x} cy={32} fill={STOPS[at].bg} stroke="#fff" strokeWidth={2} />
+      </svg>
+      <div className="relative mt-1 h-11">
+        {STOPS.map((s, i) => (
+          <button
+            key={s.id}
+            type="button"
+            onClick={() => onGo(i)}
+            aria-current={i === at ? 'step' : undefined}
+            className="absolute top-0 flex min-h-11 -translate-x-1/2 items-start justify-center whitespace-nowrap text-[13px] transition-opacity duration-300 md:text-[14px]"
+            style={{ left: `${(DD_X[i] / DD.w) * 100}%`, opacity: i === at ? 1 : i < at ? 0.55 : 0.7, fontWeight: i === at ? 650 : 500, color: i === at ? s.bg : undefined }}
+          >
+            {tr(s.stage[0], s.stage[1])}
+          </button>
+        ))}
+      </div>
+    </nav>
+  );
+}
 
-/* one stop as a panel on the track: the one in the middle is full size,
-   its neighbours sit back a little and wait */
+/* one stage as a panel on the track: the headline, then the flow from
+   input to output with my gate marked, and the artefact beside it */
 function Panel({ stop, i, n, pos, on }: { stop: Stop; i: number; n: number; pos: MotionValue<number>; on: boolean }) {
   const { tr, isAr } = useLang();
   const reduce = useReducedMotion();
@@ -381,49 +397,69 @@ function Panel({ stop, i, n, pos, on }: { stop: Stop; i: number; n: number; pos:
   const scale = useTransform(near, [0, 1], [1, 0.9]);
   const opacity = useTransform(near, [0, 1], [1, 0.55]);
   const V = stop.Visual;
-  /* seen once it has been on and then left */
   const [seen, setSeen] = useState(false);
   const was = useRef(false);
   useEffect(() => {
     if (on) was.current = true;
     else if (was.current) setSeen(true);
   }, [on]);
-  const sub = stop.ink === '#FFFFFF' ? 'rgba(255,255,255,0.9)' : `${stop.ink}C0`;
+  const light = stop.ink === '#FFFFFF';
+  const sub = light ? 'rgba(255,255,255,0.88)' : `${stop.ink}C8`;
+  const rows: { k: T2; v: T2; gate?: boolean }[] = [
+    { k: ['In', 'المُدخل'], v: stop.flow.input },
+    { k: ['AI drafts', 'الذكاء الاصطناعي يقترح'], v: stop.flow.ai },
+    { k: ['I decide', 'أنا أقرر'], v: stop.flow.gate, gate: true },
+    { k: ['Out', 'المُخرج'], v: stop.flow.output },
+  ];
   return (
     <motion.article
       dir={isAr ? 'rtl' : 'ltr'}
-      aria-label={`${i + 1} of ${n}: ${tr(stop.title[0], stop.title[1])}`}
-      className="relative grid h-full w-[86vw] flex-none grid-rows-[auto_minmax(0,1fr)] gap-4 overflow-hidden rounded-[28px] p-5 md:w-[76vw] md:max-w-[1180px] md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:grid-rows-1 md:gap-8 md:rounded-[36px] md:px-10 md:py-8 lg:px-14"
+      aria-label={`${i + 1} of ${n}: ${tr(stop.stage[0], stop.stage[1])}. ${tr(stop.title[0], stop.title[1])}`}
+      className="relative grid h-full w-[86vw] flex-none grid-rows-[auto_minmax(0,1fr)] gap-4 overflow-hidden rounded-[28px] p-5 md:w-[76vw] md:max-w-[1180px] md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:grid-rows-1 md:gap-8 md:rounded-[36px] md:px-10 md:py-8 lg:px-14"
       style={{ background: stop.bg, color: stop.ink, scale: reduce ? 1 : scale, opacity: reduce ? 1 : opacity }}
     >
       <div className="relative flex min-w-0 flex-col justify-center">
-        <p className="mb-3 text-[64px] font-semibold leading-none tracking-[-0.05em] tabular-nums opacity-25 md:mb-5 md:text-[120px]">{String(i + 1).padStart(2, '0')}</p>
-        <div className="mb-3 flex items-center gap-2.5 md:mb-4">
-          <Mark tool={stop.tool} size={28} ring={stop.ink} />
-          <span className="text-[15px] font-semibold">{stop.tool}</span>
-          <span className="text-[14px]" style={{ color: sub }}>{tr(stop.kind[0], stop.kind[1])}</span>
-        </div>
-        <h3 className="max-w-[16ch] text-[26px] leading-[1.08] md:text-[40px] lg:text-[46px]">{tr(stop.title[0], stop.title[1])}</h3>
-        <p className="mt-4 max-w-[34rem] text-[15px] leading-snug md:mt-5 md:text-[17px]" style={{ color: sub }}>{tr(stop.how[0], stop.how[1])}</p>
-        <p className="mt-4 hidden max-w-[34rem] items-start gap-2.5 text-[14px] leading-snug md:flex md:text-[15px]">
-          <span className="mt-[7px] h-[2px] w-5 flex-none rounded-full" style={{ background: stop.ink }} />
-          <span>
-            <span style={{ color: sub }}>{tr('What stays mine: ', 'ما يبقى لي: ')}</span>
-            <b className="font-semibold">{tr(stop.mine[0], stop.mine[1])}</b>
+        <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2 md:mb-4">
+          <span className="text-[15px] font-semibold tabular-nums">{String(i + 1).padStart(2, '0')} · {tr(stop.stage[0], stop.stage[1])}</span>
+          <span className="flex items-center gap-1.5">
+            {stop.tools.map((t) => (
+              <span key={t} className="inline-flex items-center gap-1.5 rounded-full py-1 pe-2.5 ps-1 text-[12.5px] font-medium" style={{ background: light ? 'rgba(255,255,255,0.16)' : 'rgba(0,0,0,0.1)' }}>
+                <Mark tool={t} size={20} />
+                {t}
+              </span>
+            ))}
           </span>
-        </p>
+        </div>
+        <h3 className="max-w-[18ch] text-[26px] leading-[1.06] md:text-[38px] lg:text-[44px]">{tr(stop.title[0], stop.title[1])}</h3>
+        {/* the flow, top to bottom; the gate is the solid step */}
+        <ol className="relative mt-5 grid gap-2.5 md:mt-7 md:gap-3">
+          <span aria-hidden className="absolute bottom-3 top-3 w-px start-[9px]" style={{ background: stop.ink, opacity: 0.3 }} />
+          {rows.map((r, k) => (
+            <li key={k} className={`relative grid grid-cols-[20px_minmax(0,1fr)] items-start gap-3 ${k === 1 || k === 3 ? 'hidden md:grid' : ''}`}>
+              <span
+                aria-hidden
+                className="relative mt-[3px] h-[18px] w-[18px] rounded-full"
+                style={r.gate ? { background: stop.ink, transform: 'rotate(45deg)', borderRadius: 4 } : { background: stop.bg, boxShadow: `inset 0 0 0 2px ${stop.ink}` }}
+              />
+              <p className="text-[14px] leading-snug md:text-[16px]">
+                <span className="me-2 font-semibold" style={r.gate ? undefined : { color: sub }}>{tr(r.k[0], r.k[1])}</span>
+                <span className={r.gate ? 'font-semibold' : ''}>{tr(r.v[0], r.v[1])}</span>
+              </p>
+            </li>
+          ))}
+        </ol>
       </div>
       <div className="relative min-h-0" aria-hidden dir="ltr">
         <Seen.Provider value={seen}>
-        <div className="absolute inset-0 grid place-items-center">
-          {stop.fit ? (
-            <Fit w={stop.fit}>
+          <div className="absolute inset-0 grid place-items-center">
+            {stop.fit ? (
+              <Fit w={stop.fit}>
+                <V on={on} />
+              </Fit>
+            ) : (
               <V on={on} />
-            </Fit>
-          ) : (
-            <V on={on} />
-          )}
-        </div>
+            )}
+          </div>
         </Seen.Provider>
       </div>
     </motion.article>
@@ -431,7 +467,6 @@ function Panel({ stop, i, n, pos, on }: { stop: Stop; i: number; n: number; pos:
 }
 
 function Stage() {
-  const { tr } = useLang();
   const reduce = useReducedMotion();
   const wrap = useRef<HTMLDivElement>(null);
   const view = useRef<HTMLDivElement>(null);
@@ -439,7 +474,7 @@ function Stage() {
   const n = STOPS.length;
   const { scrollYProgress } = useScroll({ target: wrap, offset: ['start start', 'end end'] });
   /* a short hold at each end, so the first and last panels settle */
-  const prog = useTransform(scrollYProgress, [0.04, 0.96], [0, 1], { clamp: true });
+  const prog = useTransform(scrollYProgress, [0.05, 0.95], [0, 1], { clamp: true });
   const pos = useTransform(prog, (p) => p * (n - 1));
   const [span, setSpan] = useState({ shift: 0, pad: 0 });
   useEffect(() => {
@@ -450,7 +485,9 @@ function Stage() {
       const first = t.firstElementChild as HTMLElement | null;
       const pw = first?.offsetWidth ?? v.clientWidth;
       const pad = (v.clientWidth - pw) / 2;
-      setSpan({ shift: t.scrollWidth - pw, pad });
+      // move the last panel to where the first one sits
+      const last = t.lastElementChild as HTMLElement | null;
+      setSpan({ shift: last && first ? last.offsetLeft - first.offsetLeft : 0, pad });
     };
     measure();
     const ro = new ResizeObserver(measure);
@@ -458,33 +495,20 @@ function Stage() {
     return () => ro.disconnect();
   }, []);
   const x = useTransform(prog, (p) => -p * span.shift);
-  const along = useTransform(pos, (p) => (p + 0.5) / n);
-  const left = useTransform(along, (p) => `${p * 100}%`);
-  const top = useTransform(along, (p) => roadY(p));
   const [at, setAt] = useState(0);
   useMotionValueEvent(pos, 'change', (p) => {
     const k = Math.round(p);
     if (k !== at) setAt(k);
   });
-  const road = useRef<HTMLElement>(null);
-  const [roadW, setRoadW] = useState(1000);
-  useEffect(() => {
-    const el = road.current;
-    if (!el) return;
-    const ro = new ResizeObserver(() => setRoadW(el.clientWidth || 1000));
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-  const stop = STOPS[at];
   const go = (i: number) => {
     const el = wrap.current;
     if (!el) return;
-    const f = 0.04 + (i / (n - 1)) * 0.92;
+    const f = 0.05 + (i / (n - 1)) * 0.9;
     const y = el.getBoundingClientRect().top + window.scrollY + f * (el.offsetHeight - window.innerHeight);
     window.scrollTo({ top: y, behavior: reduce ? 'auto' : 'smooth' });
   };
   return (
-    <div ref={wrap} className="relative" style={{ height: `${n * 90 + 20}svh` }}>
+    <div ref={wrap} className="relative" style={{ height: `${n * 100 + 20}svh` }}>
       <div ref={view} className="sticky top-0 flex h-[100svh] flex-col overflow-hidden pb-3 pt-[76px] md:pb-5 md:pt-[84px]" style={{ fontFamily: 'Inter, system-ui, sans-serif' }}>
         {/* the track: scrolling down moves it sideways */}
         <motion.div ref={track} dir="ltr" className="flex min-h-0 flex-1 gap-4 md:gap-6" style={{ x, paddingLeft: span.pad, paddingRight: span.pad }}>
@@ -492,61 +516,8 @@ function Stage() {
             <Panel key={s.id} stop={s} i={i} n={n} pos={pos} on={i === at} />
           ))}
         </motion.div>
-
-        {/* progress: a line that fills in the current stop's colour, then the road of tools */}
-        <div className="mx-auto mt-4 w-full max-w-[1180px] px-5 text-white md:mt-5 md:px-10">
-          <div className="mb-3 flex items-center justify-between gap-4 text-[13px] md:text-[14px]">
-            <span className="flex min-w-0 items-center gap-2 opacity-70">
-              <ArrowDown size={14} className="shrink-0" aria-hidden />
-              {at < n - 1 ? tr('Keep scrolling. AI drafts, I decide.', 'تابع التمرير. الذكاء الاصطناعي يقترح، وأنا أقرر.') : tr('Last stop. Keep scrolling', 'المحطة الأخيرة. تابع التمرير')}
-            </span>
-            {at < n - 1 && (
-              <button type="button" onClick={() => go(at + 1)} className="flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap font-semibold">
-                <span className="font-normal opacity-60">{tr('Next', 'التالي')}</span>
-                <Mark tool={STOPS[at + 1].tool} size={24} />
-                <span className="hidden sm:inline">{tr(STOPS[at + 1].kind[0], STOPS[at + 1].kind[1])}</span>
-                <ArrowRight size={14} aria-hidden className="rtl:-scale-x-100" />
-              </button>
-            )}
-          </div>
-          <nav ref={road} aria-label={tr('How I work with AI', 'كيف أعمل مع الذكاء الاصطناعي')} className="relative" style={{ height: ROAD_H + 40 }} dir="ltr">
-            <svg width={roadW} height={ROAD_H} className="absolute left-0 top-0 overflow-visible" aria-hidden>
-              <path d={roadD(roadW)} fill="none" stroke="currentColor" strokeOpacity={0.22} strokeWidth={2} strokeDasharray="2 7" strokeLinecap="round" />
-              <motion.path d={roadD(roadW)} fill="none" stroke={stop.bg} strokeWidth={3} strokeLinecap="round" style={{ pathLength: along, transition: 'stroke .5s' }} />
-            </svg>
-            <motion.span aria-hidden className="pointer-events-none absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full" style={{ left, top, background: stop.bg }} />
-            {STOPS.map((s, i) => {
-              const tt = (i + 0.5) / n;
-              const on = i === at;
-              const done = i < at;
-              return (
-                <button
-                  key={s.id}
-                  type="button"
-                  onClick={() => go(i)}
-                  aria-current={on ? 'step' : undefined}
-                  aria-label={`${s.tool}: ${tr(s.title[0], s.title[1])}`}
-                  className="absolute flex -translate-x-1/2 flex-col items-center"
-                  style={{ left: `${tt * 100}%`, top: roadY(tt) - 22 }}
-                >
-                  <span className="grid place-items-center" style={{ width: 56, height: 56, margin: -6 }}>
-                    <span
-                      className="grid place-items-center rounded-full transition-all duration-300"
-                      style={{ width: on ? 52 : 40, height: on ? 52 : 40, background: done || on ? s.bg : '#000', boxShadow: on ? '0 0 0 3px #fff' : `0 0 0 2px ${done ? s.bg : 'rgba(255,255,255,0.5)'}` }}
-                    >
-                      <Mark tool={s.tool} size={on ? 44 : 34} />
-                    </span>
-                  </span>
-                  <span
-                    className={`items-center whitespace-nowrap text-[13px] transition-opacity duration-300 ${on ? 'flex' : 'hidden md:flex'}`}
-                    style={{ marginTop: ROAD_H / 2 + 6 - roadY(tt) + (on ? 6 : 0), opacity: on ? 1 : done ? 0.55 : 0.75, fontWeight: on ? 650 : 500 }}
-                  >
-                    {tr(s.kind[0], s.kind[1])}
-                  </span>
-                </button>
-              );
-            })}
-          </nav>
+        <div className="mt-4 md:mt-5">
+          <DiamondMap pos={pos} at={at} onGo={go} />
         </div>
       </div>
     </div>
@@ -561,11 +532,11 @@ export function AIWorkflow() {
         <div className="mb-24 h-px w-full bg-white/10" />
       </div>
       <SectionHeader
-        title={tr('Designing', 'أصمم')}
-        flourish={tr('with AI.', 'مع الذكاء الاصطناعي.')}
+        title={tr('AI drafts.', 'الذكاء الاصطناعي يقترح.')}
+        flourish={tr('I decide.', 'وأنا أقرر.')}
         subtitle={tr(
-          'Where Claude, ChatGPT and Claude Code sit in my work, what they speed up, and what I keep for myself.',
-          'أين يدخل Claude وChatGPT وClaude Code في عملي، وما الذي يسرّعونه، وما الذي أحتفظ به لنفسي.',
+          'How I design with Claude, ChatGPT and Claude Code: the four stages of the Double Diamond, each with a gate where the call stays mine.',
+          'كيف أصمم مع Claude وChatGPT وClaude Code: أربع مراحل من الماسة المزدوجة، وفي كل مرحلة نقطة يبقى فيها القرار لي.',
         )}
         maxWidth={1120}
         marginBottom={40}
