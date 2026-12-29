@@ -1,6 +1,6 @@
-import { motion, AnimatePresence } from 'motion/react';
-import { useState, type ReactNode } from 'react';
-import { CaseShell } from './_shared/CaseShell';
+import { motion, AnimatePresence, useMotionValueEvent, useReducedMotion, useScroll, useTransform } from 'motion/react';
+import { useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { CaseShell, CaseScrollRoot } from './_shared/CaseShell';
 import { ChapterTitle } from './_shared/ChapterTitle';
 import { CaseIntro } from './_shared/CaseLayout';
 import { CaseFilm, reveal } from './_shared/CaseBits';
@@ -293,7 +293,7 @@ function Dashboard() {
 }
 
 /* ── Decisions: earlier Figma versions against what shipped ── */
-type Decision = { n: string; title: string; before?: { img: string; cap: string }; saw: string; chose: string; kept: string; after: ReactNode; afterCap: string };
+type Decision = { n: string; title: string; before?: { img: string; cap: string }; beforeNote?: string; saw: string; chose: string; kept: string; after: ReactNode; afterCap: string };
 
 const frame = (node: ReactNode, active: 'dashboard' | 'strategies' | 'products' | 'yours' = 'strategies', url?: string) => (
   <DesktopFrame canvasH={700} active={active} url={url}>
@@ -325,6 +325,7 @@ const DECISIONS: Decision[] = [
   {
     n: '03',
     title: 'Show the strategy’s status wherever it acts.',
+    beforeNote: 'Before: once a strategy went live, nothing in the store showed it was running, or whether it was working.',
     saw: 'After launch the strategy went silent. Nothing told the merchant whether it was working, or where it was touching their store.',
     chose: 'One status chip and one result that follow the strategy: on the dashboard, on the strategy itself, and on every product it prices.',
     kept: 'Merchants see whether a strategy is working wherever they already are, without a separate reports page to find.',
@@ -333,7 +334,7 @@ const DECISIONS: Decision[] = [
   },
 ];
 
-function Decisions() {
+function DecisionsList() {
   return (
     <div className="space-y-24">
       {DECISIONS.map((d) => (
@@ -375,6 +376,144 @@ function Decisions() {
         </motion.article>
       ))}
     </div>
+  );
+}
+
+/* ── Before and after, pinned ──
+   Same idea as the Problem scene: the stage stays put while you scroll,
+   and each decision comes together in place. For each one the problem
+   shows first, the shipped screen wipes across the earlier design, then
+   the reason we kept it lands. Phones and reduced motion get the plain
+   list above. */
+const PIN_TOP = 128; // under the sticky chapter bar
+function Decisions() {
+  const reduce = useReducedMotion();
+  const root = useContext(CaseScrollRoot);
+  const wrap = useRef<HTMLDivElement>(null);
+  const { scrollYProgress: p } = useScroll({ target: wrap, container: root ?? undefined, offset: ['start start', 'end end'] });
+  const [narrow, setNarrow] = useState(false);
+  useEffect(() => {
+    const m = window.matchMedia('(max-width: 1023px), (max-height: 640px)');
+    const on = () => setNarrow(m.matches);
+    on();
+    m.addEventListener('change', on);
+    return () => m.removeEventListener('change', on);
+  }, []);
+  const n = DECISIONS.length;
+  const pos = useTransform(p, (v) => Math.min(n - 0.0001, Math.max(0, v * n)));
+  const [k, setK] = useState(0);
+  const [t, setT] = useState(0);
+  useMotionValueEvent(pos, 'change', (v) => {
+    setK(Math.floor(v));
+    setT(v - Math.floor(v));
+  });
+  if (reduce || narrow) return <DecisionsList />;
+  const d = DECISIONS[k];
+  const lines: [string, string][] = [
+    ['The problem', d.saw],
+    ['What I changed', d.chose],
+    ['Why we kept it', d.kept],
+  ];
+  const shown = t < 0.22 ? 1 : t < 0.6 ? 2 : 3;
+  return (
+    <div ref={wrap} className="relative" style={{ height: `${n * 170}svh` }}>
+      <div className="sticky flex flex-col" style={{ top: PIN_TOP, height: `calc(100svh - ${PIN_TOP + 24}px)` }}>
+        <div className="mb-5 flex items-center gap-2" aria-hidden>
+          {DECISIONS.map((x, i) => (
+            <span key={x.n} className="h-[3px] flex-1 overflow-hidden rounded-full bg-white/10">
+              <span className="block h-full rounded-full" style={{ background: ACCENT, width: `${i < k ? 100 : i > k ? 0 : t * 100}%` }} />
+            </span>
+          ))}
+        </div>
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={d.n}
+            className="flex min-h-0 flex-1 flex-col"
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -16 }}
+            transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+          >
+            <div className="mb-5 flex items-baseline gap-4">
+              <span className="text-2xl font-semibold tabular-nums" style={{ color: ACCENT }}>
+                {d.n}
+              </span>
+              <h3 className="text-2xl font-semibold tracking-[-0.02em] text-white xl:text-[34px]">{d.title}</h3>
+            </div>
+            <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,4fr)_minmax(0,8fr)] gap-8">
+              <dl className="flex flex-col gap-5">
+                {lines.map(([label, text], i) => (
+                  <motion.div
+                    key={label}
+                    initial={false}
+                    animate={{ opacity: i < shown ? 1 : 0.18, filter: i < shown ? 'blur(0px)' : 'blur(3px)' }}
+                    transition={{ duration: 0.4 }}
+                    className={i === 2 ? 'border-l pl-4' : ''}
+                    style={i === 2 ? { borderColor: `${ACCENT}88` } : undefined}
+                  >
+                    <dt className="mb-1.5 text-xs" style={{ color: i === 2 ? ACCENT : 'rgba(255,255,255,0.45)' }}>
+                      {label}
+                    </dt>
+                    <dd className={`text-[15px] leading-relaxed xl:text-base ${i === 2 ? 'text-white' : 'text-white/70'}`}>{text}</dd>
+                  </motion.div>
+                ))}
+              </dl>
+              <Wipe d={d} t={t} />
+            </div>
+          </motion.div>
+        </AnimatePresence>
+      </div>
+    </div>
+  );
+}
+
+/* the earlier design, with the shipped screen wiping across it */
+function Wipe({ d, t }: { d: Decision; t: number }) {
+  const w = Math.min(1, Math.max(0, (t - 0.22) / 0.33)); // 0 → 1 while "What I changed" lands
+  const after = w > 0.5;
+  // fit a box with the shipped screen's shape into whatever room is left
+  const room = useRef<HTMLDivElement>(null);
+  const [box, setBox] = useState({ w: 0, h: 0 });
+  useEffect(() => {
+    const el = room.current;
+    if (!el) return;
+    const A = 1180 / 742;
+    const ro = new ResizeObserver(([e]) => {
+      const { width: W, height: H } = e.contentRect;
+      const bw = Math.min(W, (H - 44) * A); // leave room for the caption under it
+      setBox({ w: bw, h: bw / A });
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return (
+    <figure className="flex min-h-0 min-w-0 flex-col">
+      <div ref={room} className="relative min-h-0 flex-1">
+        <div className="absolute inset-0 flex flex-col items-start">
+          <div className="relative overflow-hidden rounded-[14px]" style={{ width: box.w, height: box.h }}>
+            <div className="absolute inset-0 overflow-hidden rounded-[14px] border border-white/10 bg-white/[0.03]">
+              {d.before ? (
+                <img src={d.before.img} alt={d.before.cap} className="block h-full w-full object-cover object-top opacity-80 grayscale-[35%]" />
+              ) : (
+                <div className="grid h-full place-items-center p-10">
+                  <p className="max-w-[26ch] text-center text-xl leading-snug text-white/45">{d.beforeNote}</p>
+                </div>
+              )}
+            </div>
+            <div className="absolute inset-0 overflow-hidden rounded-[14px]" style={{ clipPath: `inset(0 0 0 ${(1 - w) * 100}%)` }}>
+              <div className="origin-top-left">{d.after}</div>
+            </div>
+            {w > 0 && w < 1 && (
+              <span aria-hidden className="absolute inset-y-0 w-[2px] rounded-full" style={{ left: `${(1 - w) * 100}%`, background: ACCENT }} />
+            )}
+            <span className="absolute bottom-3 left-3 rounded-full bg-black/75 px-3 py-1 text-xs text-white">{after ? 'After' : 'Before'}</span>
+          </div>
+          <figcaption className="mt-3 text-sm leading-snug text-white/60" style={{ maxWidth: box.w }}>
+            {after ? d.afterCap : (d.before?.cap ?? d.beforeNote)}
+          </figcaption>
+        </div>
+      </div>
+    </figure>
   );
 }
 
