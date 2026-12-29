@@ -1,4 +1,5 @@
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
+import { PinnedCases } from './ScrollStory';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Play, Volume2 } from 'lucide-react';
 
@@ -245,7 +246,18 @@ export type UseCase = {
   measured: string;
 };
 
-export function UseCaseExplorer<T extends UseCase>({
+/* wide screens: a pinned scroll scene; phones and reduced motion: the tabs */
+export function UseCaseExplorer<T extends UseCase>(props: { cases: T[]; accent: string; renderPhone: (c: T) => ReactNode }) {
+  return (
+    <PinnedCases
+      accent={props.accent}
+      cases={props.cases.map((c) => ({ id: c.id, title: c.title, what: c.what, measured: c.measured, node: props.renderPhone(c) }))}
+      fallback={<UseCaseTabs {...props} />}
+    />
+  );
+}
+
+function UseCaseTabs<T extends UseCase>({
   cases,
   accent,
   renderPhone,

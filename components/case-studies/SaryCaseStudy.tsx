@@ -1,10 +1,10 @@
-import { motion, useInView, useMotionValue, useReducedMotion, useSpring, useTransform } from 'motion/react';
-import { useEffect, useRef, useState } from 'react';
-import { CaseIntro, LeadStats, Takeaway, MyPart, Learnings } from './_shared/CaseLayout';
-import { BarChart3, ChevronsLeftRight, History, MousePointerClick, MonitorPlay, Store, Users, Building2 } from 'lucide-react';
+import { motion } from 'motion/react';
+import { CaseIntro, LeadStats, Takeaway, Learnings } from './_shared/CaseLayout';
+import { BarChart3, History, MousePointerClick, MonitorPlay, Users } from 'lucide-react';
 import { CaseShell } from './_shared/CaseShell';
 import { ChapterTitle } from './_shared/ChapterTitle';
-import { CaseFilm, Eyebrow as BaseEyebrow, UseCaseExplorer, reveal, type UseCase as BaseUseCase } from './_shared/CaseBits';
+import { CaseFilm, UseCaseExplorer, reveal, type UseCase as BaseUseCase } from './_shared/CaseBits';
+import { PinnedCompare, type CompareItem } from './_shared/ScrollStory';
 import type { Chapter, CaseStudyComponentProps } from './_shared/types';
 import { MarqueeGallery, type Screen } from './_shared/MarqueeGallery';
 import { SaryCover } from './sary/SaryCover';
@@ -32,12 +32,13 @@ const POSTER = '/images/case-studies/sary/film-poster.webp';
 const CHAPTERS: Chapter[] = [
   { id: 'overview', num: '01', roman: 'I', label: 'Overview', beat: 'A home for stores that come back.' },
   { id: 'problem', num: '02', roman: 'II', label: 'Problem', beat: 'What was in the way.' },
-  { id: 'funnel', num: '03', roman: 'III', label: 'Funnel', beat: 'Where stores dropped off, and the gate.' },
-  { id: 'screens', num: '04', roman: 'IV', label: 'Screens', beat: 'Every screen, side by side.' },
-  { id: 'cases', num: '05', roman: 'V', label: 'Use Cases', beat: 'Each case and its design.' },
-  { id: 'motion', num: '06', roman: 'VI', label: 'Motion', beat: 'Try Add all yourself.' },
-  { id: 'campaigns', num: '07', roman: 'VII', label: 'Campaigns', beat: 'The banner system around it.' },
-  { id: 'impact', num: '08', roman: 'VIII', label: 'Impact', beat: 'What changed.' },
+  { id: 'compare', num: '03', roman: 'III', label: 'Before and after', beat: 'What changed on screen, and why it stayed.' },
+  { id: 'funnel', num: '04', roman: 'IV', label: 'Funnel', beat: 'Where stores dropped off, and the gate.' },
+  { id: 'screens', num: '05', roman: 'V', label: 'Screens', beat: 'Every screen, side by side.' },
+  { id: 'cases', num: '06', roman: 'VI', label: 'Use Cases', beat: 'Each case and its design.' },
+  { id: 'motion', num: '07', roman: 'VII', label: 'Motion', beat: 'Try Add all yourself.' },
+  { id: 'campaigns', num: '08', roman: 'VIII', label: 'Campaigns', beat: 'The banner system around it.' },
+  { id: 'impact', num: '09', roman: 'IX', label: 'Impact', beat: 'What changed.' },
 ];
 
 const SIGNALS = [
@@ -47,18 +48,28 @@ const SIGNALS = [
   { k: 'Order history', icon: History, t: 'Same basket every week', d: 'The same few dozen products, usually on the same weekday.' },
 ];
 
-const BEFORE_AFTER = [
+const PAIRS: CompareItem[] = [
   {
-    n: '1',
-    t: 'Where a returning store lands',
-    before: 'A campaign carousel, shop by business and sponsored products. The same for every store, every visit.',
-    after: 'A Welcome back card with the usual basket, one tap Add all, and what’s running low this week.',
+    n: '01',
+    title: 'Open on the usual basket, not on a campaign.',
+    saw: 'A returning store landed on a campaign carousel and sponsored products, the same for every store.',
+    chose: 'A Welcome back card with last week’s basket, Add all in one tap, and what’s running low.',
+    kept: 'Returning stores aren’t browsing. The reorder starts on the first screen.',
+    before: (w) => <SaryPhone state="deals" width={w} bare />,
+    after: (w) => <SaryPhone state="home" width={w} bare />,
+    beforeCap: 'Before: the discovery home with campaigns and sponsored products.',
+    afterCap: 'After: the Welcome back card with the usual basket.',
   },
   {
-    n: '2',
-    t: 'Rebuilding the weekly basket',
-    before: 'Browse the aisles or search, and add the same items one by one, every week.',
-    after: 'A hub built from the store’s own orders, with reorder timing on each item: due today, in 2 days, later.',
+    n: '02',
+    title: 'Build the basket from the store’s own orders.',
+    saw: 'Owners browsed the aisles or searched, adding the same items one by one every week.',
+    chose: 'A hub built from the last 6 orders, with each item marked due today, in 2 days, or later.',
+    kept: 'A store loses sales when a shelf runs empty, so the app says when, not only what.',
+    before: (w) => <SaryPhone state="supermarket" width={w} bare />,
+    after: (w) => <SaryPhone state="hub" width={w} bare />,
+    beforeCap: 'Before: the supermarket aisle, item by item.',
+    afterCap: 'After: the Buy Again hub with reorder timing.',
   },
 ];
 
@@ -136,155 +147,6 @@ const RESULTS = [
   { v: '+20%', k: 'Auto-reorder habit' },
 ];
 
-const Eyebrow = ({ children, tone = ACCENT }: { children: React.ReactNode; tone?: string }) => (
-  <BaseEyebrow tone={tone}>{children}</BaseEyebrow>
-);
-
-/* Before and after, as the real screens from the Figma board
-   ("4 · Before → After"): the current Arabic home and catalogue
-   against the new home and Buy Again hub. The before screen sits
-   on top and is clipped at a seam you can drag (pointer, touch or
-   arrow keys); it wipes in once on arrival. Pick the case with the
-   tabs. */
-// before: the discovery screens a returning store landed on; after: Buy Again (all coded, in English)
-const PAIRS: [SaryState, SaryState][] = [
-  ['deals', 'home'],
-  ['supermarket', 'hub'],
-];
-
-function ScreenCompare() {
-  const [i, setI] = useState(0);
-  const box = useRef<HTMLDivElement>(null);
-  const drag = useRef(false);
-  const seam = useMotionValue(50);
-  const smooth = useSpring(seam, { stiffness: 320, damping: 34 });
-  const clip = useTransform(smooth, (v) => `inset(0 ${100 - v}% 0 0)`);
-  const left = useTransform(smooth, (v) => `${v}%`);
-  const beforeTag = useTransform(smooth, [16, 26], [0, 1]);
-  const afterTag = useTransform(smooth, [74, 84], [1, 0]);
-  const beforeOp = useTransform(smooth, [0, 50, 100], [0.45, 1, 1]);
-  const afterOp = useTransform(smooth, [0, 50, 100], [1, 1, 0.45]);
-  const inView = useInView(box, { once: true, margin: '-20% 0px' });
-  const reduced = useReducedMotion();
-  const [bw, setBw] = useState(0);
-  useEffect(() => {
-    const el = box.current;
-    if (!el) return;
-    const ro = new ResizeObserver(([e]) => setBw(Math.round(e.contentRect.width)));
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-
-  useEffect(() => {
-    if (!inView || reduced) return;
-    seam.jump(100);
-    const t = setTimeout(() => seam.set(50), 350);
-    return () => clearTimeout(t);
-  }, [inView, reduced, seam]);
-
-  const moveTo = (x: number) => {
-    const r = box.current!.getBoundingClientRect();
-    seam.set(Math.max(0, Math.min(100, ((x - r.left) / r.width) * 100)));
-  };
-  const b = BEFORE_AFTER[i];
-
-  return (
-    <div className="flex flex-col items-center gap-10">
-      <div className="mx-auto w-[260px] md:w-[300px]">
-        <div
-          ref={box}
-          className="relative select-none cursor-ew-resize rounded-[38px] overflow-hidden bg-white"
-          style={{ aspectRatio: '390 / 844', touchAction: 'pan-y', boxShadow: '0 0 0 10px #0B0F14, 0 0 0 11px #2a3038, 0 40px 80px -30px rgba(0,0,0,.6)' }}
-          onPointerDown={(e) => {
-            drag.current = true;
-            e.currentTarget.setPointerCapture(e.pointerId);
-            // grabbing the handle keeps the seam where it is; anywhere else jumps to the finger
-            if (!(e.target as HTMLElement).closest('[data-handle]')) moveTo(e.clientX);
-          }}
-          onPointerMove={(e) => drag.current && moveTo(e.clientX)}
-          onPointerUp={() => (drag.current = false)}
-          onPointerCancel={() => (drag.current = false)}
-        >
-          <div className="absolute inset-0 pointer-events-none" role="img" aria-label={`After: ${b.after}`}>
-            {bw > 0 && <SaryPhone state={PAIRS[i][1]} width={bw} bare />}
-          </div>
-          <motion.div
-            className="absolute inset-0 pointer-events-none"
-            role="img"
-            aria-label={`Before: ${b.before}`}
-            style={{ clipPath: clip }}
-          >
-            {bw > 0 && <SaryPhone state={PAIRS[i][0]} width={bw} bare />}
-          </motion.div>
-          {/* the seam: a line with a round knob, and a tag on each side that rides along it */}
-          <motion.div data-handle className="absolute inset-y-0 w-10 -ml-5 cursor-ew-resize" style={{ left }}>
-            <span className="absolute inset-y-0 left-1/2 w-[2px] -ml-px bg-white shadow-[0_0_10px_rgba(0,0,0,0.25)]" />
-            <motion.span
-              className="absolute top-[54px] right-[calc(50%+8px)] rounded-full bg-[#0F1117] text-white text-[11px] font-semibold px-2.5 py-1 whitespace-nowrap shadow-[0_4px_12px_-4px_rgba(0,0,0,0.5)]"
-              style={{ opacity: beforeTag }}
-            >
-              Before
-            </motion.span>
-            <motion.span
-              className="absolute top-[54px] left-[calc(50%+8px)] rounded-full bg-[#1D368D] text-white text-[11px] font-semibold px-2.5 py-1 whitespace-nowrap shadow-[0_4px_12px_-4px_rgba(0,0,0,0.5)]"
-              style={{ opacity: afterTag }}
-            >
-              After
-            </motion.span>
-            <span
-              role="slider"
-              tabIndex={0}
-              aria-label="Drag to compare before and after"
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-valuetext="Before on the left, after on the right"
-              onKeyDown={(e) => {
-                if (e.key === 'ArrowLeft') seam.set(Math.max(0, seam.get() - 5));
-                if (e.key === 'ArrowRight') seam.set(Math.min(100, seam.get() + 5));
-              }}
-              className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white text-[#1D368D] grid place-items-center shadow-[0_6px_20px_-4px_rgba(0,0,0,0.45),0_0_0_4px_rgba(255,255,255,0.35)] transition-transform hover:scale-105 active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7DA2FF]"
-            >
-              <ChevronsLeftRight className="w-5 h-5" strokeWidth={2.25} />
-            </span>
-          </motion.div>
-        </div>
-      </div>
-
-      <div className="w-full max-w-2xl text-center">
-        <div className="flex flex-wrap justify-center gap-2 mb-8" role="tablist" aria-label="Before and after cases">
-          {BEFORE_AFTER.map((x, k) => (
-            <button
-              key={x.n}
-              type="button"
-              role="tab"
-              aria-selected={k === i}
-              onClick={() => {
-                setI(k);
-                seam.set(50);
-              }}
-              className={`rounded-full px-4 py-2 text-sm transition-colors ${k === i ? 'bg-white text-black' : 'border border-white/15 text-white/60 hover:text-white'}`}
-            >
-              {x.n} · {x.t}
-            </button>
-          ))}
-        </div>
-        <div className="grid sm:grid-cols-2 gap-6 text-left">
-        <motion.div style={{ opacity: beforeOp }}>
-          <p className="text-xs font-semibold mb-1.5 text-[#FF8A8A]">Before</p>
-          <p className="text-white/80 text-base md:text-lg leading-relaxed">{b.before}</p>
-        </motion.div>
-        <motion.div style={{ opacity: afterOp }}>
-          <p className="text-xs font-semibold mb-1.5" style={{ color: ACCENT }}>
-            After
-          </p>
-          <p className="text-white text-base md:text-lg leading-relaxed">{b.after}</p>
-        </motion.div>
-        </div>
-        <p className="text-white/35 text-sm mt-8">Drag the handle on the phone to compare.</p>
-      </div>
-    </div>
-  );
-}
 
 /* All the Buy Again screens for the marquee gallery. Neighbouring
    columns start on different screens; "Add all" plays live in two. */
@@ -362,28 +224,6 @@ export function SaryCaseStudy({ onBack, onNext }: CaseStudyComponentProps) {
               <p className="text-white/55 leading-relaxed">
                 The first screen was built for discovery. Last Sunday’s 18 item order wasn’t on it.
               </p>
-              {/* why it's a problem, for each side */}
-              <p className="mt-8 mb-3 text-white/45 text-xs font-semibold">Why it’s a problem</p>
-              <ul className="space-y-3">
-                <li className="flex gap-3.5">
-                  <span className="shrink-0 grid place-items-center w-9 h-9 rounded-xl bg-white/[0.06] text-white/80">
-                    <Store className="w-4 h-4" strokeWidth={2} />
-                  </span>
-                  <span className="text-white/60 text-[15px] leading-snug">
-                    <b className="block text-white font-semibold">For the store owner</b>
-                    A weekly chore rebuilt from memory: about 39 taps for 18 items they already know.
-                  </span>
-                </li>
-                <li className="flex gap-3.5">
-                  <span className="shrink-0 grid place-items-center w-9 h-9 rounded-xl bg-white/[0.06] text-white/80">
-                    <Building2 className="w-4 h-4" strokeWidth={2} />
-                  </span>
-                  <span className="text-white/60 text-[15px] leading-snug">
-                    <b className="block text-white font-semibold">For Sary</b>
-                    Repeat orders were the business, and most buyers ordered once and didn’t come back.
-                  </span>
-                </li>
-              </ul>
             </div>
             <div className="w-full max-w-[380px] mx-auto md:mx-0 md:justify-self-end">
               <ProblemFilm />
@@ -393,7 +233,7 @@ export function SaryCaseStudy({ onBack, onNext }: CaseStudyComponentProps) {
           {/* the evidence, one line each */}
           <motion.dl
             {...reveal}
-            className="grid grid-cols-2 md:grid-cols-4 gap-px overflow-hidden rounded-[20px] border border-white/[0.06] bg-white/[0.06] mb-20"
+            className="grid grid-cols-2 md:grid-cols-4 gap-px overflow-hidden rounded-[20px] border border-white/[0.06] bg-white/[0.06]"
           >
             {SIGNALS.map((x) => (
               <div key={x.k} className="bg-[#0B0B0C] p-5">
@@ -409,30 +249,16 @@ export function SaryCaseStudy({ onBack, onNext }: CaseStudyComponentProps) {
             ))}
           </motion.dl>
 
-          <Eyebrow tone="#FF5F5F">Before and after</Eyebrow>
-          <ScreenCompare />
-
-          <motion.blockquote
-            {...reveal}
-            className="mt-16 border-l-2 pl-6 md:pl-8 text-white text-xl md:text-2xl font-semibold leading-snug tracking-tight max-w-3xl"
-            style={{ borderColor: ACCENT }}
-          >
-            The goal: make the repeat order the starting point, not something owners rebuild by hand.
-          </motion.blockquote>
-          <MyPart
-            accent={ACCENT}
-            role="Product Design Lead at Sary, 2023"
-            did={<p>I designed the hub around that routine: the usual basket, running-low flags and a reminder on the store’s restock day.</p>}
-            calls={[
-              { call: 'Make the usual basket the first screen', why: 'Returning stores aren’t browsing. Reordering should start on the first screen, not after a search.' },
-              { call: 'Let owners watch their own products go into the cart', why: 'Owners trust what they can see. Adding 18 items at once only feels safe when they watch their own products go in.' },
-              { call: 'Say when to reorder, not only what', why: 'A store loses sales when a shelf runs empty, so the flag has to come first.' },
-            ]}
-          />
         </section>
 
-        {/* ── 03 FUNNEL ── */}
-        <ChapterTitle chapter={CHAPTERS[2]} />
+        {/* ── 03 BEFORE AND AFTER ── */}
+        <ChapterTitle chapter={CHAPTERS[2]} tone="red" />
+        <section id="compare" className="mb-32 scroll-mt-24">
+          <PinnedCompare items={PAIRS} accent={ACCENT} aspect={390 / 844} device="phone" label="Change" />
+        </section>
+
+        {/* ── 04 FUNNEL ── */}
+        <ChapterTitle chapter={CHAPTERS[3]} />
         <section id="funnel" className="mb-32 scroll-mt-24">
           <motion.div {...reveal} className="mb-10 max-w-3xl">
             <p className="text-white text-2xl md:text-[34px] font-bold leading-[1.15] tracking-tight mb-4">
@@ -449,14 +275,14 @@ export function SaryCaseStudy({ onBack, onNext }: CaseStudyComponentProps) {
         </section>
 
         {/* ── 04 SCREENS ── */}
-        <ChapterTitle chapter={CHAPTERS[3]} />
+        <ChapterTitle chapter={CHAPTERS[4]} />
       </div>
       <section id="screens" className="mb-32 scroll-mt-24">
         <MarqueeGallery columns={SCREENS} aspect={390 / 844} label="Sary screens in columns: Buy Again, Discover and the Supermarket aisle" />
       </section>
       <div className="max-w-5xl mx-auto px-6 pb-24">
         {/* ── 04 USE CASES ── */}
-        <ChapterTitle chapter={CHAPTERS[4]} />
+        <ChapterTitle chapter={CHAPTERS[5]} />
         <section id="cases" className="mb-32 scroll-mt-24">
           <UseCaseExplorer
             cases={USE_CASES}
@@ -466,7 +292,7 @@ export function SaryCaseStudy({ onBack, onNext }: CaseStudyComponentProps) {
         </section>
 
         {/* ── 05 MOTION ── */}
-        <ChapterTitle chapter={CHAPTERS[5]} />
+        <ChapterTitle chapter={CHAPTERS[6]} />
         <section id="motion" className="mb-32 scroll-mt-24">
           {/* framed as a playground, so it reads as something to try before anyone taps */}
           <motion.div
@@ -490,7 +316,7 @@ export function SaryCaseStudy({ onBack, onNext }: CaseStudyComponentProps) {
         </section>
 
         {/* ── 06 CAMPAIGNS ── */}
-        <ChapterTitle chapter={CHAPTERS[6]} />
+        <ChapterTitle chapter={CHAPTERS[7]} />
         <section id="campaigns" className="scroll-mt-24">
           <motion.p {...reveal} className="max-w-2xl text-white/70 text-lg leading-relaxed mb-10">
             Buy Again sits inside Sary’s catalogue, and the catalogue runs on banners: brand launches, seasonal deals, cashback,
@@ -506,7 +332,7 @@ export function SaryCaseStudy({ onBack, onNext }: CaseStudyComponentProps) {
       </div>
       <div className="max-w-5xl mx-auto px-6 pb-24">
         {/* ── 07 IMPACT ── */}
-        <ChapterTitle chapter={CHAPTERS[7]} />
+        <ChapterTitle chapter={CHAPTERS[8]} />
         <section id="impact" className="mb-16 scroll-mt-24">
           <LeadStats lead={RESULTS[0]} note="The number this project was built to move." rest={RESULTS.slice(1)} accent={ACCENT} />
           <Learnings accent={ACCENT}>
