@@ -5,7 +5,7 @@ import { ChapterTitle } from './_shared/ChapterTitle';
 import { CaseIntro } from './_shared/CaseLayout';
 import { CaseFilm, reveal } from './_shared/CaseBits';
 import { ScrollSteps } from './_shared/ScrollSteps';
-import { AgreedVisual, DiagnosisVisual, FixesVisual, PrototypeVisual, RulesVisual } from './sampo/ProcessVisuals';
+import { AgreedVisual, FixesVisual, PrototypeVisual, RulesVisual, TeamsVisual } from './sampo/ProcessVisuals';
 import type { Chapter, CaseStudyComponentProps } from './_shared/types';
 import { FocusFilm, type FocusScene, type FocusStep } from './sampo/FocusFilm';
 import { Converge, FocusWords } from './sampo/SampoMotion';
@@ -165,7 +165,7 @@ const DASH_STEPS: FocusStep[] = [
 const PROCESS: { t: string; d: string; out: string[] }[] = [
   {
     t: 'I got three teams to see the same problem.',
-    d: 'The engine worked. Merchants couldn’t see how it decided.',
+    d: 'One story, told the same way to everyone.',
     out: ['Problem board', 'Trust ladder'],
   },
   {
@@ -213,13 +213,7 @@ const AUDIT: [string, string][] = [
 
 // one picture per process step, in the order of PROCESS
 const PROCESS_VISUALS = [
-  <DiagnosisVisual
-    key="d"
-    problems={PROBLEMS.map((p) => p.k)}
-    rungs={['See how it decides', 'Preview it first', 'Start with a test', 'See what it earns', 'Turn it off anytime']}
-    // opaque logic → Understand; one-way door → Preview, Commit, Reverse; silent → Monitor
-    answers={[[0], [1, 2, 4], [3]]}
-  />,
+  <TeamsVisual key="t" />,
   <AgreedVisual
     key="a"
     cols={[
@@ -425,38 +419,49 @@ function DecisionsPinned() {
   return (
     <div ref={wrap} className="relative" style={{ height: `${n * 210}svh` }}>
       <div className="sticky flex flex-col items-center text-center" style={{ top: PIN_TOP, height: `calc(100svh - ${PIN_TOP + 24}px)` }}>
-        <p className="mb-3 text-sm tabular-nums text-white/40">
-          <span className="text-white">{d.n}</span> / {String(n).padStart(2, '0')}
-        </p>
-        <AnimatePresence mode="wait">
-          <motion.h3
-            key={d.n}
-            className="mb-6 max-w-[24ch] text-3xl font-semibold leading-[1.08] tracking-[-0.03em] text-white xl:text-[44px]"
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -12 }}
-            transition={{ duration: 0.3 }}
-          >
-            {d.title}
-          </motion.h3>
-        </AnimatePresence>
-        <div className="mb-6 h-[64px]">
+        {/* one title per decision; the old one leaves before the new one comes in */}
+        <div className="mb-5 h-[52px] xl:h-[60px]">
           <AnimatePresence mode="wait">
-            <motion.div
-              key={`${d.n}-${beat}`}
-              initial={{ opacity: 0, y: 8 }}
+            <motion.h3
+              key={d.n}
+              className="text-[26px] font-semibold tracking-[-0.03em] text-white xl:text-[36px]"
+              initial={{ opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.25 }}
+              exit={{ opacity: 0, y: -16 }}
+              transition={{ duration: 0.28 }}
             >
-              <p className="mb-1.5 text-[13px]" style={{ color: beat === 2 ? ACCENT : 'rgba(255,255,255,0.45)' }}>
-                {BEATS[beat][0]}
-              </p>
-              <p className={`text-lg xl:text-xl ${beat === 2 ? 'font-semibold text-white' : 'text-white/80'}`}>{BEATS[beat][1]}</p>
-            </motion.div>
+              <span className="mr-3 text-white/35 tabular-nums">{d.n}</span>
+              {d.title}
+            </motion.h3>
           </AnimatePresence>
         </div>
+        {/* where you are in this decision, moved by the scroll */}
+        <div className="relative mb-5 flex rounded-full bg-white/[0.06] p-1 text-sm" aria-hidden>
+          {BEATS.map(([label], i) => (
+            <span key={label} className="relative z-10 w-[132px] py-2 transition-colors duration-300" style={{ color: i === beat ? '#120F33' : 'rgba(255,255,255,0.55)' }}>
+              {i === beat && (
+                <motion.span layoutId="beat-pill" className="absolute inset-0 -z-10 rounded-full" style={{ background: ACCENT }} transition={{ type: 'spring', stiffness: 420, damping: 34 }} />
+              )}
+              {label}
+            </span>
+          ))}
+        </div>
         <Wipe d={d} t={t} />
+        {/* one line under the screen, swapped cleanly */}
+        <div className="mt-5 h-[60px] w-full max-w-[760px]">
+          <AnimatePresence mode="wait">
+            <motion.p
+              key={`${d.n}-${beat}`}
+              className={`text-lg leading-snug xl:text-[21px] ${beat === 2 ? 'font-semibold text-white' : 'text-white/75'}`}
+              initial={{ opacity: 0, y: 10, filter: 'blur(6px)' }}
+              animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+              exit={{ opacity: 0, y: -10, filter: 'blur(6px)' }}
+              transition={{ duration: 0.25 }}
+            >
+              {BEATS[beat][1]}
+            </motion.p>
+          </AnimatePresence>
+        </div>
       </div>
     </div>
   );
@@ -568,7 +573,7 @@ function Seg({ i, pos }: { i: number; pos: MotionValue<number> }) {
 function ProcessStep({ i, pos, on, t, d, visual }: { i: number; pos: MotionValue<number>; on: boolean; t: string; d: string; visual: ReactNode }) {
   const first = i === 0;
   const last = i === PROCESS.length - 1;
-  const at = [i - 0.02, i + 0.1, i + 0.86, i + 0.98];
+  const at = [i, i + 0.1, i + 0.82, i + 0.92];
   const opacity = useTransform(pos, at, [first ? 1 : 0, 1, 1, last ? 1 : 0]);
   const y = useTransform(pos, at, [first ? 0 : 60, 0, 0, last ? 0 : -60]);
   const restO = useTransform(pos, [i + 0.12, i + 0.26], [first ? 1 : 0, 1]);
@@ -704,7 +709,6 @@ export function SampoCaseStudy({ onBack, onNext }: CaseStudyComponentProps) {
         <span aria-hidden data-tint="#0A0A0A" />
         <ChapterTitle total="VII" chapter={CHAPTERS[2]} tone="teal" />
         <section id="process" className="mb-32 scroll-mt-24">
-          <FocusWords text="How I ran it: agree on the goal, prototype it, then test it." className="text-white text-3xl md:text-5xl font-semibold tracking-[-0.03em] mb-10 max-w-3xl" />
           <ProcessScene />
         </section>
 
@@ -712,7 +716,6 @@ export function SampoCaseStudy({ onBack, onNext }: CaseStudyComponentProps) {
         <span aria-hidden data-tint="#0A0A0A" />
         <ChapterTitle total="VII" chapter={CHAPTERS[3]} tone="teal" />
         <section id="decisions" className="mb-32 scroll-mt-24">
-          <FocusWords text="Three earlier designs, what I changed, and why we kept it." className="text-white text-3xl md:text-5xl font-semibold tracking-[-0.03em] mb-14 max-w-3xl" />
           <Decisions />
         </section>
       </div>
