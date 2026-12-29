@@ -306,9 +306,9 @@ const DECISIONS: Decision[] = [
     n: '01',
     title: 'Pick a goal instead of setting up the engine.',
     before: { img: '/images/case-studies/sampo/iteration-params.webp', cap: 'Before: merchants set the engine’s own settings, from stock thresholds to markups of up to 900%.' },
-    saw: 'Merchants think in goals, like winning back someone who looked twice. Every slider was a call they could not judge, so they made none.',
-    chose: 'Named strategies, each saying when it acts, what it does and the result. The settings moved behind a mode, where Sampo sets them from the store’s data.',
-    kept: 'Merchants decide by goal, not by stock threshold. Hiding the settings cost nothing, because Sampo already set them from the store’s own data.',
+    saw: 'Merchants had to set the engine’s own settings, and couldn’t judge them.',
+    chose: 'Now they pick a goal, and Sampo sets the details from the store’s data.',
+    kept: 'Merchants decide by goal, not by stock threshold.',
     after: frame(<UnderstandView />),
     afterCap: 'After: each strategy is explained before the merchant is asked for anything.',
   },
@@ -316,9 +316,9 @@ const DECISIONS: Decision[] = [
     n: '02',
     title: 'Run a real test instead of promising a number.',
     before: { img: '/images/case-studies/sampo/iteration-toggle.webp', cap: 'Before: one Enable switch and a single forecast of +28% revenue and +47% profit.' },
-    saw: 'One number reads as a promise the engine can’t keep. One switch makes trying it feel permanent, so doing nothing stayed the safest choice.',
-    chose: 'Three modes previewed against the store today, then a 21-day A/B test on real traffic that picks the winner. The forecast became a range, the switch became a trial.',
-    kept: 'A forecast asks merchants to trust the engine. A test lets their own store answer, and a trial they can stop is safe to start.',
+    saw: 'One forecast and one switch felt like a promise, and a permanent one.',
+    chose: 'Three modes, previewed against the store, then tested on real traffic.',
+    kept: 'A test lets their own store answer, and a trial is safe to start.',
     after: frame(<PreviewView interactive={false} />, 'strategies', undefined, 830),
     canvasH: 830,
     afterCap: 'After: Careful, Balanced and High Impact, each previewed against the store before anything goes live.',
@@ -327,9 +327,9 @@ const DECISIONS: Decision[] = [
     n: '03',
     title: 'Show the strategy’s status wherever it acts.',
     beforeNote: 'Before: once a strategy went live, nothing in the store showed it was running, or whether it was working.',
-    saw: 'After launch the strategy went silent. Nothing told the merchant whether it was working, or where it was touching their store.',
-    chose: 'One status chip and one result that follow the strategy: on the dashboard, on the strategy itself, and on every product it prices.',
-    kept: 'Merchants check results where they already work: the dashboard, the strategy, the product. A separate report page is one more place nobody opens.',
+    saw: 'Once live, nothing showed whether a strategy was working.',
+    chose: 'One status and result, shown wherever the strategy acts.',
+    kept: 'Merchants check results where they already work.',
     after: frame(<ProductView />, 'products', 'app.sampo.ai/products/watch-series-7'),
     afterCap: 'After: each product page shows which strategy and mode are changing its price.',
   },
@@ -415,65 +415,48 @@ function DecisionsPinned() {
     setT(v - Math.floor(v));
   });
   const d = DECISIONS[k];
-  // three beats per decision, each with the left column to itself
+  // three beats per decision, one short line each, centred over the screen
   const beat = t < 0.3 ? 0 : t < 0.64 ? 1 : 2;
   const BEATS: [string, string][] = [
-    ['The problem', d.saw],
-    ['What I changed', d.chose],
+    ['Before', d.saw],
+    ['After', d.chose],
     ['Why we kept it', d.kept],
   ];
   return (
     <div ref={wrap} className="relative" style={{ height: `${n * 210}svh` }}>
-      <div className="sticky flex flex-col" style={{ top: PIN_TOP, height: `calc(100svh - ${PIN_TOP + 24}px)` }}>
-        <div className="mb-6 flex items-baseline gap-4">
-          <span className="text-sm tabular-nums text-white/40">
-            {d.n} / {String(n).padStart(2, '0')}
-          </span>
+      <div className="sticky flex flex-col items-center text-center" style={{ top: PIN_TOP, height: `calc(100svh - ${PIN_TOP + 24}px)` }}>
+        <p className="mb-3 text-sm tabular-nums text-white/40">
+          <span className="text-white">{d.n}</span> / {String(n).padStart(2, '0')}
+        </p>
+        <AnimatePresence mode="wait">
+          <motion.h3
+            key={d.n}
+            className="mb-6 max-w-[24ch] text-3xl font-semibold leading-[1.08] tracking-[-0.03em] text-white xl:text-[44px]"
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -12 }}
+            transition={{ duration: 0.3 }}
+          >
+            {d.title}
+          </motion.h3>
+        </AnimatePresence>
+        <div className="mb-6 h-[64px]">
           <AnimatePresence mode="wait">
-            <motion.h3
-              key={d.n}
-              className="text-2xl font-semibold tracking-[-0.02em] text-white xl:text-[34px]"
-              initial={{ opacity: 0, y: 12 }}
+            <motion.div
+              key={`${d.n}-${beat}`}
+              initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -12 }}
-              transition={{ duration: 0.3 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.25 }}
             >
-              {d.title}
-            </motion.h3>
+              <p className="mb-1.5 text-[13px]" style={{ color: beat === 2 ? ACCENT : 'rgba(255,255,255,0.45)' }}>
+                {BEATS[beat][0]}
+              </p>
+              <p className={`text-lg xl:text-xl ${beat === 2 ? 'font-semibold text-white' : 'text-white/80'}`}>{BEATS[beat][1]}</p>
+            </motion.div>
           </AnimatePresence>
         </div>
-        <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,5fr)_minmax(0,7fr)] gap-10">
-          <div className="flex min-h-0 flex-col">
-            <ol className="mb-8 grid grid-cols-3 gap-3" aria-hidden>
-              {BEATS.map(([label], i) => (
-                <li key={label} className="text-[13px]" style={{ color: i === beat ? '#FFFFFF' : 'rgba(255,255,255,0.35)' }}>
-                  <span className="mb-2 block h-px" style={{ background: i <= beat ? ACCENT : 'rgba(255,255,255,0.15)' }} />
-                  {label}
-                </li>
-              ))}
-            </ol>
-            <AnimatePresence mode="wait">
-              <motion.div key={`${d.n}-${beat}`} initial="hide" animate="show" exit="out" >
-                <p className={`font-semibold leading-[1.18] tracking-[-0.02em] text-white ${beat === 2 ? 'text-[26px] xl:text-[30px]' : 'text-[20px] xl:text-[23px]'}`}>
-                  {BEATS[beat][1].split(' ').map((w, j) => (
-                    <motion.span
-                      key={j}
-                      className="inline-block"
-                      variants={{
-                        hide: { opacity: 0, y: '0.25em', filter: 'blur(8px)' },
-                        show: { opacity: 1, y: 0, filter: 'blur(0px)', transition: { duration: 0.5, delay: j * 0.025, ease: [0.22, 1, 0.36, 1] } },
-                        out: { opacity: 0, transition: { duration: 0.15 } },
-                      }}
-                    >
-                      {w}&nbsp;
-                    </motion.span>
-                  ))}
-                </p>
-              </motion.div>
-            </AnimatePresence>
-          </div>
-          <Wipe d={d} t={t} />
-        </div>
+        <Wipe d={d} t={t} />
       </div>
     </div>
   );
@@ -483,7 +466,6 @@ function DecisionsPinned() {
    "What I changed" is on; nothing is ever laid over it */
 function Wipe({ d, t }: { d: Decision; t: number }) {
   const w = Math.min(1, Math.max(0, (t - 0.32) / 0.26));
-  const after = w > 0.5;
   // fit a box with the shipped screen's shape into whatever room is left
   const room = useRef<HTMLDivElement>(null);
   const [box, setBox] = useState({ w: 0, h: 0 });
@@ -493,16 +475,16 @@ function Wipe({ d, t }: { d: Decision; t: number }) {
     const A = 1180 / ((d.canvasH ?? 700) + 42); // the shipped screen's shape: canvas plus the window bar
     const ro = new ResizeObserver(([e]) => {
       const { width: W, height: H } = e.contentRect;
-      const bw = Math.min(W, (H - 44) * A); // leave room for the caption under it
+      const bw = Math.min(W, 900, H * A);
       setBox({ w: bw, h: bw / A });
     });
     ro.observe(el);
     return () => ro.disconnect();
   }, [d.canvasH]);
   return (
-    <figure className="flex min-h-0 min-w-0 flex-col">
+    <figure className="flex min-h-0 w-full min-w-0 flex-1 flex-col">
       <div ref={room} className="relative min-h-0 flex-1">
-        <div className="absolute inset-0 flex flex-col items-start">
+        <div className="absolute inset-0 flex flex-col items-center">
           <div className="relative overflow-hidden rounded-[14px] border border-white/10" style={{ width: box.w, height: box.h }}>
             <div className="absolute inset-0 bg-white/[0.03]">
               {d.before ? (
@@ -518,9 +500,6 @@ function Wipe({ d, t }: { d: Decision; t: number }) {
             </div>
             {w > 0 && w < 1 && <span aria-hidden className="absolute inset-y-0 w-[2px]" style={{ left: `${(1 - w) * 100}%`, background: ACCENT }} />}
           </div>
-          <figcaption className="mt-3 text-sm leading-snug text-white/55" style={{ maxWidth: box.w }}>
-            {after ? d.afterCap : (d.before?.cap ?? d.beforeNote)}
-          </figcaption>
         </div>
       </div>
     </figure>
