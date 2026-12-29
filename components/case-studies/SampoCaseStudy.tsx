@@ -165,27 +165,27 @@ const DASH_STEPS: FocusStep[] = [
 const PROCESS: { t: string; d: string; out: string[] }[] = [
   {
     t: 'I got three teams to see the same problem.',
-    d: 'I walked product, data and engineering through it as one story: the engine worked, but merchants couldn’t see how it decided.',
+    d: 'The engine worked. Merchants couldn’t see how it decided.',
     out: ['Problem board', 'Trust ladder'],
   },
   {
     t: 'We agreed what success meant before any screen was final.',
-    d: 'What the feature does, how a merchant uses it day to day, and the numbers that would tell us it worked.',
+    d: 'What it does, how merchants use it, and how we’d measure it.',
     out: ['Feature scope', 'Adoption', 'Impact metrics'],
   },
   {
     t: 'I built the prototype with Claude.',
-    d: 'Every flow, the mode selector and the dashboard as working screens. It’s the prototype you can use further down this page.',
+    d: 'Every flow as working screens. You can use it further down.',
     out: ['Claude', 'Working prototype', 'All five flows'],
   },
   {
     t: 'We tested it flow by flow.',
-    d: 'Every round of feedback became a named fix, so each change had a reason we could point to.',
+    d: 'Every piece of feedback became a named fix.',
     out: ['Team feedback', 'Fix list'],
   },
   {
     t: 'I handed over the rules, not just the screens.',
-    d: 'Four components, one status chip and four placement rules for every pop-up, so the team could keep building.',
+    d: 'Four components, one status chip, four pop-up rules.',
     out: ['4 components', '4 rules', '1 status system'],
   },
 ];
@@ -555,7 +555,7 @@ function ProcessPinned() {
   return (
     <div ref={wrap} className="relative" style={{ height: `${n * 120}svh` }}>
       <div className="sticky flex flex-col" style={{ top: PIN_TOP, height: `calc(100svh - ${PIN_TOP + 24}px)` }}>
-        <div className="mb-8 flex items-center gap-5 text-sm text-white/40">
+        <div className="mx-auto mb-8 flex w-full max-w-[820px] items-center gap-5 text-sm text-white/40">
           <span className="tabular-nums">
             <span className="text-white">{String(k + 1).padStart(2, '0')}</span> / {String(n).padStart(2, '0')}
           </span>
@@ -596,17 +596,17 @@ function ProcessStep({ i, pos, on, t, d, visual }: { i: number; pos: MotionValue
   const restY = useTransform(pos, [i + 0.12, i + 0.26], [first ? 0 : 24, 0]);
   const words = t.split(' ');
   return (
-    <motion.div className="absolute inset-0 flex flex-col" style={{ opacity, y, pointerEvents: on ? 'auto' : 'none' }} aria-hidden={!on}>
-      <h3 className="mb-8 max-w-[22ch] text-4xl font-semibold leading-[1.05] tracking-[-0.035em] text-white xl:text-[56px]" aria-label={t}>
+    <motion.div className="absolute inset-0 flex flex-col items-center text-center" style={{ opacity, y, pointerEvents: on ? 'auto' : 'none' }} aria-hidden={!on}>
+      <h3 className="mb-7 max-w-[24ch] text-4xl font-semibold leading-[1.05] tracking-[-0.035em] text-white xl:text-[52px]" aria-label={t}>
         {words.map((w, j) => (
           <ScrubWord key={j} pos={pos} at={i + 0.03 + (j / words.length) * 0.14} first={first}>
             {w}
           </ScrubWord>
         ))}
       </h3>
-      <motion.div className="grid min-h-0 flex-1 grid-cols-[minmax(0,4fr)_minmax(0,8fr)] gap-10" style={{ opacity: restO, y: restY }}>
-        <p className="max-w-[34ch] text-lg leading-relaxed text-white/65">{d}</p>
-        <div className="min-h-0 overflow-hidden rounded-[18px]">{visual}</div>
+      <motion.div className="flex min-h-0 w-full max-w-[820px] flex-1 flex-col" style={{ opacity: restO, y: restY }}>
+        <div className="min-h-0 flex-1 overflow-hidden rounded-[18px] text-left">{visual}</div>
+        <p className="mt-4 text-[17px] text-white/60">{d}</p>
       </motion.div>
     </motion.div>
   );
