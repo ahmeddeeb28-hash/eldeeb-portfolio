@@ -58,12 +58,17 @@ const rise = (i: number) => ({
 
 /* 01 · each problem lights up the rungs that answer it */
 export function DiagnosisVisual({ problems, rungs, answers }: { problems: string[]; rungs: string[]; answers: number[][] }) {
-  const [p, pick] = useCycle(problems.length, 2200);
-  const lit = answers[p];
+  // each thing merchants couldn't do, read across to what the design had to let them do
+  const [p, pick] = useCycle(problems.length, 2600);
   return (
-    <Stage hint="Tap a problem">
-      <div className="w-full max-w-[520px] grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1.2fr)] items-center gap-3 md:gap-5">
-        <div className="grid gap-2">
+    <Stage hint="Tap a row">
+      <div className="w-full max-w-[600px]">
+        <div className="mb-3 grid grid-cols-[minmax(0,1fr)_40px_minmax(0,1fr)] text-[10px] md:text-[12px] font-semibold" style={{ color: C.sub }}>
+          <span>What stopped merchants</span>
+          <span />
+          <span>What the design had to let them do</span>
+        </div>
+        <div className="grid gap-2 md:gap-3">
           {problems.map((x, i) => {
             const on = i === p;
             return (
@@ -73,41 +78,38 @@ export function DiagnosisVisual({ problems, rungs, answers }: { problems: string
                 {...rise(i)}
                 onClick={() => pick(i)}
                 aria-pressed={on}
-                className="text-left rounded-xl px-3 py-2 text-[11px] md:text-[13px] font-semibold transition-[background,color,box-shadow] duration-300"
-                style={{
-                  background: on ? C.red : C.redBg,
-                  color: on ? '#fff' : C.red,
-                  boxShadow: on ? '0 8px 18px -10px rgba(217,45,58,0.7)' : 'none',
-                }}
+                className="grid grid-cols-[minmax(0,1fr)_40px_minmax(0,1fr)] items-center rounded-2xl p-2 md:p-2.5 text-left transition-[background,opacity] duration-300"
+                style={{ background: on ? '#fff' : 'transparent', opacity: on ? 1 : 0.45, boxShadow: on ? '0 10px 24px -16px rgba(30,27,75,0.35)' : 'none' }}
               >
-                {x}
+                <span className="rounded-xl px-3 py-2 text-[11px] md:text-[14px] font-semibold" style={{ background: C.redBg, color: C.red }}>
+                  {x}
+                </span>
+                {/* the line draws across when the row is picked */}
+                <span className="relative mx-1 h-[2px] overflow-hidden" aria-hidden style={{ background: C.line }}>
+                  <motion.span
+                    key={`${on}`}
+                    className="absolute inset-0 origin-left"
+                    style={{ background: C.indigo }}
+                    initial={{ scaleX: 0 }}
+                    animate={{ scaleX: on ? 1 : 0 }}
+                    transition={{ duration: 0.45, ease }}
+                  />
+                </span>
+                <span className="flex flex-wrap gap-1.5">
+                  {answers[i].map((r, j) => (
+                    <motion.span
+                      key={`${on}-${r}`}
+                      initial={on ? { opacity: 0, x: -6 } : false}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{ delay: on ? 0.35 + j * 0.12 : 0, duration: 0.35, ease }}
+                      className="rounded-lg px-2.5 py-1.5 text-[11px] md:text-[14px] font-semibold"
+                      style={{ background: on ? C.indigo : C.indigoBg, color: on ? '#fff' : C.indigo }}
+                    >
+                      {rungs[r]}
+                    </motion.span>
+                  ))}
+                </span>
               </motion.button>
-            );
-          })}
-        </div>
-        <motion.span key={p} initial={{ x: -6, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ duration: 0.4, ease }} style={{ color: C.indigo }} aria-hidden>
-          →
-        </motion.span>
-        {/* the ladder: first rung at the bottom, each one a little wider */}
-        <div className="flex flex-col-reverse gap-1.5">
-          {rungs.map((r, i) => {
-            const on = lit.includes(i);
-            return (
-              <motion.div
-                key={r}
-                initial={{ opacity: 0, scaleX: 0.4 }}
-                animate={{ opacity: 1, scaleX: 1 }}
-                transition={{ duration: 0.45, delay: 0.05 * i, ease }}
-                className="min-w-fit rounded-lg origin-left px-2.5 py-1.5 md:py-2 flex items-center gap-2 transition-colors duration-300"
-                style={{ width: `${64 + i * 9}%`, background: on ? C.indigo : C.indigoBg }}
-              >
-                <span className="text-[9px] md:text-[10px] font-semibold tabular-nums transition-colors duration-300" style={{ color: on ? 'rgba(255,255,255,0.6)' : C.faint }}>
-                  {i + 1}
-                </span>
-                <span className="text-[10px] md:text-[12px] font-semibold whitespace-nowrap transition-colors duration-300" style={{ color: on ? '#fff' : C.indigo }}>
-                  {r}
-                </span>
-              </motion.div>
             );
           })}
         </div>

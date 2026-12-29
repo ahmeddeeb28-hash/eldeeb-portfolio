@@ -216,7 +216,7 @@ const PROCESS_VISUALS = [
   <DiagnosisVisual
     key="d"
     problems={PROBLEMS.map((p) => p.k)}
-    rungs={RUNGS.map((r) => r.t)}
+    rungs={['See how it decides', 'Preview it first', 'Start with a test', 'See what it earns', 'Turn it off anytime']}
     // opaque logic → Understand; one-way door → Preview, Commit, Reverse; silent → Monitor
     answers={[[0], [1, 2, 4], [3]]}
   />,
