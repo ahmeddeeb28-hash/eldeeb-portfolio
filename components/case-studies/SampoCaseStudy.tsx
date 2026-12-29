@@ -267,113 +267,10 @@ function Flows() {
 
 function Dashboard() {
   return (
-    <div className="grid gap-10 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] lg:gap-12">
-      <div>
-        <p className="mb-2 text-sm text-white/40">What a merchant sees first</p>
-        <FocusWords text="Four numbers, then revenue, Sampo’s share and profit." className="text-white text-[28px] xl:text-[34px] font-semibold leading-[1.1] tracking-[-0.03em]" />
-      </div>
-      <FocusFilm scenes={[{ node: <DashboardView />, active: 'dashboard', url: 'app.sampo.ai/dashboard' }]} steps={DASH_STEPS} h={780} accent={ACCENT} />
-    </div>
-  );
-}
-
-/* ── Flows, pinned: the five questions on the left, the scroll moves
-   through them, each plays as a film on the right ── */
-function FlowsScene() {
-  const reduce = useReducedMotion();
-  const narrow = useNarrow();
-  return reduce || narrow ? (
     <>
-      <p className="text-white/55 text-base md:text-lg leading-relaxed max-w-2xl mb-10">The five questions merchants ask before they trust it, one flow each.</p>
-      <Flows />
+      <FocusWords text="The dashboard shows four numbers first, then revenue, Sampo’s share and profit." className="text-white text-2xl md:text-4xl font-semibold tracking-[-0.03em] max-w-2xl mb-6" />
+      <FocusFilm scenes={[{ node: <DashboardView />, active: 'dashboard', url: 'app.sampo.ai/dashboard' }]} steps={DASH_STEPS} h={780} accent={ACCENT} />
     </>
-  ) : (
-    <FlowsPinned />
-  );
-}
-
-function FlowsPinned() {
-  const root = useContext(CaseScrollRoot);
-  const wrap = useRef<HTMLDivElement>(null);
-  const { scrollYProgress: p } = useScroll({ target: wrap, container: root ?? undefined, offset: ['start start', 'end end'] });
-  const n = RUNGS.length;
-  const pos = useTransform(p, (v) => Math.min(n - 0.0001, Math.max(0, v * n)));
-  const [k, setK] = useState(0);
-  const [t, setT] = useState(0);
-  useMotionValueEvent(pos, 'change', (v) => {
-    setK(Math.floor(v));
-    setT(v - Math.floor(v));
-  });
-  // a click scrolls to that flow, so the page and the scene never disagree
-  const go = (i: number) => {
-    const el = wrap.current;
-    const sc = root?.current ?? (document.scrollingElement as HTMLElement | null);
-    if (!el || !sc) return;
-    const top = sc.scrollTop + el.getBoundingClientRect().top - (root?.current ? sc.getBoundingClientRect().top : 0);
-    sc.scrollTo({ top: top + ((i + 0.08) / n) * (el.offsetHeight - sc.clientHeight), behavior: 'smooth' });
-  };
-  const r = RUNGS[k];
-  return (
-    <div ref={wrap} className="relative" style={{ height: `${n * 110}svh` }}>
-      <div className="sticky flex flex-col" style={{ top: PIN_TOP, height: `calc(100svh - ${PIN_TOP + 24}px)` }}>
-        <div className="mb-8 flex gap-1.5" aria-hidden>
-          {RUNGS.map((x, i) => (
-            <span key={x.n} className="h-[3px] flex-1 overflow-hidden rounded-full bg-white/10">
-              <span className="block h-full rounded-full" style={{ background: ACCENT, width: i < k ? '100%' : i === k ? `${t * 100}%` : '0%' }} />
-            </span>
-          ))}
-        </div>
-        <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,4fr)_minmax(0,8fr)] gap-12">
-          <div className="flex min-h-0 flex-col">
-            <p className="mb-2 text-sm text-white/40">The questions merchants ask before they trust it</p>
-            <div className="grid gap-1.5" role="tablist" aria-label="Flows">
-              {RUNGS.map((x, i) => {
-                const on = i === k;
-                return (
-                  <button
-                    key={x.n}
-                    type="button"
-                    role="tab"
-                    aria-selected={on}
-                    onClick={() => go(i)}
-                    className="rounded-2xl px-4 py-3 text-left transition-[background-color,box-shadow,opacity] duration-300 hover:bg-white/[0.06]"
-                    style={{ background: on ? 'rgba(255,255,255,0.06)' : 'transparent', boxShadow: on ? `inset 3px 0 0 ${ACCENT}` : 'inset 3px 0 0 rgba(255,255,255,0.08)', opacity: on ? 1 : 0.5 }}
-                  >
-                    <p className="text-[17px] font-semibold text-white">
-                      <span className="mr-2 tabular-nums" style={{ color: on ? ACCENT : 'rgba(255,255,255,0.4)' }}>
-                        {x.n}
-                      </span>
-                      “{x.q}”
-                    </p>
-                    <AnimatePresence initial={false}>
-                      {on && (
-                        <motion.p
-                          initial={{ opacity: 0, height: 0 }}
-                          animate={{ opacity: 1, height: 'auto' }}
-                          exit={{ opacity: 0, height: 0 }}
-                          transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-                          className="overflow-hidden pt-1.5 text-[15px] leading-snug text-white/70"
-                        >
-                          {x.head}
-                        </motion.p>
-                      )}
-                    </AnimatePresence>
-                  </button>
-                );
-              })}
-            </div>
-            <p className="mt-4 pl-4 text-[13px] text-white/35">Watch it, or click the screen and use it.</p>
-          </div>
-          <div className="min-h-0">
-            <AnimatePresence mode="wait">
-              <motion.div key={r.n} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -14 }} transition={{ duration: 0.3 }}>
-                <FocusFilm scenes={r.scenes} steps={r.steps} h={r.h} accent={ACCENT} />
-              </motion.div>
-            </AnimatePresence>
-          </div>
-        </div>
-      </div>
-    </div>
   );
 }
 
@@ -923,7 +820,10 @@ export function SampoCaseStudy({ onBack, onNext }: CaseStudyComponentProps) {
         <span aria-hidden data-tint="#0A0A0A" />
         <ChapterTitle total="VII" chapter={CHAPTERS[5]} tone="teal" />
         <section id="flows" className="mb-32 scroll-mt-24">
-          <FlowsScene />
+          <p className="text-white/55 text-base md:text-lg leading-relaxed max-w-2xl mb-10">
+            The five questions merchants ask before they trust it, one flow each. This is the prototype I built with Claude: watch a flow, or click the screen and use it.
+          </p>
+          <Flows />
         </section>
 
         {/* ── 08 DASHBOARD ── */}
@@ -931,7 +831,23 @@ export function SampoCaseStudy({ onBack, onNext }: CaseStudyComponentProps) {
         <ChapterTitle total="VII" chapter={CHAPTERS[6]} />
         <section id="dashboard" className="mb-16 scroll-mt-24">
           <Dashboard />
-          <p className="mt-10 text-white/40 text-sm">Figures on the screens are sample data from the design boards.</p>
+          <p className="text-white/45 text-sm mb-5 mt-16">One status, everywhere</p>
+          <div className="flex flex-wrap items-center gap-3 mb-16 rounded-[24px] bg-[#F6F5FB] p-5">
+            {(['Not active', 'Pending activation', 'A/B testing', 'Active', 'Completed'] as const).map((st, i, a) => (
+              <motion.span
+                key={st}
+                className="flex items-center gap-3"
+                initial={{ opacity: 0, x: -8 }}
+                whileInView={{ opacity: 1, x: 0 }}
+                viewport={{ once: true }}
+                transition={{ delay: i * 0.15 }}
+              >
+                <StatusChip s={st} />
+                {i < a.length - 1 && <span className="text-[#9A97B3]">→</span>}
+              </motion.span>
+            ))}
+          </div>
+          <p className="text-white/45 text-[15px]">Figures on the screens are sample data from the design boards.</p>
         </section>
 
       </div>
