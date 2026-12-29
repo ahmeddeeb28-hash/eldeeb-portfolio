@@ -293,7 +293,7 @@ const STOPS: Stop[] = [
     id: 'define',
     stage: ['Define', 'التحديد'],
     tools: ['ChatGPT'],
-    title: ['Research themes you can trace to a quote', 'محاور بحث يمكن تتبّعها إلى اقتباس'],
+    title: ['Research themes backed by real quotes', 'محاور بحث تدعمها اقتباسات حقيقية'],
     flow: {
       input: ['Interview and usability notes', 'ملاحظات المقابلات واختبارات الاستخدام'],
       ai: ['A first pass at themes, with quotes', 'مسودة أولى للمحاور، مع الاقتباسات'],
@@ -309,11 +309,11 @@ const STOPS: Stop[] = [
     id: 'develop',
     stage: ['Develop', 'التطوير'],
     tools: ['Figma', 'Claude'],
-    title: ['Screens that survive real data', 'شاشات تصمد أمام البيانات الحقيقية'],
+    title: ['Screens checked against real data', 'شاشات مُختبرة على بيانات حقيقية'],
     flow: {
       input: ['My layouts and the design system', 'تصاميمي ونظام التصميم'],
       ai: ['Hard cases: long Arabic names, price changes, missing items', 'الحالات الصعبة: أسماء عربية طويلة، تغيّر الأسعار، منتجات ناقصة'],
-      gate: ['Hierarchy, taste and components stay mine', 'التسلسل والذوق والمكوّنات تبقى قراري'],
+      gate: ['I decide the hierarchy, the look and the components', 'أقرر التسلسل والشكل والمكوّنات'],
       output: ['Every state designed, fewer surprises for engineering', 'كل الحالات مصممة، ومفاجآت أقل للمهندسين'],
     },
     link: { id: 'sary-repeat-customers', label: ['See it in the Sary case', 'شاهدها في دراسة ساري'] },
@@ -504,7 +504,7 @@ function DiamondMap({ pos, at: track, last, onGo }: { pos: MotionValue<number>; 
           ))}
         </div>
         <p className="mt-0.5 hidden text-center text-[12.5px] text-white/55 md:block">
-          {tr('AI widens the options. The gates open when I make the call.', 'الذكاء الاصطناعي يوسّع الخيارات، والبوابات تُفتح حين أتخذ القرار.')}
+          {tr('AI suggests more options. I choose which ones move forward.', 'الذكاء الاصطناعي يقترح خيارات أكثر، وأنا أختار ما يتقدّم منها.')}
         </p>
       </div>
       <Flank on={track > STOPS.length} onClick={() => onGo(track > STOPS.length ? last : STOPS.length + 1)} label={tr('Framework and proof', 'الإطار والدليل')} />
@@ -746,7 +746,7 @@ function WorkflowDiagram({ on }: { on: boolean }) {
 const WHY: [T2, T2][] = [
   [['Working prototypes, not just mockups', 'نماذج تعمل، لا مجرد تصاميم'], ['Ideas get tested before anyone commits to build them.', 'تُختبر الأفكار قبل أن يلتزم أحد ببنائها.']],
   [['Hard cases caught before handoff', 'الحالات الصعبة تُكتشف قبل التسليم'], ['Engineering gets every state, not surprises.', 'يستلم المهندسون كل الحالات بلا مفاجآت.']],
-  [['Research you can trace to a quote', 'بحث يمكن تتبّعه إلى اقتباس'], ['Decisions rest on what people said, not on a summary.', 'القرارات مبنية على ما قاله الناس، لا على ملخص.']],
+  [['Research backed by real quotes', 'بحث تدعمه اقتباسات حقيقية'], ['Decisions rest on what people said, not on a summary.', 'القرارات مبنية على ما قاله الناس، لا على ملخص.']],
 ];
 function IntroPanel({ i, pos, on }: { i: number; pos: MotionValue<number>; on: boolean }) {
   const { tr } = useLang();
@@ -754,7 +754,7 @@ function IntroPanel({ i, pos, on }: { i: number; pos: MotionValue<number>; on: b
     <Shell i={i} pos={pos} bg="#F2F0EA" ink="#151412" label={tr('Why hire me now', 'لماذا توظفني الآن')} className="grid grid-rows-[auto_minmax(0,1fr)] gap-4 md:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] md:grid-rows-1 md:gap-10">
       <div className="flex min-w-0 flex-col justify-center">
         <p className="mb-2 text-[15px] font-semibold text-black/55 md:mb-3">{tr('Why hire me now', 'لماذا توظفني الآن')}</p>
-        <h3 className="max-w-[20ch] text-[26px] leading-[1.06] md:text-[38px] lg:text-[44px]">{tr('I get ideas in front of people sooner, and I own every call.', 'أضع الأفكار أمام الناس أسرع، وأتحمّل كل قرار.')}</h3>
+        <h3 className="max-w-[20ch] text-[26px] leading-[1.06] md:text-[38px] lg:text-[44px]">{tr('I get ideas tested sooner, and I make every decision myself.', 'أختبر الأفكار أسرع، وأتخذ كل قرار بنفسي.')}</h3>
         <ol className="mt-4 grid gap-2 md:mt-7 md:gap-4">
           {WHY.map(([h, b], k) => (
             <li key={k} className="grid grid-cols-[28px_minmax(0,1fr)] gap-3 border-t border-black/10 pt-2 md:pt-3">
@@ -832,7 +832,7 @@ function ReviewDiagram({ on }: { on: boolean }) {
           <Mark tool="Claude" size={24} />
           <span className="text-[13.5px] font-semibold md:text-[15px]">{tr('The review Skill', 'مهارة المراجعة')}</span>
         </div>
-        <p className="mt-1 text-[11.5px] text-white/65 md:text-[12.5px]">{tr('Also knows our product taste, writing style and visual direction', 'وتعرف أيضًا ذوق المنتج وأسلوب الكتابة والاتجاه البصري')}</p>
+        <p className="mt-1 text-[11.5px] text-white/65 md:text-[12.5px]">{tr('It also knows our product, writing style and visual direction', 'وتعرف أيضًا منتجنا وأسلوب الكتابة والاتجاه البصري')}</p>
       </motion.div>
       <Line k={2} />
       <motion.div {...fade(2)} className="rounded-[16px] bg-white p-2.5 shadow-[0_12px_24px_-16px_rgba(11,26,61,0.5)] md:p-3">
@@ -895,7 +895,7 @@ function ReviewPanel({ i, pos, on }: { i: number; pos: MotionValue<number>; on: 
             ))}
           </span>
         </div>
-        <h3 className="max-w-[18ch] text-[26px] leading-[1.06] md:text-[38px] lg:text-[44px]">{tr('Review meetings for decisions, not repeats', 'اجتماعات المراجعة للقرارات، لا للتكرار')}</h3>
+        <h3 className="max-w-[18ch] text-[26px] leading-[1.06] md:text-[38px] lg:text-[44px]">{tr('Design reviews that start with the basics already checked', 'مراجعات تصميم تبدأ والأساسيات مُراجعة مسبقًا')}</h3>
         <p className="mt-4 hidden max-w-[46ch] text-[16px] leading-relaxed text-[#0B1A3D]/80 md:block">
           {tr(
             'I connected a Claude Skill to Jira, Confluence and our design system. Designers run a first pass before we meet, and every comment says where it came from: a requirement, a guideline, or a suggestion anyone can challenge.',
@@ -928,7 +928,7 @@ function ProofPanel({ i, pos, on }: { i: number; pos: MotionValue<number>; on: b
             Claude Code
           </span>
         </div>
-        <h3 className="max-w-[18ch] text-[26px] leading-[1.06] md:text-[38px] lg:text-[44px]">{tr('You are looking at it', 'أنت تنظر إليه الآن')}</h3>
+        <h3 className="max-w-[18ch] text-[26px] leading-[1.06] md:text-[38px] lg:text-[44px]">{tr('This website is the proof', 'هذا الموقع هو الدليل')}</h3>
         <p className="mt-4 max-w-[44ch] text-[15px] leading-relaxed text-white/90 md:text-[17px]">
           {tr(
             'I designed and built deeb.design with Claude Code: React, TypeScript, English and Arabic. I set the direction, review every change and test it on a phone before it goes live.',
@@ -949,9 +949,9 @@ function ProofPanel({ i, pos, on }: { i: number; pos: MotionValue<number>; on: b
 function RulesPanel({ i, pos }: { i: number; pos: MotionValue<number> }) {
   const { tr } = useLang();
   return (
-    <Shell i={i} pos={pos} bg="#151412" ink="#FFFFFF" label={tr('What I never hand over', 'ما لا أسلّمه أبدًا')} className="grid content-center gap-6 ring-1 ring-white/15 md:grid-cols-[minmax(0,4fr)_minmax(0,6fr)] md:gap-10">
+    <Shell i={i} pos={pos} bg="#151412" ink="#FFFFFF" label={tr('What I never hand to AI', 'ما لا أسلّمه للذكاء الاصطناعي أبدًا')} className="grid content-center gap-6 ring-1 ring-white/15 md:grid-cols-[minmax(0,4fr)_minmax(0,6fr)] md:gap-10">
       <div className="flex flex-col justify-center">
-        <h3 className="max-w-[14ch] text-[26px] leading-[1.06] md:text-[38px] lg:text-[44px]">{tr('What I never hand over', 'ما لا أسلّمه أبدًا')}</h3>
+        <h3 className="max-w-[14ch] text-[26px] leading-[1.06] md:text-[38px] lg:text-[44px]">{tr('What I never hand to AI', 'ما لا أسلّمه للذكاء الاصطناعي أبدًا')}</h3>
         <p className="mt-3 max-w-[36ch] text-[15px] text-white/65 md:text-[16px]">{tr('AI makes me faster. It doesn’t change who is accountable for the work.', 'الذكاء الاصطناعي يجعلني أسرع، لكنه لا يغيّر من يتحمّل مسؤولية العمل.')}</p>
         <a href={CV} target="_blank" rel="noreferrer" className="mt-6 inline-flex min-h-11 items-center gap-2 self-start rounded-full bg-white px-5 text-[15px] font-semibold text-black">
           {tr('Download my CV', 'حمّل سيرتي الذاتية')}
@@ -1039,11 +1039,11 @@ export function AIWorkflow({ onOpen }: { onOpen?: (id: string) => void }) {
         <div className="mb-24 h-px w-full bg-white/10" />
       </div>
       <SectionHeader
-        title={tr('Ideas tested sooner.', 'أفكار تُختبر أسرع.')}
-        flourish={tr('Decisions still mine.', 'والقرار يبقى لي.')}
+        title={tr('How I design', 'كيف أصمم')}
+        flourish={tr('with AI.', 'مع الذكاء الاصطناعي.')}
         subtitle={tr(
-          'How I design with Claude, ChatGPT and Claude Code: why it matters to your team, how it works stage by stage, a framework I built for my team, the proof, and the rules I keep.',
-          'كيف أصمم مع Claude وChatGPT وClaude Code: لماذا يهم فريقك، وكيف أعمل مرحلة بمرحلة، والدليل، والقواعد التي ألتزم بها.',
+          'I use Claude, ChatGPT and Claude Code to test ideas sooner and run faster design reviews. Every decision is still mine. Scroll sideways through the workflow, a framework I built for my team, and the proof.',
+          'أستخدم Claude وChatGPT وClaude Code لأختبر الأفكار أسرع وأدير مراجعات تصميم أسرع. وكل قرار يبقى لي. مرّر لترى طريقة العمل، وإطارًا بنيته لفريقي، والدليل.',
         )}
         maxWidth={1120}
         marginBottom={40}

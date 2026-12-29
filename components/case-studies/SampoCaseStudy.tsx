@@ -38,14 +38,14 @@ const FILM = '/videos/sampo-pricing-film.mp4';
 const POSTER = '/images/case-studies/sampo/film-poster.webp';
 
 const CHAPTERS: Chapter[] = [
-  { id: 'overview', num: '01', roman: 'I', label: 'Overview', beat: 'Handing an AI the price tag.' },
-  { id: 'problem', num: '02', roman: 'II', label: 'Problem', beat: 'A black box.' },
-  { id: 'concept', num: '03', roman: 'III', label: 'Concept', beat: 'A ladder of trust.' },
-  { id: 'process', num: '04', roman: 'IV', label: 'Process', beat: 'Agreed, prototyped, tested.' },
-  { id: 'decisions', num: '05', roman: 'V', label: 'Decisions', beat: 'What I changed, and why.' },
-  { id: 'screens', num: '06', roman: 'VI', label: 'Screens', beat: 'The whole product, side by side.' },
-  { id: 'flows', num: '07', roman: 'VII', label: 'Flows', beat: 'Five rungs, five screens.' },
-  { id: 'dashboard', num: '08', roman: 'VIII', label: 'Dashboard', beat: 'Four numbers first.' },
+  { id: 'overview', num: '01', roman: 'I', label: 'Overview', beat: 'What Sampo is, and what I did.' },
+  { id: 'problem', num: '02', roman: 'II', label: 'Problem', beat: 'Why merchants didn’t turn it on.' },
+  { id: 'concept', num: '03', roman: 'III', label: 'Approach', beat: 'Five questions, in the order merchants ask them.' },
+  { id: 'process', num: '04', roman: 'IV', label: 'Process', beat: 'How I worked with the other teams.' },
+  { id: 'decisions', num: '05', roman: 'V', label: 'Decisions', beat: 'Three earlier designs, and what I changed.' },
+  { id: 'screens', num: '06', roman: 'VI', label: 'Screens', beat: 'The main screens.' },
+  { id: 'flows', num: '07', roman: 'VII', label: 'Flows', beat: 'Try each flow in the prototype.' },
+  { id: 'dashboard', num: '08', roman: 'VIII', label: 'Dashboard', beat: 'How a merchant sees the results.' },
 ];
 
 const GLANCE: [string, string][] = [
@@ -56,9 +56,9 @@ const GLANCE: [string, string][] = [
 ];
 
 const PROBLEMS = [
-  { k: 'Opaque logic', d: 'Strategies read like internal specs.' },
-  { k: 'A one-way door', d: 'No preview, no way back. Doing nothing felt safest.' },
-  { k: 'Silent after launch', d: 'Nothing said if a strategy was working.' },
+  { k: 'They couldn’t tell how it decided', d: 'Strategies were written like internal specs.' },
+  { k: 'They couldn’t try it safely', d: 'No preview and no way back, so doing nothing felt safest.' },
+  { k: 'They couldn’t tell if it worked', d: 'Once a strategy was live, nothing showed whether it was paying off.' },
 ];
 
 type Rung = {
@@ -76,14 +76,14 @@ const RUNGS: Rung[] = [
     n: '01',
     t: 'Understand',
     q: 'What does Sampo do?',
-    head: 'Explain the engine before asking for the keys.',
+    head: 'Show how each strategy works before asking for anything.',
     h: 560,
     scenes: [{ node: <UnderstandView /> }],
     steps: [
       { cap: 'Strategies, explained first', ms: 1600 },
       { cap: 'How Sampo decides, up front', look: 'banner', z: 2, ms: 2200 },
-      { cap: 'Every card reads trigger, action, outcome', look: 'card-rvd', z: 1.7, ms: 2400 },
-      { cap: 'Open another, same three beats', act: 'st-lsu', look: 'card-lsu', z: 1.7, ms: 2600 },
+      { cap: 'Each card says when it acts, what it does, and the result', look: 'card-rvd', z: 1.7, ms: 2400 },
+      { cap: 'Every strategy is explained the same way', act: 'st-lsu', look: 'card-lsu', z: 1.7, ms: 2600 },
       { cap: 'One next step on every card', act: 'st-osm', look: 'review-osm', z: 2.2, ms: 2400 },
       { cap: 'Back to the whole list', ms: 1400 },
     ],
@@ -92,12 +92,12 @@ const RUNGS: Rung[] = [
     n: '02',
     t: 'Preview',
     q: 'What will it do to my store?',
-    head: 'Turn a risky decision into a choice of temperament.',
+    head: 'Let merchants choose how bold to be, and preview it first.',
     h: 830,
     scenes: [{ node: <PreviewView /> }],
     steps: [
       { cap: 'Three modes, one page', ms: 1600 },
-      { cap: 'Safer to bolder, recommended from your last 30 days', look: 'slider', ms: 2200 },
+      { cap: 'From safer to bolder, with a pick based on your last 30 days', look: 'slider', ms: 2200 },
       { cap: 'Careful: small, safe nudges', act: 'mode-careful', ms: 2600 },
       { cap: 'High Impact: more reach, less profit', act: 'mode-high', ms: 2600 },
       { cap: 'Balanced: best profit for moderate risk', act: 'mode-balanced', ms: 2600 },
@@ -109,12 +109,12 @@ const RUNGS: Rung[] = [
     n: '03',
     t: 'Commit',
     q: 'Can I still back out?',
-    head: 'A confirmation that lowers the stakes.',
+    head: 'Confirm in plain words, with a clear way out.',
     h: 830,
     scenes: [{ node: <PreviewView /> }],
     steps: [
       { cap: 'Ready to activate', look: 'bar', ms: 1600 },
-      { cap: 'The deal, in plain words', act: 'confirm', look: 'modal', ms: 2800 },
+      { cap: 'What will happen, in plain words', act: 'confirm', look: 'modal', ms: 2800 },
       { cap: 'Leaving is always safe', act: 'm-back', look: 'modal', ms: 2400 },
       { cap: 'Back to the review', act: 'm-keep', look: 'modal', ms: 1800 },
       { cap: 'Your test is live', act: 'm-confirm', look: 'modal', ms: 2800 },
@@ -124,15 +124,15 @@ const RUNGS: Rung[] = [
     n: '04',
     t: 'Monitor',
     q: 'Is it working?',
-    head: 'After launch, the black box gets a label.',
+    head: 'After launch, show what each strategy is doing.',
     h: 900,
     scenes: [{ node: <StrategiesView />, active: 'yours', url: 'app.sampo.ai/your-strategies' }, { node: <MonitorView />, active: 'yours', url: 'app.sampo.ai/strategies/returning-visitor/results' }],
     steps: [
       { cap: 'Your strategies', ms: 1500 },
       { cap: 'The strategy card shows its live result', look: 'live-card', ms: 2600 },
-      { cap: 'One status chip, one lifecycle', look: 'table', z: 1.6, ms: 2200 },
+      { cap: 'One status label, used everywhere', look: 'table', z: 1.6, ms: 2200 },
       { cap: 'The archive keeps every result', act: 'tab-archive', look: 'table', z: 1.6, ms: 2400 },
-      { cap: 'Four numbers first', scene: 1, look: 'kpis', ms: 2200 },
+      { cap: 'The four numbers that matter most', scene: 1, look: 'kpis', ms: 2200 },
       { cap: 'High Impact starts fastest', scene: 1, scrub: ['chart', 0.2], look: 'chart-panel', z: 1.5, ms: 2000 },
       { cap: 'Balanced takes the lead on day 9', scene: 1, scrub: ['chart', 0.44], look: 'chart-panel', z: 1.5, ms: 2000 },
       { cap: 'Day 21: Balanced +17%', scene: 1, scrub: ['chart', 0.97], look: 'chart-panel', z: 1.5, ms: 1800 },
@@ -144,15 +144,15 @@ const RUNGS: Rung[] = [
     n: '05',
     t: 'Reverse',
     q: 'Can I take it back?',
-    head: 'Every change can be undone.',
+    head: 'Every change can be undone in one click.',
     h: 460,
     scenes: [{ node: <ReverseView />, active: 'yours', url: 'app.sampo.ai/strategies/returning-visitor' }],
     steps: [
       { cap: 'A running strategy', ms: 1400 },
-      { cap: 'Every mode, one trade-off each', act: 'mode-dd', look: 'menu', ms: 2400 },
+      { cap: 'Each mode with its trade-off', act: 'mode-dd', look: 'menu', ms: 2400 },
       { cap: 'Changed, with a way back', act: 'opt-careful', look: 'toast', ms: 2400 },
       { cap: 'Undone in one click', act: 'undo', look: 'mode-panel', ms: 2000 },
-      { cap: 'Consequences before the button', act: 'disable', look: 'modal', ms: 2600 },
+      { cap: 'What happens, shown before you confirm', act: 'disable', look: 'modal', ms: 2600 },
       { cap: 'Disabled, results kept', act: 'm-disable', look: 'notice', ms: 2200 },
       { cap: 'Back on whenever you want', act: 'reactivate', ms: 1600 },
     ],
@@ -162,7 +162,7 @@ const RUNGS: Rung[] = [
 const DASH_STEPS: FocusStep[] = [
   { cap: 'The store at a glance', ms: 1600 },
   { cap: 'Switch the period', act: 'range-30D', look: 'range', ms: 1800 },
-  { cap: 'Four numbers first', act: 'range-90D', look: 'kpis', ms: 2200 },
+  { cap: 'The four numbers that matter most', act: 'range-90D', look: 'kpis', ms: 2200 },
   { cap: 'Revenue against last year', scrub: ['chart', 0.67], look: 'chart-panel', ms: 2400 },
   { cap: 'Sampo’s share, in SAR', look: 'impact', ms: 2400 },
   { cap: 'Profit that adds up', act: 'month-9', look: 'profit', ms: 2600 },
@@ -199,7 +199,7 @@ const PROCESS: { t: string; d: string; out: string[] }[] = [
 
 const AGREED: [string, string][] = [
   ['Feature', 'Pricing strategies a merchant can read, preview in three modes, test, and undo.'],
-  ['Utilization', 'Activation rate and time to first strategy: do merchants start, and how fast.'],
+  ['Adoption', 'Activation rate and time to first strategy: do merchants start, and how fast.'],
   ['Impact', 'Revenue and profit lift against normal prices, and the 7-day disable rate as the trust signal.'],
 ];
 
@@ -231,7 +231,7 @@ const PROCESS_VISUALS = [
     key="a"
     cols={[
       { k: 'Feature', items: ['Read', 'Preview in 3 modes', 'Test', 'Undo'], full: AGREED[0][1] },
-      { k: 'Utilization', items: ['Activation rate', 'Time to first strategy'], full: AGREED[1][1] },
+      { k: 'Adoption', items: ['Activation rate', 'Time to first strategy'], full: AGREED[1][1] },
       { k: 'Impact', items: ['Revenue lift', 'Profit lift', '7-day disable rate'], full: AGREED[2][1] },
     ]}
   />,
@@ -312,34 +312,34 @@ const DECISIONS: Decision[] = [
   {
     n: '01',
     was: 'Configure every setting',
-    title: 'Choose a strategy, don’t configure one.',
-    before: { img: '/images/case-studies/sampo/iteration-params.webp', cap: 'Earlier version: the engine’s own settings, from stock thresholds to markup ranges up to 900%.' },
+    title: 'Pick a goal instead of setting up the engine.',
+    before: { img: '/images/case-studies/sampo/iteration-params.webp', cap: 'Before: merchants set the engine’s own settings, from stock thresholds to markups of up to 900%.' },
     saw: 'Merchants think in goals, like winning back someone who looked twice. Every slider was a call they could not judge, so they made none.',
     weighed: 'Keep the controls and add help text, or hide the controls and lead with the goal.',
-    chose: 'Named strategies, each read as trigger, action and outcome. The settings moved behind a mode, where Sampo sets them from the store’s data.',
+    chose: 'Named strategies, each saying when it acts, what it does and the result. The settings moved behind a mode, where Sampo sets them from the store’s data.',
     after: frame(<UnderstandView />),
-    afterCap: 'Shipped: strategies explained before anything is asked.',
+    afterCap: 'After: each strategy is explained before the merchant is asked for anything.',
   },
   {
     n: '02',
     was: 'One forecast and an Enable switch',
-    title: 'A test instead of a forecast.',
-    before: { img: '/images/case-studies/sampo/iteration-toggle.webp', cap: 'Next version: one Enable switch and a predicted gain of +28% revenue and +47% profit.' },
+    title: 'Run a real test instead of promising a number.',
+    before: { img: '/images/case-studies/sampo/iteration-toggle.webp', cap: 'Before: one Enable switch and a single forecast of +28% revenue and +47% profit.' },
     saw: 'One number reads as a promise the engine can’t keep. One switch makes trying it feel permanent, so doing nothing stayed the safest choice.',
     weighed: 'A single forecast with a confidence note, or three paces shown as ranges and settled by a real test.',
     chose: 'Three modes previewed against the store today, then a 21-day A/B test on real traffic that picks the winner. The forecast became a range, the switch became a trial.',
     after: frame(<SimulationView />),
-    afterCap: 'Shipped: the A/B simulation, three modes against today.',
+    afterCap: 'After: three modes compared against the store’s normal prices, then tested on real traffic.',
   },
   {
     n: '03',
     was: 'Quiet once it’s live',
-    title: 'Let status travel.',
+    title: 'Show the strategy’s status wherever it acts.',
     saw: 'After launch the strategy went silent. Nothing told the merchant whether it was working, or where it was touching their store.',
     weighed: 'A separate reports page, or the same status and result shown wherever the strategy acts.',
     chose: 'One status chip and one result that follow the strategy: on the dashboard, on the strategy itself, and on every product it prices.',
     after: frame(<ProductView />, 'products', 'app.sampo.ai/products/watch-series-7'),
-    afterCap: 'Shipped: a product page that shows the strategy and its mode.',
+    afterCap: 'After: each product page shows which strategy and mode are changing its price.',
   },
 ];
 
@@ -359,9 +359,9 @@ function Decisions() {
           </div>
           <dl className="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-10 mb-10">
             {[
-              ['What I saw', d.saw],
-              ['What I weighed', d.weighed],
-              ['What I chose', d.chose],
+              ['The problem', d.saw],
+              ['The options', d.weighed],
+              ['What I changed', d.chose],
             ].map(([k, v], i) => (
               <div key={k} className={i === 2 ? 'md:border-l md:pl-8' : ''} style={i === 2 ? { borderColor: `${ACCENT}55` } : undefined}>
                 <dt className="text-xs mb-2" style={{ color: i === 2 ? ACCENT : 'rgba(255,255,255,0.4)' }}>
@@ -443,7 +443,7 @@ export function SampoCaseStudy({ onBack, onNext }: CaseStudyComponentProps) {
                 ['Year', 'Nov 2024 to Dec 2025'],
               ]}
               glance={{ problem: "Merchants wouldn’t hand their prices to an AI they couldn’t see into.", role: "Design consultant, leading the design team", result: "Five flows, a dashboard and a prototype tested with the team, handed to engineering." }}
-              title="AI pricing merchants can trust, test and undo."
+              title="Helping store owners trust an AI that sets their prices."
             >
               <p>
                 Sampo AI sets prices for online stores in Saudi Arabia. A merchant picks a pricing strategy, like an offer for
@@ -453,7 +453,7 @@ export function SampoCaseStudy({ onBack, onNext }: CaseStudyComponentProps) {
                 The engine worked, but merchants hesitated to hand it their prices. They couldn’t see why it would change a
                 price, what it would do to their store, or how to take it back, so doing nothing felt safest.
               </p>
-              <p>The work was to make every price change readable, testable and undoable before a merchant let the engine run.</p>
+              <p>My job was to make every price change easy to understand, preview, test and undo, so merchants would turn the engine on.</p>
               <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-10 gap-y-5 mt-4 pt-8 border-t border-white/10 text-base">
                 {GLANCE.map(([k, v]) => (
                   <div key={k}>
@@ -481,8 +481,8 @@ export function SampoCaseStudy({ onBack, onNext }: CaseStudyComponentProps) {
             role="Product Design Consultant (Contract) at Sampo AI, Nov 2024 to Dec 2025"
             did={<p>I came in as a consultant and led the design team. I got product, data and engineering to agree on the feature and how we’d measure it, built the prototype with Claude, tested it with the team flow by flow, and handed over the rules to keep building with.</p>}
             calls={[
-              { call: 'Explain the engine before asking for the keys', why: 'Merchants couldn’t see why the engine would change a price, or how it decided.' },
-              { call: 'Turn a risky decision into a choice of temperament', why: 'Control is handed over one rung at a time: Careful, Balanced or High Impact, each previewed before it goes live.' },
+              { call: 'Explain each strategy before asking for anything', why: 'Merchants couldn’t see why the engine would change a price, or how it decided.' },
+              { call: 'Let merchants choose how bold to be', why: 'Three modes, Careful, Balanced and High Impact, each previewed against the store before it goes live.' },
               { call: 'Name every action for what it does', why: 'Destructive is named and red, so “Keep strategy” or “Disable strategy” can’t be confused.', instead: '“Yes, Disable” next to “Yes, Cancel”.' },
             ]}
           />
@@ -492,7 +492,7 @@ export function SampoCaseStudy({ onBack, onNext }: CaseStudyComponentProps) {
         <span aria-hidden data-tint="#100C33" />
         <ChapterTitle total="VIII" chapter={CHAPTERS[1]} tone="red" />
         <section id="problem" className="mb-32 scroll-mt-24">
-          <FocusWords text="Merchants were asked to trust a black box with their margin." className="text-white text-3xl md:text-5xl font-semibold leading-[1.1] tracking-tight max-w-4xl mb-4" />
+          <FocusWords text="Merchants didn’t turn the engine on, because they couldn’t see what it would do to their prices." className="text-white text-3xl md:text-5xl font-semibold leading-[1.1] tracking-tight max-w-4xl mb-4" />
           <Converge />
         </section>
 
@@ -500,7 +500,7 @@ export function SampoCaseStudy({ onBack, onNext }: CaseStudyComponentProps) {
         <span aria-hidden data-tint="#100C33" />
         <ChapterTitle total="VIII" chapter={CHAPTERS[2]} tone="teal" />
         <section id="concept" className="mb-32 scroll-mt-24">
-          <FocusWords text="Control is handed over one rung at a time." className="text-white text-3xl md:text-5xl font-semibold tracking-[-0.03em] mb-10 max-w-3xl" />
+          <FocusWords text="I designed the product around five questions merchants ask before they trust it." className="text-white text-3xl md:text-5xl font-semibold tracking-[-0.03em] mb-10 max-w-3xl" />
           <div className="grid grid-cols-1 sm:grid-cols-5 gap-2 items-end">
             {RUNGS.map((r, i) => (
               <motion.div
@@ -527,7 +527,7 @@ export function SampoCaseStudy({ onBack, onNext }: CaseStudyComponentProps) {
         <span aria-hidden data-tint="#0A0A0A" />
         <ChapterTitle total="VIII" chapter={CHAPTERS[3]} tone="teal" />
         <section id="process" className="mb-32 scroll-mt-24">
-          <FocusWords text="I ran it as a consultant: agree first, then prototype, then test." className="text-white text-3xl md:text-5xl font-semibold tracking-[-0.03em] mb-4 max-w-3xl" />
+          <FocusWords text="How I ran it: agree on the goal, prototype it, then test it." className="text-white text-3xl md:text-5xl font-semibold tracking-[-0.03em] mb-4 max-w-3xl" />
           <motion.p {...reveal} className="text-white/55 text-base md:text-lg leading-relaxed max-w-2xl mb-12">
             My job was to get product, data and engineering to one plan, and to prove it with something people could click.
           </motion.p>
@@ -538,9 +538,9 @@ export function SampoCaseStudy({ onBack, onNext }: CaseStudyComponentProps) {
         <span aria-hidden data-tint="#0A0A0A" />
         <ChapterTitle total="VIII" chapter={CHAPTERS[4]} tone="teal" />
         <section id="decisions" className="mb-32 scroll-mt-24">
-          <FocusWords text="Three versions in Figma, and the call behind each change." className="text-white text-3xl md:text-5xl font-semibold tracking-[-0.03em] mb-4 max-w-3xl" />
+          <FocusWords text="Three earlier designs, the problem with each, and what I changed." className="text-white text-3xl md:text-5xl font-semibold tracking-[-0.03em] mb-4 max-w-3xl" />
           <motion.p {...reveal} className="text-white/55 text-base md:text-lg leading-relaxed max-w-2xl mb-14">
-            The first designs worked on paper. Each one still asked the merchant for something they could not give. Here is what I saw, what I weighed, and what I chose.
+            Each earlier design asked merchants to do something they couldn’t. For each one: what it looked like, the problem, the options, and what shipped.
           </motion.p>
           <Decisions />
         </section>
@@ -550,9 +550,9 @@ export function SampoCaseStudy({ onBack, onNext }: CaseStudyComponentProps) {
       <div className="max-w-6xl mx-auto px-6">
         <span aria-hidden data-tint="#100C33" />
         <ChapterTitle total="VIII" chapter={CHAPTERS[5]} />
-        <FocusWords text="Twelve screens, one system." className="text-white text-3xl md:text-5xl font-semibold tracking-[-0.03em] mb-4 max-w-3xl" />
+        <FocusWords text="The main screens" className="text-white text-3xl md:text-5xl font-semibold tracking-[-0.03em] mb-4 max-w-3xl" />
         <motion.p {...reveal} className="text-white/55 text-base md:text-lg leading-relaxed max-w-2xl mb-10">
-          Strategies, the A/B simulation, confirmation, results, a live strategy, products and the store dashboard. Same parts, same status, same three mode colours throughout.
+          Strategies, the A/B test, confirmation, results, a live strategy, products and the store dashboard. They share the same components, status labels and three mode colours.
         </motion.p>
       </div>
       <section id="screens" className="mb-32 scroll-mt-24">
@@ -599,9 +599,9 @@ export function SampoCaseStudy({ onBack, onNext }: CaseStudyComponentProps) {
               that touches people’s prices, that shared definition of success mattered as much as the interface.
             </p>
           </Learnings>
-          <Takeaway accent={ACCENT} deep="#2A1C8F" label="What held it together" note="Figures on the screens are sample data from the design boards.">
-            <span style={{ color: ACCENT }}>Explain before you ask.</span> Show ranges instead of one forecast. Make leaving cheap. Let
-            status travel.
+          <Takeaway accent={ACCENT} deep="#2A1C8F" label="What made it work" note="Figures on the screens are sample data from the design boards.">
+            <span style={{ color: ACCENT }}>Explain each strategy before asking for anything.</span> Show a range instead of one
+            forecast. Make undoing easy. Show the same status everywhere.
           </Takeaway>
         </section>
 
