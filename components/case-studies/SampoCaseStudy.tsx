@@ -1,4 +1,4 @@
-import { motion, AnimatePresence, useMotionValueEvent, useReducedMotion, useScroll, useTransform } from 'motion/react';
+import { motion, AnimatePresence, useMotionValueEvent, useReducedMotion, useScroll, useTransform, type MotionValue } from 'motion/react';
 import { useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { CaseShell, CaseScrollRoot } from './_shared/CaseShell';
 import { ChapterTitle } from './_shared/ChapterTitle';
@@ -171,7 +171,7 @@ const PROCESS: { t: string; d: string; out: string[] }[] = [
   {
     t: 'Agreed the feature, its use and its impact',
     d: 'Before any screen was final we agreed what the feature does, how a merchant uses it day to day, and how we would know it worked.',
-    out: ['Feature scope', 'Utilization', 'Impact metrics'],
+    out: ['Feature scope', 'Adoption', 'Impact metrics'],
   },
   {
     t: 'Built the prototype with AI',
@@ -350,15 +350,20 @@ function DecisionsList() {
             {[
               ['The problem', d.saw],
               ['What I changed', d.chose],
-              ['Why we kept it', d.kept],
-            ].map(([k, v], i) => (
-              <div key={k} className={i === 2 ? 'md:border-l md:pl-8' : ''} style={i === 2 ? { borderColor: `${ACCENT}55` } : undefined}>
-                <dt className="text-xs mb-2" style={{ color: i === 2 ? ACCENT : 'rgba(255,255,255,0.4)' }}>
-                  {k}
-                </dt>
-                <dd className={`leading-relaxed ${i === 2 ? 'text-white' : 'text-white/65'}`}>{v}</dd>
-              </div>
-            ))}
+              ['Why?', d.kept],
+            ].map(([k, v], i) =>
+              i === 2 ? (
+                <div key={k} className="rounded-2xl p-5 text-[#120F33]" style={{ background: ACCENT }}>
+                  <dt className="mb-1 text-2xl font-bold tracking-[-0.02em]">{k}</dt>
+                  <dd className="font-medium leading-relaxed">{v}</dd>
+                </div>
+              ) : (
+                <div key={k}>
+                  <dt className="text-xs mb-2 text-white/40">{k}</dt>
+                  <dd className="leading-relaxed text-white/65">{v}</dd>
+                </div>
+              ),
+            )}
           </dl>
           <div className={`grid grid-cols-1 ${d.before ? 'md:grid-cols-[0.8fr_1.2fr]' : 'md:grid-cols-[1fr]'} gap-5 items-start`}>
             {d.before && (
@@ -387,19 +392,20 @@ function DecisionsList() {
    the reason we kept it lands. Phones and reduced motion get the plain
    list above. */
 const PIN_TOP = 128; // under the sticky chapter bar
+/* The scroll hooks live in the pinned component itself, so they attach
+   to its own element whenever it mounts. The page can start narrow (the
+   list) and widen later, as in a side panel; a hook set up while the list
+   showed would track nothing and the scene would never move. */
 function Decisions() {
   const reduce = useReducedMotion();
+  const narrow = useNarrow();
+  return reduce || narrow ? <DecisionsList /> : <DecisionsPinned />;
+}
+
+function DecisionsPinned() {
   const root = useContext(CaseScrollRoot);
   const wrap = useRef<HTMLDivElement>(null);
   const { scrollYProgress: p } = useScroll({ target: wrap, container: root ?? undefined, offset: ['start start', 'end end'] });
-  const [narrow, setNarrow] = useState(false);
-  useEffect(() => {
-    const m = window.matchMedia('(max-width: 1023px), (max-height: 640px)');
-    const on = () => setNarrow(m.matches);
-    on();
-    m.addEventListener('change', on);
-    return () => m.removeEventListener('change', on);
-  }, []);
   const n = DECISIONS.length;
   const pos = useTransform(p, (v) => Math.min(n - 0.0001, Math.max(0, v * n)));
   const [k, setK] = useState(0);
@@ -408,14 +414,12 @@ function Decisions() {
     setK(Math.floor(v));
     setT(v - Math.floor(v));
   });
-  if (reduce || narrow) return <DecisionsList />;
   const d = DECISIONS[k];
   const lines: [string, string][] = [
     ['The problem', d.saw],
     ['What I changed', d.chose],
-    ['Why we kept it', d.kept],
   ];
-  const shown = t < 0.22 ? 1 : t < 0.6 ? 2 : 3;
+  const shown = t < 0.22 ? 1 : 2;
   return (
     <div ref={wrap} className="relative" style={{ height: `${n * 170}svh` }}>
       <div className="sticky flex flex-col" style={{ top: PIN_TOP, height: `calc(100svh - ${PIN_TOP + 24}px)` }}>
@@ -449,13 +453,9 @@ function Decisions() {
                     initial={false}
                     animate={{ opacity: i < shown ? 1 : 0.18, filter: i < shown ? 'blur(0px)' : 'blur(3px)' }}
                     transition={{ duration: 0.4 }}
-                    className={i === 2 ? 'border-l pl-4' : ''}
-                    style={i === 2 ? { borderColor: `${ACCENT}88` } : undefined}
                   >
-                    <dt className="mb-1.5 text-xs" style={{ color: i === 2 ? ACCENT : 'rgba(255,255,255,0.45)' }}>
-                      {label}
-                    </dt>
-                    <dd className={`text-[15px] leading-relaxed xl:text-base ${i === 2 ? 'text-white' : 'text-white/70'}`}>{text}</dd>
+                    <dt className="mb-1.5 text-xs text-white/45">{label}</dt>
+                    <dd className="text-base leading-relaxed text-white/80 xl:text-[17px]">{text}</dd>
                   </motion.div>
                 ))}
               </dl>
@@ -472,6 +472,7 @@ function Decisions() {
 function Wipe({ d, t }: { d: Decision; t: number }) {
   const w = Math.min(1, Math.max(0, (t - 0.22) / 0.33)); // 0 → 1 while "What I changed" lands
   const after = w > 0.5;
+  const why = t >= 0.6;
   // fit a box with the shipped screen's shape into whatever room is left
   const room = useRef<HTMLDivElement>(null);
   const [box, setBox] = useState({ w: 0, h: 0 });
@@ -491,7 +492,14 @@ function Wipe({ d, t }: { d: Decision; t: number }) {
     <figure className="flex min-h-0 min-w-0 flex-col">
       <div ref={room} className="relative min-h-0 flex-1">
         <div className="absolute inset-0 flex flex-col items-start">
-          <div className="relative overflow-hidden rounded-[14px]" style={{ width: box.w, height: box.h }}>
+          <motion.div
+            className="relative rounded-[14px]"
+            style={{ width: box.w, height: box.h }}
+            initial={false}
+            animate={why ? { x: [0, -7, 6, -3, 0], rotate: [0, -0.4, 0.3, 0] } : { x: 0, rotate: 0 }}
+            transition={{ duration: 0.38, delay: why ? 0.12 : 0 }}
+          >
+            <div className="absolute inset-0 overflow-hidden rounded-[14px]">
             <div className="absolute inset-0 overflow-hidden rounded-[14px] border border-white/10 bg-white/[0.03]">
               {d.before ? (
                 <img src={d.before.img} alt={d.before.cap} className="block h-full w-full object-cover object-top opacity-80 grayscale-[35%]" />
@@ -508,7 +516,32 @@ function Wipe({ d, t }: { d: Decision; t: number }) {
               <span aria-hidden className="absolute inset-y-0 w-[2px] rounded-full" style={{ left: `${(1 - w) * 100}%`, background: ACCENT }} />
             )}
             <span className="absolute bottom-3 left-3 rounded-full bg-black/75 px-3 py-1 text-xs text-white">{after ? 'After' : 'Before'}</span>
-          </div>
+            </div>
+            <motion.div
+              aria-hidden
+              className="pointer-events-none absolute inset-0 rounded-[14px] bg-black"
+              initial={false}
+              animate={{ opacity: why ? 0.35 : 0 }}
+              transition={{ duration: 0.25 }}
+            />
+            <AnimatePresence>
+              {why && (
+                <motion.div
+                  key="why"
+                  role="note"
+                  className="absolute bottom-6 -right-5 w-[min(340px,62%)] rounded-[20px] p-6 text-[#120F33] shadow-[0_28px_60px_-18px_rgba(0,0,0,0.75)]"
+                  style={{ background: ACCENT, transformOrigin: '85% 100%' }}
+                  initial={{ opacity: 0, scale: 0.35, rotate: -10, y: 40 }}
+                  animate={{ opacity: 1, scale: 1, rotate: -2.5, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.8, y: 20, transition: { duration: 0.18 } }}
+                  transition={{ type: 'spring', stiffness: 520, damping: 17, mass: 0.9 }}
+                >
+                  <p className="mb-2 text-[40px] font-bold leading-none tracking-[-0.04em]">Why?</p>
+                  <p className="text-base font-medium leading-snug xl:text-[17px]">{d.kept}</p>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </motion.div>
           <figcaption className="mt-3 text-sm leading-snug text-white/60" style={{ maxWidth: box.w }}>
             {after ? d.afterCap : (d.before?.cap ?? d.beforeNote)}
           </figcaption>
@@ -516,6 +549,138 @@ function Wipe({ d, t }: { d: Decision; t: number }) {
       </div>
     </figure>
   );
+}
+
+/* ── Process, pinned and scrubbed ──
+   Like the Problem and Before and after scenes, the stage holds still
+   and the scroll does the work, continuously: the line on the left fills
+   as you go, each step's words come in with the scroll, and its picture
+   rises into place while the last one leaves. Nothing jumps on a
+   threshold, so every bit of scroll moves something. Phones, short
+   screens and reduced motion keep the stepped list. */
+function ProcessScene() {
+  const reduce = useReducedMotion();
+  const narrow = useNarrow();
+  return reduce || narrow ? (
+    <ScrollSteps steps={PROCESS.map((x, i) => ({ ...x, visual: PROCESS_VISUALS[i] }))} accent={ACCENT} label="Process steps" />
+  ) : (
+    <ProcessPinned />
+  );
+}
+
+function ProcessPinned() {
+  const root = useContext(CaseScrollRoot);
+  const wrap = useRef<HTMLDivElement>(null);
+  const { scrollYProgress: p } = useScroll({ target: wrap, container: root ?? undefined, offset: ['start start', 'end end'] });
+  const n = PROCESS.length;
+  const pos = useTransform(p, (v) => Math.min(n - 0.0001, Math.max(0, v * n)));
+  const fill = useTransform(p, [0, 1], [0, 1]);
+  const [k, setK] = useState(0);
+  useMotionValueEvent(pos, 'change', (v) => setK(Math.floor(v)));
+  const go = (i: number) => {
+    const el = wrap.current;
+    const sc = root?.current;
+    if (!el || !sc) return;
+    const top = el.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop;
+    sc.scrollTo({ top: top + ((i + 0.35) / n) * (el.offsetHeight - sc.clientHeight), behavior: 'smooth' });
+  };
+  return (
+    <div ref={wrap} className="relative" style={{ height: `${n * 110}svh` }}>
+      <div
+        className="sticky grid grid-cols-[minmax(0,4fr)_minmax(0,8fr)] gap-8"
+        style={{ top: PIN_TOP, height: `calc(100svh - ${PIN_TOP + 24}px)` }}
+      >
+        <ol className="relative flex flex-col justify-center gap-1 pl-6" aria-label="Process steps">
+          <span aria-hidden className="absolute bottom-6 left-0 top-6 w-[2px] rounded-full bg-white/10" />
+          <motion.span aria-hidden className="absolute bottom-6 left-0 top-6 w-[2px] origin-top rounded-full" style={{ background: ACCENT, scaleY: fill }} />
+          {PROCESS.map((x, i) => (
+            <li key={x.t}>
+              <button type="button" onClick={() => go(i)} aria-current={i === k ? 'step' : undefined} className="block w-full py-3 text-left">
+                <span className="mr-3 text-sm font-semibold tabular-nums" style={{ color: i <= k ? ACCENT : 'rgba(255,255,255,0.3)' }}>
+                  {String(i + 1).padStart(2, '0')}
+                </span>
+                <motion.span
+                  className="text-[17px] font-semibold leading-snug xl:text-lg"
+                  initial={false}
+                  animate={{ color: i === k ? '#FFFFFF' : i < k ? 'rgba(255,255,255,0.55)' : 'rgba(255,255,255,0.3)' }}
+                  transition={{ duration: 0.3 }}
+                >
+                  {x.t}
+                </motion.span>
+              </button>
+            </li>
+          ))}
+        </ol>
+        <div className="relative min-h-0">
+          {PROCESS.map((x, i) => (
+            <ProcessLayer key={x.t} i={i} pos={pos} on={i === k} d={x.d} out={x.out} visual={PROCESS_VISUALS[i]} />
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ProcessLayer({ i, pos, on, d, out, visual }: { i: number; pos: MotionValue<number>; on: boolean; d: string; out: string[]; visual: ReactNode }) {
+  const first = i === 0;
+  const last = i === PROCESS.length - 1;
+  // in over the first fifth of its step, out over the last fifth: always moving with the scroll
+  const at = [i - 0.02, i + 0.14, i + 0.82, i + 0.97];
+  const opacity = useTransform(pos, at, [first ? 1 : 0, 1, 1, last ? 1 : 0]);
+  const y = useTransform(pos, at, [first ? 0 : 70, 0, 0, last ? 0 : -50]);
+  const scale = useTransform(pos, at, [first ? 1 : 0.94, 1, 1, last ? 1 : 0.97]);
+  const words = d.split(' ');
+  return (
+    <motion.div className="absolute inset-0 flex flex-col" style={{ opacity, y, scale, pointerEvents: on ? 'auto' : 'none' }} aria-hidden={!on}>
+      <div className="min-h-0 flex-1 overflow-hidden rounded-[22px] border border-white/10 bg-white/[0.03] p-4">{visual}</div>
+      <p className="mt-5 max-w-3xl text-[17px] leading-relaxed text-white xl:text-lg" aria-label={d}>
+        {words.map((w, j) => (
+          <Word key={j} pos={pos} at={i + 0.05 + (j / words.length) * 0.5} first={first}>
+            {w}
+          </Word>
+        ))}
+      </p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        {out.map((o, j) => (
+          <Chip key={o} pos={pos} at={i + 0.45 + j * 0.08} first={first}>
+            {o}
+          </Chip>
+        ))}
+      </div>
+    </motion.div>
+  );
+}
+
+/* one word of a step's line, brightening as the scroll reaches it */
+function Word({ pos, at, first, children }: { pos: MotionValue<number>; at: number; first: boolean; children: string }) {
+  const o = useTransform(pos, [at - 0.06, at], [first && at < 0.06 ? 1 : 0.15, 1]);
+  return (
+    <motion.span aria-hidden style={{ opacity: o }}>
+      {children}{' '}
+    </motion.span>
+  );
+}
+
+function Chip({ pos, at, first, children }: { pos: MotionValue<number>; at: number; first: boolean; children: string }) {
+  const o = useTransform(pos, [at - 0.06, at], [first && at < 0.06 ? 1 : 0, 1]);
+  const y = useTransform(pos, [at - 0.06, at], [8, 0]);
+  return (
+    <motion.span style={{ opacity: o, y }} className="rounded-full border border-white/15 px-3 py-1 text-[13px] text-white/75">
+      {children}
+    </motion.span>
+  );
+}
+
+function useNarrow() {
+  const [narrow, setNarrow] = useState(false);
+  useEffect(() => {
+    const m = window.matchMedia('(max-width: 1023px), (max-height: 640px)');
+    const on = () => setNarrow(m.matches);
+    on();
+    m.addEventListener('change', on);
+    return () => m.removeEventListener('change', on);
+  }, []);
+  return narrow;
 }
 
 /* ── Screens gallery: every screen in the same frame ── */
@@ -607,7 +772,7 @@ export function SampoCaseStudy({ onBack, onNext }: CaseStudyComponentProps) {
         <ChapterTitle total="VII" chapter={CHAPTERS[2]} tone="teal" />
         <section id="process" className="mb-32 scroll-mt-24">
           <FocusWords text="How I ran it: agree on the goal, prototype it, then test it." className="text-white text-3xl md:text-5xl font-semibold tracking-[-0.03em] mb-10 max-w-3xl" />
-          <ScrollSteps steps={PROCESS.map((p, i) => ({ ...p, visual: PROCESS_VISUALS[i] }))} accent={ACCENT} label="Process steps" />
+          <ProcessScene />
         </section>
 
         {/* ── 05 DECISIONS ── */}
