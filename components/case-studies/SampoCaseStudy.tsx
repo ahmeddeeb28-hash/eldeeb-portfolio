@@ -398,6 +398,8 @@ function DecisionsPinned() {
     setK(nk);
     setT(nt);
   });
+  const [side, setSide] = useState(false);
+  const [cmd, setCmd] = useState<{ v: number; n: number } | null>(null);
   const d = DECISIONS[k];
   const STORY: [string, string][] = [
     ['Before', d.saw],
@@ -406,16 +408,17 @@ function DecisionsPinned() {
   const lit = (i: number) => (i === 0 ? true : i === 1 ? t >= 0.3 : t >= 0.64);
   return (
     <div ref={wrap} className="relative" style={{ height: `${n * 210}svh` }}>
-      <div className="sticky grid grid-cols-[minmax(0,4fr)_minmax(0,8fr)] gap-12" style={{ top: PIN_TOP, height: `calc(100svh - ${PIN_TOP + 24}px)` }}>
+      <div className="sticky flex flex-col" style={{ top: PIN_TOP, height: `calc(100svh - ${PIN_TOP + 24}px)` }}>
+        <div className="mb-8 flex gap-1.5" aria-hidden>
+          {DECISIONS.map((x, i) => (
+            <span key={x.n} className="h-[3px] flex-1 overflow-hidden rounded-full bg-white/10">
+              <span className="block h-full rounded-full" style={{ background: ACCENT, width: i < k ? '100%' : i === k ? `${t * 100}%` : '0%' }} />
+            </span>
+          ))}
+        </div>
+      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,4fr)_minmax(0,8fr)] gap-12">
         {/* left: the story of this decision, filled in by the scroll */}
         <div className="flex min-h-0 flex-col">
-          <div className="mb-8 flex gap-1.5" aria-hidden>
-            {DECISIONS.map((x, i) => (
-              <span key={x.n} className="h-[3px] flex-1 overflow-hidden rounded-full bg-white/10">
-                <span className="block h-full rounded-full" style={{ background: ACCENT, width: i < k ? '100%' : i === k ? `${t * 100}%` : '0%' }} />
-              </span>
-            ))}
-          </div>
           <AnimatePresence mode="wait">
             <motion.div
               key={d.n}
@@ -427,17 +430,29 @@ function DecisionsPinned() {
             >
               <p className="mb-2 text-sm tabular-nums text-white/40">Decision {d.n}</p>
               <h3 className="mb-8 text-[28px] font-semibold leading-[1.1] tracking-[-0.03em] text-white xl:text-[34px]">{d.title}</h3>
-              <ol className="relative grid gap-6 border-l border-white/10 pl-6">
-                {/* the line fills as you scroll through the decision */}
-                <span aria-hidden className="absolute -left-px top-0 w-px origin-top" style={{ background: ACCENT, height: `${Math.min(1, t / 0.64) * 100}%` }} />
-                {STORY.map(([label, text], i) => (
-                  <li key={label} className="relative transition-opacity duration-500" style={{ opacity: lit(i) ? 1 : 0.25 }}>
-                    <span aria-hidden className="absolute -left-[29px] top-1.5 h-[9px] w-[9px] rounded-full transition-colors duration-500" style={{ background: lit(i) ? ACCENT : '#2a2a2a' }} />
-                    <p className="mb-1.5 text-[16px] font-semibold" style={{ color: i === 0 ? '#FF8A8A' : ACCENT }}>{label}</p>
-                    <p className="text-[17px] leading-snug text-white/85">{text}</p>
-                  </li>
-                ))}
-              </ol>
+              <div className="grid gap-2.5" role="tablist" aria-label="Compare before and after">
+                {STORY.map(([label, text], i) => {
+                  const on = (i === 1) === side;
+                  const tone = i === 0 ? '#FF8A8A' : ACCENT;
+                  return (
+                    <button
+                      key={label}
+                      type="button"
+                      role="tab"
+                      aria-selected={on}
+                      onClick={() => setCmd({ v: i === 0 ? 100 : 0, n: Date.now() })}
+                      className="rounded-2xl p-4 text-left transition-[background-color,box-shadow,opacity] duration-300 hover:bg-white/[0.06]"
+                      style={{ background: on ? 'rgba(255,255,255,0.06)' : 'transparent', boxShadow: on ? `inset 3px 0 0 ${tone}` : 'inset 3px 0 0 rgba(255,255,255,0.08)', opacity: on ? 1 : 0.5 }}
+                    >
+                      <p className="mb-1 text-[18px] font-semibold" style={{ color: tone }}>
+                        {label}
+                      </p>
+                      <p className="text-[16px] leading-snug text-white/85">{text}</p>
+                    </button>
+                  );
+                })}
+                <p className="pl-4 text-[13px] text-white/35">Click one, or drag the handle on the screen.</p>
+              </div>
               {/* the reason, set apart as the conclusion */}
               <motion.blockquote
                 className="mt-8 rounded-2xl p-5"
@@ -455,8 +470,9 @@ function DecisionsPinned() {
         </div>
         {/* right: the screen, compared at a seam the scroll moves and you can drag */}
         <div className="flex min-h-0 flex-col">
-          <Compare d={d} auto={100 - Math.min(1, Math.max(0, (t - 0.3) / 0.3)) * 100} reset={`${d.n}-${t < 0.3 ? 0 : t < 0.64 ? 1 : 2}`} />
+          <Compare d={d} auto={100 - Math.min(1, Math.max(0, (t - 0.3) / 0.3)) * 100} reset={`${d.n}-${t < 0.3 ? 0 : t < 0.64 ? 1 : 2}`} cmd={cmd} onSide={setSide} />
         </div>
+      </div>
       </div>
     </div>
   );
@@ -465,20 +481,20 @@ function DecisionsPinned() {
 /* the earlier design and the shipped one, split at a seam. The scroll
    sweeps the seam across; drag the handle or tap a tag to take over,
    until the scroll moves on to the next part */
-function Compare({ d, auto, reset }: { d: Decision; auto: number; reset: string }) {
+function Compare({ d, auto, reset, cmd, onSide }: { d: Decision; auto: number; reset: string; cmd: { v: number; n: number } | null; onSide: (after: boolean) => void }) {
   const room = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
   const held = useRef(false);
   const drag = useRef(false);
+  const [dragging, setDragging] = useState(false);
   const seam = useMotionValue(auto);
   const smooth = useSpring(seam, { stiffness: 260, damping: 32 });
   const clip = useTransform(smooth, (v) => `inset(0 ${100 - v}% 0 0)`);
   const left = useTransform(smooth, (v) => `${v}%`);
   const beforeTag = useTransform(smooth, [6, 16], [0, 1]);
   const afterTag = useTransform(smooth, [84, 94], [1, 0]);
-  const [isAfter, setIsAfter] = useState(auto < 50);
-  useMotionValueEvent(smooth, 'change', (v) => setIsAfter(v < 50));
+  useMotionValueEvent(smooth, 'change', (v) => onSide(v < 50));
   useEffect(() => {
     held.current = false;
   }, [reset]);
@@ -501,6 +517,10 @@ function Compare({ d, auto, reset }: { d: Decision; auto: number; reset: string 
     held.current = true;
     seam.set(Math.max(0, Math.min(100, v)));
   };
+  useEffect(() => {
+    if (cmd) take(cmd.v);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cmd]);
   const moveTo = (x: number) => {
     const r = box.current!.getBoundingClientRect();
     take(((x - r.left) / r.width) * 100);
@@ -508,38 +528,28 @@ function Compare({ d, auto, reset }: { d: Decision; auto: number; reset: string 
   const tag = 'absolute bottom-4 rounded-full px-3 py-1.5 text-[12px] font-semibold whitespace-nowrap shadow-[0_6px_16px_-6px_rgba(0,0,0,0.6)] transition-transform hover:scale-105';
   return (
     <figure className="flex min-h-0 w-full flex-1 flex-col">
-      {/* which side you're looking at, in large type */}
-      <div className="mb-4 flex h-[48px] items-end justify-between">
-        <AnimatePresence mode="wait">
-          <motion.p
-            key={isAfter ? 'a' : 'b'}
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -12 }}
-            transition={{ duration: 0.22 }}
-            className="text-[40px] font-semibold leading-none tracking-[-0.03em]"
-            style={{ color: isAfter ? ACCENT : '#FF8A8A' }}
-          >
-            {isAfter ? 'After' : 'Before'}
-          </motion.p>
-        </AnimatePresence>
-        <p className="text-sm text-white/40">Drag the handle to compare</p>
-      </div>
       <div ref={room} className="relative min-h-0 w-full flex-1">
       <div className="absolute inset-0 flex items-start justify-center">
         <div
           ref={box}
-          className="relative cursor-ew-resize select-none"
+          className={`relative select-none ${dragging ? 'cursor-grabbing' : 'cursor-grab'}`}
           style={{ width: size.w, height: size.h, touchAction: 'pan-y' }}
           onPointerDown={(e) => {
             if ((e.target as HTMLElement).closest('[data-tag]')) return;
             drag.current = true;
+            setDragging(true);
             e.currentTarget.setPointerCapture(e.pointerId);
             if (!(e.target as HTMLElement).closest('[data-handle]')) moveTo(e.clientX);
           }}
           onPointerMove={(e) => drag.current && moveTo(e.clientX)}
-          onPointerUp={() => (drag.current = false)}
-          onPointerCancel={() => (drag.current = false)}
+          onPointerUp={() => {
+            drag.current = false;
+            setDragging(false);
+          }}
+          onPointerCancel={() => {
+            drag.current = false;
+            setDragging(false);
+          }}
         >
           <div className="absolute inset-0 overflow-hidden rounded-[16px] border border-white/10 shadow-[0_40px_80px_-40px_rgba(0,0,0,0.9)]">
           <div className="pointer-events-none absolute inset-0" role="img" aria-label={d.afterCap}>
@@ -556,7 +566,7 @@ function Compare({ d, auto, reset }: { d: Decision; auto: number; reset: string 
           </motion.div>
           </div>
           <motion.div data-handle className="absolute inset-y-0 -ml-5 w-10" style={{ left }}>
-            <span className="absolute inset-y-0 left-1/2 -ml-px w-[2px] bg-white shadow-[0_0_12px_rgba(0,0,0,0.35)]" />
+            <span className="absolute inset-y-0 left-1/2 -ml-px bg-white shadow-[0_0_12px_rgba(0,0,0,0.35)] transition-[width] duration-200" style={{ width: dragging ? 3 : 2 }} />
             <motion.button data-tag type="button" onClick={() => take(100)} className={`${tag} right-[calc(50%+10px)] bg-[#0F0F12] text-white`} style={{ opacity: beforeTag }}>
               Before
             </motion.button>
@@ -574,7 +584,7 @@ function Compare({ d, auto, reset }: { d: Decision; auto: number; reset: string 
                 if (e.key === 'ArrowLeft') take(seam.get() - 5);
                 if (e.key === 'ArrowRight') take(seam.get() + 5);
               }}
-              className="absolute left-1/2 top-1/2 grid h-11 w-11 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-white text-[#120F33] shadow-[0_6px_20px_-4px_rgba(0,0,0,0.5),0_0_0_4px_rgba(255,255,255,0.25)] transition-transform hover:scale-105 active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#8B85FF]"
+              className={`absolute left-1/2 top-1/2 grid h-11 w-11 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-white text-[#120F33] shadow-[0_6px_20px_-4px_rgba(0,0,0,0.5),0_0_0_4px_rgba(255,255,255,0.25)] transition-transform duration-200 hover:scale-110 ${dragging ? 'scale-[1.2]' : ''} focus:outline-none focus-visible:ring-2 focus-visible:ring-[#8B85FF]`}
             >
               <ChevronsLeftRight className="h-5 w-5" strokeWidth={2.25} />
             </span>
