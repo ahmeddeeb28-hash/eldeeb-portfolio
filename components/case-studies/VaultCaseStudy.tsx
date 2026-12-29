@@ -1,11 +1,12 @@
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useState, type ReactNode } from 'react';
-import { ArrowRight, Check } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { VAULT_STEPS, VaultPlay, type VaultStage } from './vault/VaultPlay';
 import { CaseShell } from './_shared/CaseShell';
 import { ChapterTitle } from './_shared/ChapterTitle';
 import { CaseIntro, Takeaway, Learnings } from './_shared/CaseLayout';
-import { PinnedCases, PinnedCompare, type CompareItem } from './_shared/ScrollStory';
+import { PinnedCases, PinnedCompare, PinnedSteps, type CompareItem, type StoryStep } from './_shared/ScrollStory';
+import { ChangedBoard, CommitBoard, ShownBoard } from './vault/ProblemStory';
 import { CaseFilm, reveal } from './_shared/CaseBits';
 import { Section as ChapterSection } from './_shared/Section';
 import type { Chapter, CaseStudyComponentProps } from './_shared/types';
@@ -95,6 +96,13 @@ function Screens({ items, cols, numbered }: { items: [string, string, string][];
     </div>
   );
 }
+
+// the plan as a shopper meets it today, before any answer
+const PROBLEM: StoryStep[] = [
+  { t: 'On the product page, pay today looked like SAR 999.75.', d: 'Then the same each month, at 0% interest.', visual: <ShownBoard /> },
+  { t: 'Then cart, address, ID check and OTP.', d: 'By now the shopper has committed to the order.', visual: <CommitBoard /> },
+  { t: 'At the last step, pay today was SAR 2,499.', d: 'No reason given. Accept or leave.', visual: <ChangedBoard /> },
+];
 
 const EVIDENCE: { theme: string; quotes: string[] }[] = [
   {
@@ -337,24 +345,9 @@ export function VaultCaseStudy({ onBack, onNext }: CaseStudyComponentProps) {
 
         {/* ── 02 PROBLEM ── */}
         <Section i={1} tone="teal" title="Same phone. Same shopper. A different number.">
-          <div className="grid md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-4 md:gap-6 items-stretch">
-            <div className="rounded-[24px] border p-7 md:p-9" style={{ borderColor: LINE, background: PANEL }}>
-              <p className="text-white/50 text-sm">On the product page: pay today</p>
-              <p className="text-white text-5xl md:text-6xl font-extrabold tracking-[-0.05em] tabular-nums mt-3">SAR 999.75</p>
-              <p className="text-white/55 mt-4">Then the same each month. 0% interest.</p>
-            </div>
-            <div className="grid place-items-center text-white/35">
-              <ArrowRight className="w-6 h-6 rotate-90 md:rotate-0" />
-            </div>
-            <div className="rounded-[24px] border p-7 md:p-9" style={{ borderColor: 'rgba(255,120,100,0.35)', background: 'rgba(255,107,91,0.07)' }}>
-              <p className="text-white/50 text-sm">At the last step: pay today</p>
-              <p className="text-5xl md:text-6xl font-extrabold tracking-[-0.05em] tabular-nums mt-3 text-[#FF9C8F]">SAR 2,499</p>
-              <p className="text-white/55 mt-4">After cart, address, ID check and OTP. No reason given. Accept or leave.</p>
-            </div>
-          </div>
-          <p className="text-white text-xl md:text-2xl leading-snug max-w-3xl mt-10">
-            Shoppers can’t see their real plan, fees or approval until the last step. When it changes after they’ve committed,
-            trust breaks and the order is lost.
+          <PinnedSteps steps={PROBLEM} accent="#FF9C8F" label="The problem, step by step" />
+          <p className="text-white text-xl md:text-2xl leading-snug max-w-3xl mt-16">
+            Shoppers can’t see their real plan, fees or approval until the last step. When it changes after they’ve committed, trust breaks and the order is lost.
           </p>
         </Section>
 

@@ -1,14 +1,14 @@
 import { motion } from 'motion/react';
 import { CaseIntro, LeadStats, Takeaway, Learnings } from './_shared/CaseLayout';
-import { BarChart3, History, MousePointerClick, MonitorPlay, Users } from 'lucide-react';
+import { MousePointerClick } from 'lucide-react';
 import { CaseShell } from './_shared/CaseShell';
 import { ChapterTitle } from './_shared/ChapterTitle';
 import { CaseFilm, UseCaseExplorer, reveal, type UseCase as BaseUseCase } from './_shared/CaseBits';
-import { PinnedCompare, type CompareItem } from './_shared/ScrollStory';
+import { PinnedCompare, PinnedSteps, type CompareItem, type StoryStep } from './_shared/ScrollStory';
 import type { Chapter, CaseStudyComponentProps } from './_shared/types';
 import { MarqueeGallery, type Screen } from './_shared/MarqueeGallery';
 import { SaryCover } from './sary/SaryCover';
-import { ProblemFilm } from './sary/ProblemFilm';
+import { DiscoveryBoard, MissingBoard, OrdersBoard, SearchBoard } from './sary/ProblemStory';
 import { RetentionFunnel } from './sary/RetentionFunnel';
 import { BannerWall, CampaignStage } from './sary/SaryCampaigns';
 import { SaryAddAllLoop, SaryAddAllPlay, SaryPhone, type SaryState } from './sary/SaryPhone';
@@ -41,11 +41,12 @@ const CHAPTERS: Chapter[] = [
   { id: 'impact', num: '09', roman: 'IX', label: 'Impact', beat: 'What changed.' },
 ];
 
-const SIGNALS = [
-  { k: 'Analytics', icon: BarChart3, t: '85% left after Confirm Order', d: 'The “You might also like” sidebar went unseen.' },
-  { k: 'Session replays', icon: MonitorPlay, t: 'Suggestions didn’t fit', d: 'Owners hovered over them, then closed the app.' },
-  { k: 'Segments', icon: Users, t: '60% irrelevant', d: 'Most of what café owners were shown didn’t apply to them.' },
-  { k: 'Order history', icon: History, t: 'Same basket every week', d: 'The same few dozen products, usually on the same weekday.' },
+// the problem as store owners met it, before any answer
+const PROBLEM: StoryStep[] = [
+  { t: 'Stores ordered the same basket every week.', d: 'The same few dozen products, usually on the same weekday.', visual: <OrdersBoard /> },
+  { t: 'The first screen was built for discovery.', d: 'Campaigns and sponsored products, the same for every store.', visual: <DiscoveryBoard /> },
+  { t: 'Every item was found again, one by one.', d: 'About 39 taps for 18 items they already knew.', visual: <SearchBoard /> },
+  { t: 'Last week’s order was nowhere on screen.', d: 'Owners hovered over the suggestions, then closed the app. Most ordered once and didn’t come back.', visual: <MissingBoard /> },
 ];
 
 const PAIRS: CompareItem[] = [
@@ -214,41 +215,16 @@ export function SaryCaseStudy({ onBack, onNext }: CaseStudyComponentProps) {
         {/* ── 02 PROBLEM ── */}
         <ChapterTitle chapter={CHAPTERS[1]} tone="red" />
         <section id="problem" className="mb-24 scroll-mt-24">
-          {/* the whole problem in one view: the statement, and beside it the scene it describes */}
-          <motion.div {...reveal} className="grid gap-8 md:gap-14 md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] items-center mb-10">
-            <div>
-              <p className="text-[#FF8A8A] text-xs font-semibold mb-4">Problem statement</p>
-              <p className="text-white text-2xl md:text-[34px] font-bold leading-[1.15] tracking-tight mb-4">
-                Stores that order the same basket every week had to build it from scratch every time.
-              </p>
-              <p className="text-white/55 leading-relaxed">
-                The first screen was built for discovery. Last Sunday’s 18 item order wasn’t on it.
-              </p>
-            </div>
-            <div className="w-full max-w-[380px] mx-auto md:mx-0 md:justify-self-end">
-              <ProblemFilm />
-            </div>
+          <motion.div {...reveal} className="mb-16 max-w-3xl">
+            <p className="text-[#FF8A8A] text-xs font-semibold mb-4">Problem statement</p>
+            <p className="text-white text-2xl md:text-[34px] font-bold leading-[1.15] tracking-tight">
+              Stores that order the same basket every week had to build it from scratch every time.
+            </p>
           </motion.div>
-
-          {/* the evidence, one line each */}
-          <motion.dl
-            {...reveal}
-            className="grid grid-cols-2 md:grid-cols-4 gap-px overflow-hidden rounded-[20px] border border-white/[0.06] bg-white/[0.06]"
-          >
-            {SIGNALS.map((x) => (
-              <div key={x.k} className="bg-[#0B0B0C] p-5">
-                <dt className="flex items-center gap-2 text-white/40 text-xs font-semibold mb-3">
-                  <span className="grid place-items-center w-7 h-7 rounded-lg bg-white/[0.06] text-white/75">
-                    <x.icon className="w-3.5 h-3.5" strokeWidth={2} />
-                  </span>
-                  {x.k}
-                </dt>
-                <dd className="text-white font-semibold leading-snug">{x.t}</dd>
-                <dd className="text-white/45 text-sm leading-snug mt-1">{x.d}</dd>
-              </div>
-            ))}
-          </motion.dl>
-
+          <PinnedSteps steps={PROBLEM} accent="#FF8A8A" label="The problem, step by step" />
+          <motion.p {...reveal} className="mt-16 max-w-3xl text-white text-2xl md:text-[34px] font-semibold leading-[1.15] tracking-tight">
+            The question I had to answer: why should a store rebuild a basket it already knows, every single week?
+          </motion.p>
         </section>
 
         {/* ── 03 BEFORE AND AFTER ── */}

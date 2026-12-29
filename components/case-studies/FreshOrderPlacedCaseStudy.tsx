@@ -9,6 +9,8 @@ import { MousePointerClick } from 'lucide-react';
 import { MarqueeGallery, type Screen } from './_shared/MarqueeGallery';
 import { CaseFilm, Eyebrow as BaseEyebrow, UseCaseExplorer, reveal, type UseCase as BaseUseCase } from './_shared/CaseBits';
 import { PinnedSteps, type StoryStep } from './_shared/ScrollStory';
+import { FocusWords } from './sampo/SampoMotion';
+import { CancelBoard, MistakeBoard, SpinnerBoard, SupportBoard } from './fresh/ProblemStory';
 
 /* ── fresh · Order placed ────────────────────────────
    One moment, end to end: the five seconds after a diner
@@ -41,27 +43,13 @@ const CHAPTERS: Chapter[] = [
 ];
 
 /* Where the problem showed up. Summaries, not quotes. */
-const SIGNALS = [
-  {
-    k: 'Reviews & feedback',
-    t: 'Saw the mistake, couldn’t fix it',
-    d: 'People noticed a wrong address or item right after paying. The screen only showed a spinner.',
-  },
-  {
-    k: 'Support',
-    t: 'Wrong orders and “where’s my food?”',
-    d: 'Tickets about wrong addresses and items, and people asking for an update after placing.',
-  },
-  {
-    k: 'Cancellations',
-    t: 'Cancel was the only way out',
-    d: 'Orders cancelled right after Pay that a small edit could have saved.',
-  },
-  {
-    k: 'Audience',
-    t: 'Everyone who pays',
-    d: 'Delivery, grocery, pickup, scheduled orders and team orders where each person pays their share.',
-  },
+
+// the seconds after Pay as people met them, before any answer
+const PROBLEM: StoryStep[] = [
+  { t: 'After Pay, the screen showed a spinner.', d: 'People waited to see that it worked, with nothing to do.', visual: <SpinnerBoard /> },
+  { t: 'That’s when they noticed the mistake.', d: 'A wrong address or item, spotted right after paying.', visual: <MistakeBoard /> },
+  { t: 'Cancel was the only way out.', d: 'A small mistake became a lost order and a refund.', visual: <CancelBoard /> },
+  { t: 'Then they asked support.', d: 'Tickets about wrong addresses and items, and people asking for an update.', visual: <SupportBoard /> },
 ];
 
 const INSIGHTS = [
@@ -298,37 +286,9 @@ export function FreshOrderPlacedCaseStudy({ onBack, onNext }: CaseStudyComponent
         {/* ── 02 PROBLEM ── */}
         <ChapterTitle chapter={CHAPTERS[1]} tone="red" />
         <section id="problem" className="mb-32 scroll-mt-24">
-          <motion.div
-            {...reveal}
-            className="relative rounded-[36px] border border-[#FF5F5F]/15 bg-[#FF5F5F]/[0.04] p-8 md:p-14 mb-16"
-          >
-            <div className="flex items-center gap-2 mb-8">
-              <div className="w-1.5 h-1.5 rounded-full bg-[#FF5F5F]" />
-              <span className="text-[#FF5F5F]/70 text-xs font-semibold">Problem statement</span>
-            </div>
-            <p className="text-white text-2xl md:text-4xl font-bold leading-[1.15] tracking-tight max-w-3xl mb-8">
-              Right after Pay, people are watching the screen but can’t change anything.
-            </p>
-            <p className="text-white/55 text-base md:text-lg leading-relaxed max-w-2xl">
-              The screen showed a spinner. If the address or an item was wrong, the only option was to cancel the whole order. A small mistake became a lost order, a refund, a support ticket or a rider at the wrong door.
-            </p>
-          </motion.div>
-
-          <Eyebrow tone="#FF5F5F">How I spotted it</Eyebrow>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            {SIGNALS.map((s, i) => (
-              <motion.div
-                key={s.k}
-                {...reveal}
-                transition={{ ...reveal.transition, delay: i * 0.06 }}
-                className="rounded-[24px] border border-white/5 bg-[#0D0D0D] p-7"
-              >
-                <p className="text-white/35 text-xs font-semibold mb-4">{s.k}</p>
-                <p className="text-white text-xl font-bold tracking-tight mb-2">{s.t}</p>
-                <p className="text-white/50 text-sm leading-relaxed">{s.d}</p>
-              </motion.div>
-            ))}
-          </div>
+          <FocusWords text="Right after Pay, people are watching the screen but can’t change anything." className="text-white text-3xl md:text-5xl font-semibold leading-[1.1] tracking-tight max-w-4xl mb-16" />
+          <PinnedSteps steps={PROBLEM} accent="#FF8A8A" label="The problem, step by step" />
+          <FocusWords text="The question I had to answer: what should those seconds after Pay do for the person watching?" as="p" className="mt-16 text-white text-2xl md:text-[34px] font-semibold leading-[1.15] tracking-tight max-w-3xl" />
         </section>
 
         {/* ── 03 INSIGHTS ── */}

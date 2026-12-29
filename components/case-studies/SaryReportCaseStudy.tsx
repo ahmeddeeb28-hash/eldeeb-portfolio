@@ -311,6 +311,13 @@ export function SaryReportCaseStudy({
             Busy search bar, quiet Discover.
           </motion.h2>
           <HeatReel accent={ACCENT} />
+          <motion.p
+            {...reveal}
+            className="mt-16 max-w-3xl text-white text-2xl md:text-[34px] font-semibold leading-[1.15] tracking-tight"
+          >
+            The question for the fix list: what would make Discover worth a
+            tap, and campaigns worth trusting?
+          </motion.p>
         </section>
 
         {/* ── 05 FINDINGS ── */}
