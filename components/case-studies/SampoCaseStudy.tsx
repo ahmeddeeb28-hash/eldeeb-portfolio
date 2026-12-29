@@ -9,7 +9,9 @@ import { ScrollSteps } from './_shared/ScrollSteps';
 import { PromptBoard, SpecBoard, SuccessBoard, TeamsBoard, TestingBoard } from './sampo/ProcessStory';
 import type { Chapter, CaseStudyComponentProps } from './_shared/types';
 import { FocusFilm, type FocusScene, type FocusStep } from './sampo/FocusFilm';
-import { Converge, FocusWords } from './sampo/SampoMotion';
+import { FocusWords } from './sampo/SampoMotion';
+import { LeftOffBoard, PromiseBoard, SettingsBoard, SilentBoard } from './sampo/ProblemStory';
+import { PinnedSteps, type StoryStep } from './_shared/ScrollStory';
 import { MarqueeGallery, desktopLayout, type Screen } from './_shared/MarqueeGallery';
 import { LiveStrategyView, ProductView, SimulationView } from './sampo/SampoMoreUI';
 import {
@@ -211,6 +213,14 @@ const AUDIT: [string, string][] = [
   ['$ examples in a SAR-only product.', 'SAR 70 → SAR 69.99.'],
 ];
 
+
+// the problem as merchants met it, before any answer
+const PROBLEM: StoryStep[] = [
+  { t: 'The engine was ready. Merchants left it off.', d: 'The forecasts were accurate and the pricing logic worked. Few merchants turned it on.', visual: <LeftOffBoard /> },
+  { t: 'To start, they had to set the engine’s own settings.', d: 'Stock thresholds and markup ranges, with nothing to judge them by.', visual: <SettingsBoard /> },
+  { t: 'Turning it on meant trusting one number.', d: 'One forecast and one switch felt like a promise, and a permanent one.', visual: <PromiseBoard /> },
+  { t: 'Once live, it went quiet.', d: 'Nothing showed whether a strategy was working.', visual: <SilentBoard /> },
+];
 
 // one picture per process step, in the order of PROCESS
 const PROCESS_VISUALS = [<TeamsBoard key="t" />, <SuccessBoard key="s" />, <PromptBoard key="p" />, <TestingBoard key="f" />, <SpecBoard key="r" />];
@@ -785,8 +795,9 @@ export function SampoCaseStudy({ onBack, onNext }: CaseStudyComponentProps) {
         <span aria-hidden data-tint="#100C33" />
         <ChapterTitle total="VII" chapter={CHAPTERS[1]} tone="red" />
         <section id="problem" className="mb-32 scroll-mt-24">
-          <FocusWords text="Merchants didn’t turn the engine on, because they couldn’t see what it would do to their prices." className="text-white text-3xl md:text-5xl font-semibold leading-[1.1] tracking-tight max-w-4xl mb-4" />
-          <Converge />
+          <FocusWords text="Merchants didn’t turn the engine on, because they couldn’t see what it would do to their prices." className="text-white text-3xl md:text-5xl font-semibold leading-[1.1] tracking-tight max-w-4xl mb-16" />
+          <PinnedSteps steps={PROBLEM} accent="#FF8A8A" label="The problem, step by step" />
+          <FocusWords text="The question we had to answer: how does a merchant see what Sampo will do, before trusting it with their prices?" as="p" className="mt-16 text-white text-2xl md:text-[34px] font-semibold leading-[1.15] tracking-tight max-w-3xl" />
         </section>
 
 
