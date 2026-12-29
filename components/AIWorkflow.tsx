@@ -653,124 +653,28 @@ const RULES: T2[] = [
 
 const CV = '/cv/Ahmad_Eldeeb_Lead_Product_Designer_CV.pdf';
 
-/* the workflow as a plain diagram: four rows, one per stage. A
-   highlight walks down the rows on a loop: the stage lights in its
-   colour, the AI draft arrives, then my decision is stamped. */
-const SHORT: { ai: T2; me: T2 }[] = [
-  { ai: ['Assumptions and open questions', 'الافتراضات والأسئلة المفتوحة'], me: ['Which questions we ask users', 'أي الأسئلة نطرحها على المستخدمين'] },
-  { ai: ['Themes from the interview notes', 'محاور من ملاحظات المقابلات'], me: ['Each theme checked against quotes', 'كل محور يُراجع مقابل الاقتباسات'] },
-  { ai: ['Hard cases for my layouts', 'حالات صعبة لتصاميمي'], me: ['Hierarchy, taste, the system', 'التسلسل والذوق ونظام التصميم'] },
-  { ai: ['Prototype and front-end code', 'كود النموذج والواجهة'], me: ['Every change reviewed and tested', 'كل تغيير يُراجع ويُجرَّب'] },
-];
-function WorkflowDiagram({ on }: { on: boolean }) {
-  const { tr } = useLang();
-  const reduce = useReducedMotion();
-  /* step 0..7: row = floor(step/2); odd steps stamp the decision */
-  const [step, setStep] = useState(reduce ? 7 : -1);
-  useEffect(() => {
-    if (reduce || !on) return;
-    setStep(0);
-    const t = setInterval(() => setStep((k) => (k + 1) % 10), 900);
-    return () => clearInterval(t);
-  }, [on, reduce]);
-  const done = step >= 8 || !!reduce;
-  return (
-    <div className="w-full rounded-[22px] bg-white p-3 text-[#151412] shadow-[0_30px_60px_-30px_rgba(0,0,0,0.35)] md:p-4">
-      <div className="mb-2 grid grid-cols-[minmax(0,0.8fr)_minmax(0,1fr)] md:grid-cols-[minmax(0,0.9fr)_minmax(0,1fr)_minmax(0,1fr)] gap-2 px-2 text-[11px] font-semibold text-black/45 md:text-[12px]">
-        <span>{tr('Stage', 'المرحلة')}</span>
-        <span className="hidden md:block">{tr('AI drafts', 'الذكاء الاصطناعي يقترح')}</span>
-        <span>{tr('I decide', 'أنا أقرر')}</span>
-      </div>
-      <ol className="relative grid gap-1.5">
-        {STOPS.map((st, k) => {
-          const active = Math.floor(step / 2) === k && step < 8;
-          const drafted = done || step >= k * 2;
-          const decided = done || step >= k * 2 + 1;
-          return (
-            <li
-              key={st.id}
-              className="grid grid-cols-[minmax(0,0.8fr)_minmax(0,1fr)] md:grid-cols-[minmax(0,0.9fr)_minmax(0,1fr)_minmax(0,1fr)] items-center gap-2 rounded-[14px] px-2 py-1.5 transition-colors duration-500 md:py-2.5"
-              style={{ background: active ? `${st.bg}2E` : 'rgba(0,0,0,0.03)' }}
-            >
-              <span className="flex min-w-0 items-center gap-2">
-                <span className="flex shrink-0 -space-x-1.5">
-                  {st.tools.map((t) => (
-                    <Mark key={t} tool={t} size={22} />
-                  ))}
-                </span>
-                <span className="truncate text-[12.5px] font-semibold md:text-[13.5px]">{tr(st.stage[0], st.stage[1])}</span>
-              </span>
-              <motion.span
-                initial={false}
-                animate={{ opacity: drafted ? 1 : 0.15, x: drafted ? 0 : -6 }}
-                transition={{ duration: 0.45, ease: EASE }}
-                className="hidden text-[11.5px] leading-snug text-black/70 md:block md:text-[12.5px]"
-              >
-                {tr(SHORT[k].ai[0], SHORT[k].ai[1])}
-              </motion.span>
-              <span className="flex min-w-0 items-start gap-1.5">
-                <motion.span
-                  initial={false}
-                  animate={{ scale: decided ? 1 : 0.6, backgroundColor: decided ? st.bg : 'rgba(0,0,0,0.12)' }}
-                  transition={{ duration: 0.35, ease: EASE }}
-                  className="mt-[3px] h-2.5 w-2.5 shrink-0 rotate-45 rounded-[2px]"
-                  aria-hidden
-                />
-                <motion.span
-                  initial={false}
-                  animate={{ opacity: decided ? 1 : 0.15 }}
-                  transition={{ duration: 0.45, ease: EASE }}
-                  className="text-[11.5px] font-semibold leading-snug md:text-[12.5px]"
-                >
-                  {tr(SHORT[k].me[0], SHORT[k].me[1])}
-                </motion.span>
-              </span>
-            </li>
-          );
-        })}
-      </ol>
-      <motion.div
-        initial={false}
-        animate={{ opacity: done ? 1 : 0.25 }}
-        transition={{ duration: 0.5, ease: EASE }}
-        className="mt-2 hidden items-center justify-between gap-3 rounded-[14px] bg-[#151412] px-3 py-2.5 text-white md:flex"
-      >
-        <span className="text-[12px] font-semibold md:text-[13px]">{tr('Result: an idea people have tried', 'النتيجة: فكرة جرّبها الناس')}</span>
-        <span className="text-[11px] text-white/60 md:text-[12px]">{tr('before it’s built', 'قبل أن تُبنى')}</span>
-      </motion.div>
-    </div>
-  );
-}
-
 /* 00 · the pitch: why hire me now, and the map of how */
 const WHY: [T2, T2][] = [
-  [['Working prototypes, not just mockups', 'نماذج تعمل، لا مجرد تصاميم'], ['Ideas get tested before anyone commits to build them.', 'تُختبر الأفكار قبل أن يلتزم أحد ببنائها.']],
-  [['Hard cases caught before handoff', 'الحالات الصعبة تُكتشف قبل التسليم'], ['Engineering gets every state, not surprises.', 'يستلم المهندسون كل الحالات بلا مفاجآت.']],
-  [['Research backed by real quotes', 'بحث تدعمه اقتباسات حقيقية'], ['Decisions rest on what people said, not on a summary.', 'القرارات مبنية على ما قاله الناس، لا على ملخص.']],
+  [['Prototypes people can use', 'نماذج يمكن استخدامها'], ['Not just mockups. Ideas get tried early.', 'لا مجرد تصاميم. تُجرَّب الأفكار مبكرًا.']],
+  [['Every state before handoff', 'كل الحالات قبل التسليم'], ['Engineering gets the hard cases, not surprises.', 'يستلم المهندسون الحالات الصعبة بلا مفاجآت.']],
+  [['Research with real quotes', 'بحث باقتباسات حقيقية'], ['Decisions rest on what people said.', 'القرارات مبنية على ما قاله الناس.']],
 ];
-function IntroPanel({ i, pos, on }: { i: number; pos: MotionValue<number>; on: boolean }) {
+/* one claim, three reasons, read in a few seconds. How each stage works
+   is the job of the panels that follow, so nothing here repeats it */
+function IntroPanel({ i, pos }: { i: number; pos: MotionValue<number>; on: boolean }) {
   const { tr } = useLang();
   return (
-    <Shell i={i} pos={pos} bg="#F2F0EA" ink="#151412" label={tr('Why hire me now', 'لماذا توظفني الآن')} className="grid grid-rows-[auto_minmax(0,1fr)] gap-4 md:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] md:grid-rows-1 md:gap-10">
-      <div className="flex min-w-0 flex-col justify-center">
-        <p className="mb-2 text-[15px] font-semibold text-black/55 md:mb-3">{tr('Why hire me now', 'لماذا توظفني الآن')}</p>
-        <h3 className="max-w-[20ch] text-[26px] leading-[1.06] md:text-[38px] lg:text-[44px]">{tr('I get ideas tested sooner, and I make every decision myself.', 'أختبر الأفكار أسرع، وأتخذ كل قرار بنفسي.')}</h3>
-        <ol className="mt-4 grid gap-2 md:mt-7 md:gap-4">
-          {WHY.map(([h, b], k) => (
-            <li key={k} className="grid grid-cols-[28px_minmax(0,1fr)] gap-3 border-t border-black/10 pt-2 md:pt-3">
-              <span className="text-[14px] font-semibold tabular-nums text-black/45">{String(k + 1).padStart(2, '0')}</span>
-              <p className="text-[15px] leading-snug md:text-[16px]">
-                <span className="font-semibold">{tr(h[0], h[1])}.</span> <span className="hidden text-black/65 md:inline">{tr(b[0], b[1])}</span>
-              </p>
-            </li>
-          ))}
-        </ol>
-        <p className="mt-5 hidden text-[14px] text-black/55 md:block">{tr('Keep scrolling: how I work, stage by stage.', 'تابع التمرير: كيف أعمل، مرحلة بمرحلة.')}</p>
-      </div>
-      {/* the method at a glance: each stage, what AI drafts, and the call I keep */}
-      <div className="relative flex min-h-0 items-end md:items-center [@media(max-height:760px)]:max-md:hidden" dir="ltr">
-        <WorkflowDiagram on={on} />
-      </div>
+    <Shell i={i} pos={pos} bg="#F2F0EA" ink="#151412" label={tr('Why hire me', 'لماذا توظفني')} className="flex flex-col justify-center">
+      <p className="mb-3 text-[15px] font-semibold text-black/55 md:mb-4">{tr('Why hire me', 'لماذا توظفني')}</p>
+      <h3 className="max-w-[18ch] text-[30px] leading-[1.04] md:text-[48px] lg:text-[60px]">{tr('I test ideas with a working prototype before anyone builds them.', 'أختبر الأفكار بنموذج يعمل قبل أن يبنيها أحد.')}</h3>
+      <ol className="mt-8 grid gap-5 md:mt-14 md:grid-cols-3 md:gap-10">
+        {WHY.map(([h, b], k) => (
+          <li key={k} className="border-t-2 border-black/80 pt-3 md:pt-4">
+            <p className="text-[17px] font-semibold leading-snug md:text-[20px]">{tr(h[0], h[1])}</p>
+            <p className="mt-1 text-[15px] leading-snug text-black/60 md:text-[16px]">{tr(b[0], b[1])}</p>
+          </li>
+        ))}
+      </ol>
     </Shell>
   );
 }
