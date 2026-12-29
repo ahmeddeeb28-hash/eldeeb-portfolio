@@ -4,7 +4,8 @@ import { ArrowRight, Check } from 'lucide-react';
 import { VAULT_STEPS, VaultPlay, type VaultStage } from './vault/VaultPlay';
 import { CaseShell } from './_shared/CaseShell';
 import { ChapterTitle } from './_shared/ChapterTitle';
-import { CaseIntro, MyPart, Takeaway, Learnings } from './_shared/CaseLayout';
+import { CaseIntro, Takeaway, Learnings } from './_shared/CaseLayout';
+import { PinnedCases, PinnedCompare, type CompareItem } from './_shared/ScrollStory';
 import { CaseFilm, reveal } from './_shared/CaseBits';
 import { Section as ChapterSection } from './_shared/Section';
 import type { Chapter, CaseStudyComponentProps } from './_shared/types';
@@ -137,102 +138,58 @@ const PRINCIPLES: [string, string][] = [
   ['Same numbers everywhere', 'Product page, checkout and account show one plan.'],
 ];
 
-/* the same moment in three journeys: Tabby and Tamara screens from
-   their official merchant materials (captured 5 Nov 2026, used for
-   critique), next to Vault Split */
-const MOMENTS: { key: string; title: string; q: string; tabby: string; tamara: string; vault: string }[] = [
+/* the same moment before and in Vault Split: Tabby and Tamara screens
+   from their official merchant materials (captured 5 Nov 2026, used for
+   critique), split against the Vault Split screen */
+const shot = (key: string, who: string, alt: string) => (w: number) => (
+  <img src={`${IMG}/cmp-${key}-${who}.webp`} alt={alt} width={w} className="block h-full w-full scale-[1.1] object-cover object-center" draggable={false} />
+);
+const MOMENTS: CompareItem[] = [
   {
-    key: 'promise',
-    title: 'The promise',
-    q: 'What does the product page say the shopper will pay?',
-    tabby: 'Leads with “As low as AED 58.40/month”, the best case. The real first payment is only known later, inside Tabby’s checkout.',
-    tamara: 'Leads with the lowest monthly price (208/mo, a 12-month plan). What the shopper pays today isn’t on the page.',
-    vault: 'Shows “your real plan” with a 10-second check, next to the price, before checkout.',
+    n: '01',
+    title: 'Show the real plan next to the price.',
+    saw: 'Tabby leads with “As low as AED 58.40/month”, the best case. The real first payment is only known later, inside its checkout.',
+    chose: 'A 10-second check next to the price shows “your real plan” before checkout.',
+    kept: 'Shoppers decide on the product page, so the real number has to be there.',
+    before: shot('promise', 'tabby', ''),
+    after: shot('promise', 'vault', ''),
+    beforeCap: 'Before: Tabby’s product page promise, the lowest monthly price.',
+    afterCap: 'After: Vault Split’s check my plan, next to the price.',
   },
   {
-    key: 'plan',
-    title: 'The real plan',
-    q: 'When does the shopper first see the true first payment?',
-    tabby: 'Plans list monthly amounts and say you “may or may not make a down payment”. How much isn’t known until checkout.',
-    tamara: 'The plan is chosen on Tamara’s own checkout, after leaving the store, with the due-today amount behind “See details”.',
-    vault: 'SAR 2,499 today with a one-line reason and three fixes, on the product page.',
+    n: '02',
+    title: 'Give the first payment, and the reason.',
+    saw: 'The plan is chosen on Tamara’s own checkout, after leaving the store, with the due-today amount behind “See details”.',
+    chose: 'SAR 2,499 today, with a one-line reason and three fixes, on the product page.',
+    kept: 'Every change to the plan comes with a plain reason, and always a way forward.',
+    before: shot('plan', 'tamara', ''),
+    after: shot('plan', 'vault', ''),
+    beforeCap: 'Before: Tamara’s checkout, where the plan is chosen.',
+    afterCap: 'After: the real plan with its reason and three fixes.',
   },
   {
-    key: 'fees',
-    title: 'Fees and confirm',
-    q: 'Are fees and the total visible at the moment of decision?',
-    tabby: 'At the store’s checkout it still says “As low as 145.00/mo” with “View options”. The exact plan is set later.',
-    tamara: 'The payment option shows no amount, just “Monthly payments. Sharia compliant.” The order is placed before the plan is seen.',
-    vault: '“Same plan you saw on the product page”, SAR 0 fees, before placing the order.',
+    n: '03',
+    title: 'Confirm the same plan, fees included.',
+    saw: 'At the store’s checkout Tabby still says “As low as 145.00/mo” with “View options”. The exact plan is set later.',
+    chose: '“Same plan you saw on the product page”, SAR 0 fees, before placing the order.',
+    kept: 'Product page, checkout and account show one plan.',
+    before: shot('fees', 'tabby', ''),
+    after: shot('fees', 'vault', ''),
+    beforeCap: 'Before: Tabby at the store’s checkout, still a best-case monthly price.',
+    afterCap: 'After: the same plan and its fees, before the order is placed.',
   },
 ];
 
-function Compare() {
-  const [i, setI] = useState(0);
-  const reduced = useReducedMotion();
-  const m = MOMENTS[i];
-  const cols: [string, string, string, boolean][] = [
-    ['tabby', 'Tabby · before', m.tabby, false],
-    ['tamara', 'Tamara · before', m.tamara, false],
-    ['vault', 'Vault Split · after', m.vault, true],
-  ];
-  return (
-    <div>
-      <div role="tablist" aria-label="Moments in the journey" className="flex flex-wrap gap-2 mb-6">
-        {MOMENTS.map((mm, k) => (
-          <button
-            key={mm.key}
-            type="button"
-            role="tab"
-            aria-selected={k === i}
-            onClick={() => setI(k)}
-            className="rounded-full px-4 py-2 text-sm font-semibold transition-colors"
-            style={{ background: k === i ? LIME : 'rgba(255,255,255,0.06)', color: k === i ? DEEP : 'rgba(255,255,255,0.75)' }}
-          >
-            {k + 1} · {mm.title}
-          </button>
-        ))}
-      </div>
-      <p className="text-white/60 mb-8">{m.q}</p>
-      <AnimatePresence mode="wait" initial={false}>
-        <motion.div
-          key={m.key}
-          initial={reduced ? false : { opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={reduced ? undefined : { opacity: 0, y: -10 }}
-          transition={{ duration: 0.25 }}
-          className="-mx-6 px-6 overflow-x-auto md:overflow-visible snap-x snap-mandatory [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-        >
-          <div className="flex md:grid md:grid-cols-3 gap-5 md:gap-6">
-            {cols.map(([who, label, text, after]) => (
-              <figure key={who} className="snap-start flex-none w-[68vw] sm:w-[44vw] md:w-auto">
-                <div
-                  className="rounded-[22px] overflow-hidden bg-white"
-                  style={{ boxShadow: after ? `0 0 0 3px ${LIME}, 0 30px 60px -30px rgba(0,0,0,0.8)` : '0 30px 60px -30px rgba(0,0,0,0.8)' }}
-                >
-                  <img src={`${IMG}/cmp-${m.key}-${who}.webp`} alt={`${label}: ${text}`} loading="lazy" decoding="async" className="block w-full h-auto" />
-                </div>
-                <figcaption className="mt-4">
-                  {who === 'tabby' || who === 'tamara' ? (
-                    <p className="flex items-center gap-2.5 h-7 text-sm font-semibold" style={{ color: '#FF9C8F' }}>
-                      <BrandLogo who={who} />
-                      <span aria-hidden>·</span> before
-                    </p>
-                  ) : (
-                    <p className="flex items-center h-7 text-sm font-semibold" style={{ color: after ? LIME : '#FF9C8F' }}>
-                      {label}
-                    </p>
-                  )}
-                  <p className="text-white/75 text-sm leading-relaxed mt-1">{text}</p>
-                </figcaption>
-              </figure>
-            ))}
-          </div>
-        </motion.div>
-      </AnimatePresence>
-    </div>
-  );
-}
+const AFTER: [string, string, string][] = [
+  ['reminder', 'Reminder', 'The exact amount and date, 3 days before.'],
+  ['account-home', 'Account home', 'Next payment, limit and every plan.'],
+  ['plan-detail', 'Plan detail', 'One primary action: pay early. The rest in a quiet list.'],
+  ['return-approved', 'Return approved', 'The plan closes itself. The refund is tracked.'],
+  ['expired', 'Request expired', 'A new number, nothing lost.'],
+  ['declined', 'Declined in Nafath', 'Nothing checked, shared or charged.'],
+  ['not-available', 'Split not available', 'An honest reason and three ways forward.'],
+  ['overdue', 'Payment overdue', 'A calm countdown, no fee within 3 days.'],
+];
 
 /* the playable flow, told as Noura's story: one sentence per step,
    lit as the phone reaches it */
@@ -376,21 +333,6 @@ export function VaultCaseStudy({ onBack, onNext }: CaseStudyComponentProps) {
               ticker={['See your real plan', 'Before you buy', 'One tap in Nafath', 'Same plan at checkout', 'Vault Split']}
             />
           </motion.div>
-          <MyPart
-            accent={LIME}
-            role="Lead Product Designer, end to end · independent concept, 2026"
-            did={
-              <>
-                <p>I took it from discovery to a working prototype: problem framing, flows, UI, prototype and motion.</p>
-                <p>The challenge: show an honest plan without slowing checkout or loosening risk.</p>
-              </>
-            }
-            calls={[
-              { call: 'Show the real plan on the product page', why: 'Even when a number is technically shown, shoppers don’t see it at the moment they decide.', instead: 'The ideal plan, which assumes everyone has a full limit.' },
-              { call: 'Design the declines and missed payments too', why: 'Each one says what happened and what to do next.' },
-            ]}
-            tradeoff="Honesty can lower the headline conversion. The bet is that fewer surprises and fewer abandoned checkouts win it back, with risk rates as the guardrail."
-          />
         </section>
 
         {/* ── 02 PROBLEM ── */}
@@ -560,69 +502,30 @@ export function VaultCaseStudy({ onBack, onNext }: CaseStudyComponentProps) {
           lead="Shoppers check their plan where they’re deciding, see the reason behind the number, and fix it before they buy."
         >
           <PlayPanel />
-          <p className="text-white/45 text-sm mt-16 mb-6">The same flow, screen by screen</p>
-          <Screens
-            cols={3}
-            numbered
-            items={[
-              ['pay-choose', 'Choose how to pay', 'Vault Split sits next to the price, with other providers shown “as advertised”.'],
-              ['check', 'A 10-second check', 'One Nafath approval confirms identity and limit. No credit impact, nothing charged.'],
-              ['plan-reason', 'The real plan, with a reason', 'SAR 2,499 today, and exactly why it isn’t SAR 999.75.'],
-              ['raise-limit', 'Fix it, right there', 'A 1-minute salary check raises the limit to SAR 2,500.'],
-              ['plan-updated', 'The plan updates live', 'SAR 1,499 today. Every choice recalculates on the page.'],
-              ['checkout', 'Same plan at checkout', 'A “Same plan you saw” badge. The same numbers as the product page.'],
-            ]}
-          />
         </Section>
 
         {/* ── 07 AFTER PURCHASE + EDGE CASES ── */}
         <Section
           i={6}
           title="Keeping the promise after checkout."
-          lead="The same plan follows the shopper into their account: reminders, progress, payments, refunds and limit, all in one place."
+          lead="The same plan follows the shopper into their account. Declines, timeouts and missed payments each say what happened and what to do now."
         >
-          <Screens
-            cols={4}
-            items={[
-              ['reminder', 'Reminder', 'The exact amount and date, 3 days before.'],
-              ['account-home', 'Account home', 'Next payment, limit and every plan.'],
-              ['plan-detail', 'Plan detail', 'One primary action: pay early. The rest in a quiet list.'],
-              ['return-approved', 'Return approved', 'The plan closes itself. The refund is tracked.'],
-            ]}
-          />
-          <h3 className="text-white text-2xl md:text-3xl font-semibold tracking-[-0.02em] mt-20 mb-3">Every state ends with a next step.</h3>
-          <p className="text-white/55 leading-relaxed max-w-2xl mb-10">
-            Declines, timeouts and missed payments each say what happened, what didn’t, and what the shopper can do now.
-          </p>
-          <Screens
-            cols={4}
-            items={[
-              ['expired', 'Request expired', 'A new number, nothing lost.'],
-              ['declined', 'Declined in Nafath', 'Nothing checked, shared or charged.'],
-              ['not-available', 'Split not available', 'An honest reason and three ways forward.'],
-              ['overdue', 'Payment overdue', 'A calm countdown, no fee within 3 days.'],
-            ]}
+          <PinnedCases
+            accent={LIME}
+            label="Screens after checkout"
+            cases={AFTER.map(([src, t, l]) => ({
+              id: src,
+              title: t,
+              what: l,
+              node: <img src={`${IMG}/${src}.webp`} alt={`${t}. ${l}`} className="block w-[290px] h-auto rounded-[22px] bg-white shadow-[0_30px_60px_-30px_rgba(0,0,0,0.8)]" />,
+            }))}
+            fallback={<Screens cols={4} items={AFTER} />}
           />
         </Section>
 
         {/* ── 08 BEFORE AND AFTER + MEASURING ── */}
-        <Section i={7} tone="teal" title="From the last step to the first screen." lead="The same three moments in today’s buy now, pay later journeys and in Vault Split. Pick a moment.">
-          <Compare />
-          <div className="rounded-[24px] border mt-14 overflow-hidden" style={{ borderColor: LINE, background: PANEL }}>
-            {[
-              ['When the real plan appears', 'Last step', 'First screen'],
-              ['Shopper’s options', 'Accept or leave', '3 ways forward'],
-              ['Time to know what you’ll pay (est.)', 'About 3 minutes', 'About 10 seconds'],
-            ].map(([k, a, b]) => (
-              <div key={k} className="grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)] gap-4 px-5 md:px-8 py-4 border-b last:border-0" style={{ borderColor: LINE }}>
-                <span className="text-white/55 text-sm md:text-base">{k}</span>
-                <span className="text-[#FF9C8F] text-sm md:text-base">{a}</span>
-                <span className="font-semibold text-sm md:text-base" style={{ color: LIME }}>
-                  {b}
-                </span>
-              </div>
-            ))}
-          </div>
+        <Section i={7} tone="teal" title="From the last step to the first screen." lead="Three moments in today’s buy now, pay later journeys, against Vault Split.">
+          <PinnedCompare items={MOMENTS} accent={LIME} aspect={726 / 1572} device="phone" label="Moment" keptLabel="Why it stays" />
 
           <h3 className="text-white text-2xl md:text-3xl font-semibold tracking-[-0.02em] mt-20 mb-3">How we’d know it works.</h3>
           <p className="text-white/55 leading-relaxed max-w-2xl mb-8">Targets to validate in a pilot, balanced against risk.</p>
