@@ -293,10 +293,10 @@ function Dashboard() {
 }
 
 /* ── Decisions: earlier Figma versions against what shipped ── */
-type Decision = { n: string; title: string; before?: { img: string; cap: string }; beforeNote?: string; saw: string; chose: string; kept: string; after: ReactNode; afterCap: string };
+type Decision = { n: string; title: string; before?: { img: string; cap: string }; beforeNote?: string; canvasH?: number; saw: string; chose: string; kept: string; after: ReactNode; afterCap: string };
 
-const frame = (node: ReactNode, active: 'dashboard' | 'strategies' | 'products' | 'yours' = 'strategies', url?: string) => (
-  <DesktopFrame canvasH={700} active={active} url={url}>
+const frame = (node: ReactNode, active: 'dashboard' | 'strategies' | 'products' | 'yours' = 'strategies', url?: string, canvasH = 700) => (
+  <DesktopFrame canvasH={canvasH} active={active} url={url}>
     {node}
   </DesktopFrame>
 );
@@ -319,8 +319,9 @@ const DECISIONS: Decision[] = [
     saw: 'One number reads as a promise the engine can’t keep. One switch makes trying it feel permanent, so doing nothing stayed the safest choice.',
     chose: 'Three modes previewed against the store today, then a 21-day A/B test on real traffic that picks the winner. The forecast became a range, the switch became a trial.',
     kept: 'The store’s own traffic settles the question, so merchants don’t have to believe a forecast, and trying it no longer feels permanent.',
-    after: frame(<SimulationView />),
-    afterCap: 'After: three modes compared against the store’s normal prices, then tested on real traffic.',
+    after: frame(<PreviewView interactive={false} />, 'strategies', undefined, 830),
+    canvasH: 830,
+    afterCap: 'After: Careful, Balanced and High Impact, each previewed against the store before anything goes live.',
   },
   {
     n: '03',
@@ -477,7 +478,7 @@ function Wipe({ d, t }: { d: Decision; t: number }) {
   useEffect(() => {
     const el = room.current;
     if (!el) return;
-    const A = 1180 / 742;
+    const A = 1180 / ((d.canvasH ?? 700) + 42); // the shipped screen's shape: canvas plus the window bar
     const ro = new ResizeObserver(([e]) => {
       const { width: W, height: H } = e.contentRect;
       const bw = Math.min(W, (H - 44) * A); // leave room for the caption under it
@@ -485,7 +486,7 @@ function Wipe({ d, t }: { d: Decision; t: number }) {
     });
     ro.observe(el);
     return () => ro.disconnect();
-  }, []);
+  }, [d.canvasH]);
   return (
     <figure className="flex min-h-0 min-w-0 flex-col">
       <div ref={room} className="relative min-h-0 flex-1">
