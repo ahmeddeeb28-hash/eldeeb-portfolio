@@ -5,7 +5,7 @@ import { ChapterTitle } from './_shared/ChapterTitle';
 import { CaseIntro } from './_shared/CaseLayout';
 import { CaseFilm, reveal } from './_shared/CaseBits';
 import { ScrollSteps } from './_shared/ScrollSteps';
-import { AgreedVisual, FixesVisual, PrototypeVisual, RulesVisual, TeamsVisual } from './sampo/ProcessVisuals';
+import { PromptBoard, SpecBoard, SuccessBoard, TeamsBoard, TestingBoard } from './sampo/ProcessStory';
 import type { Chapter, CaseStudyComponentProps } from './_shared/types';
 import { FocusFilm, type FocusScene, type FocusStep } from './sampo/FocusFilm';
 import { Converge, FocusWords } from './sampo/SampoMotion';
@@ -165,27 +165,27 @@ const DASH_STEPS: FocusStep[] = [
 const PROCESS: { t: string; d: string; out: string[] }[] = [
   {
     t: 'I got three teams to see the same problem.',
-    d: 'One story, told the same way to everyone.',
+    d: 'Each team was right about its part. The gap was in what merchants could see.',
     out: ['Problem board', 'Trust ladder'],
   },
   {
     t: 'We agreed what success meant before any screen was final.',
-    d: 'What it does, how merchants use it, and how we’d measure it.',
+    d: 'One number for each step a merchant takes.',
     out: ['Feature scope', 'Adoption', 'Impact metrics'],
   },
   {
     t: 'I built the prototype with Claude.',
-    d: 'Every flow as working screens. You can use it further down.',
+    d: 'Prompt, screen, change, again. You can use the result further down.',
     out: ['Claude', 'Working prototype', 'All five flows'],
   },
   {
     t: 'We tested it flow by flow.',
-    d: 'Every piece of feedback became a named fix.',
+    d: 'Every finding became a named fix in the interface.',
     out: ['Team feedback', 'Fix list'],
   },
   {
     t: 'I handed over the rules, not just the screens.',
-    d: 'Four components, one status chip, four pop-up rules.',
+    d: 'Specs the team could build every new pop-up from.',
     out: ['4 components', '4 rules', '1 status system'],
   },
 ];
@@ -212,20 +212,7 @@ const AUDIT: [string, string][] = [
 
 
 // one picture per process step, in the order of PROCESS
-const PROCESS_VISUALS = [
-  <TeamsVisual key="t" />,
-  <AgreedVisual
-    key="a"
-    cols={[
-      { k: 'Feature', items: ['Read', 'Preview in 3 modes', 'Test', 'Undo'], full: AGREED[0][1] },
-      { k: 'Adoption', items: ['Activation rate', 'Time to first strategy'], full: AGREED[1][1] },
-      { k: 'Impact', items: ['Revenue lift', 'Profit lift', '7-day disable rate'], full: AGREED[2][1] },
-    ]}
-  />,
-  <PrototypeVisual key="p" />,
-  <FixesVisual key="f" fixes={AUDIT.slice(0, 3)} />,
-  <RulesVisual key="r" rules={RULES} />,
-];
+const PROCESS_VISUALS = [<TeamsBoard key="t" />, <SuccessBoard key="s" />, <PromptBoard key="p" />, <TestingBoard key="f" />, <SpecBoard key="r" />];
 
 function Ladder({ onPick, active }: { onPick: (i: number) => void; active: number }) {
   return (
@@ -404,109 +391,141 @@ function DecisionsPinned() {
   const pos = useTransform(p, (v) => Math.min(n - 0.0001, Math.max(0, v * n)));
   const [k, setK] = useState(0);
   const [t, setT] = useState(0);
+  // a click on Before or After holds until the scroll moves on to the next part
+  const [pick, setPick] = useState<null | 'before' | 'after'>(null);
   useMotionValueEvent(pos, 'change', (v) => {
-    setK(Math.floor(v));
-    setT(v - Math.floor(v));
+    const nk = Math.floor(v);
+    const nt = v - nk;
+    const part = (x: number) => (x < 0.3 ? 0 : x < 0.64 ? 1 : 2);
+    if (nk !== k || part(nt) !== part(t)) setPick(null);
+    setK(nk);
+    setT(nt);
   });
   const d = DECISIONS[k];
-  // three beats per decision, one short line each, centred over the screen
-  const beat = t < 0.3 ? 0 : t < 0.64 ? 1 : 2;
-  const BEATS: [string, string][] = [
+  const scrollAfter = t >= 0.4;
+  const showAfter = pick ? pick === 'after' : scrollAfter;
+  const STORY: [string, string][] = [
     ['Before', d.saw],
     ['After', d.chose],
-    ['Why we kept it', d.kept],
   ];
+  const lit = (i: number) => (i === 0 ? true : i === 1 ? t >= 0.3 : t >= 0.64);
   return (
     <div ref={wrap} className="relative" style={{ height: `${n * 210}svh` }}>
-      <div className="sticky flex flex-col items-center text-center" style={{ top: PIN_TOP, height: `calc(100svh - ${PIN_TOP + 24}px)` }}>
-        {/* one title per decision; the old one leaves before the new one comes in */}
-        <div className="mb-5 h-[52px] xl:h-[60px]">
+      <div className="sticky grid grid-cols-[minmax(0,4fr)_minmax(0,8fr)] gap-12" style={{ top: PIN_TOP, height: `calc(100svh - ${PIN_TOP + 24}px)` }}>
+        {/* left: the story of this decision, filled in by the scroll */}
+        <div className="flex min-h-0 flex-col">
+          <div className="mb-8 flex gap-1.5" aria-hidden>
+            {DECISIONS.map((x, i) => (
+              <span key={x.n} className="h-[3px] flex-1 overflow-hidden rounded-full bg-white/10">
+                <span className="block h-full rounded-full" style={{ background: ACCENT, width: i < k ? '100%' : i === k ? `${t * 100}%` : '0%' }} />
+              </span>
+            ))}
+          </div>
           <AnimatePresence mode="wait">
-            <motion.h3
+            <motion.div
               key={d.n}
-              className="text-[26px] font-semibold tracking-[-0.03em] text-white xl:text-[36px]"
               initial={{ opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -16 }}
-              transition={{ duration: 0.28 }}
+              transition={{ duration: 0.3 }}
+              className="flex flex-col"
             >
-              <span className="mr-3 text-white/35 tabular-nums">{d.n}</span>
-              {d.title}
-            </motion.h3>
+              <p className="mb-2 text-sm tabular-nums text-white/40">Decision {d.n}</p>
+              <h3 className="mb-8 text-[28px] font-semibold leading-[1.1] tracking-[-0.03em] text-white xl:text-[34px]">{d.title}</h3>
+              <ol className="relative grid gap-6 border-l border-white/10 pl-6">
+                {/* the line fills as you scroll through the decision */}
+                <span aria-hidden className="absolute -left-px top-0 w-px origin-top" style={{ background: ACCENT, height: `${Math.min(1, t / 0.64) * 100}%` }} />
+                {STORY.map(([label, text], i) => (
+                  <li key={label} className="relative transition-opacity duration-500" style={{ opacity: lit(i) ? 1 : 0.25 }}>
+                    <span aria-hidden className="absolute -left-[29px] top-1.5 h-[9px] w-[9px] rounded-full transition-colors duration-500" style={{ background: lit(i) ? ACCENT : '#2a2a2a' }} />
+                    <p className="mb-1 text-[13px] text-white/45">{label}</p>
+                    <p className="text-[17px] leading-snug text-white/85">{text}</p>
+                  </li>
+                ))}
+              </ol>
+              {/* the reason, set apart as the conclusion */}
+              <motion.blockquote
+                className="mt-8 rounded-2xl p-5"
+                animate={{ opacity: lit(2) ? 1 : 0, y: lit(2) ? 0 : 14 }}
+                transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+                style={{ background: 'rgba(139,133,255,0.10)', boxShadow: `inset 3px 0 0 ${ACCENT}` }}
+              >
+                <p className="mb-1.5 text-[13px]" style={{ color: ACCENT }}>
+                  Why we kept it
+                </p>
+                <p className="text-[20px] font-semibold leading-snug text-white">{d.kept}</p>
+              </motion.blockquote>
+            </motion.div>
           </AnimatePresence>
         </div>
-        {/* where you are in this decision, moved by the scroll */}
-        <div className="relative mb-5 flex rounded-full bg-white/[0.06] p-1 text-sm" aria-hidden>
-          {BEATS.map(([label], i) => (
-            <span key={label} className="relative z-10 w-[132px] py-2 transition-colors duration-300" style={{ color: i === beat ? '#120F33' : 'rgba(255,255,255,0.55)' }}>
-              {i === beat && (
-                <motion.span layoutId="beat-pill" className="absolute inset-0 -z-10 rounded-full" style={{ background: ACCENT }} transition={{ type: 'spring', stiffness: 420, damping: 34 }} />
-              )}
-              {label}
-            </span>
-          ))}
-        </div>
-        <Wipe d={d} t={t} />
-        {/* one line under the screen, swapped cleanly */}
-        <div className="mt-5 h-[60px] w-full max-w-[760px]">
-          <AnimatePresence mode="wait">
-            <motion.p
-              key={`${d.n}-${beat}`}
-              className={`text-lg leading-snug xl:text-[21px] ${beat === 2 ? 'font-semibold text-white' : 'text-white/75'}`}
-              initial={{ opacity: 0, y: 10, filter: 'blur(6px)' }}
-              animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-              exit={{ opacity: 0, y: -10, filter: 'blur(6px)' }}
-              transition={{ duration: 0.25 }}
-            >
-              {BEATS[beat][1]}
-            </motion.p>
-          </AnimatePresence>
+        {/* right: the screen, with a real Before / After switch */}
+        <div className="flex min-h-0 flex-col items-center pt-12">
+          <div className="mb-4 flex rounded-full bg-white/[0.07] p-1 text-sm" role="tablist" aria-label="Compare">
+            {(['before', 'after'] as const).map((v) => {
+              const on = (v === 'after') === showAfter;
+              return (
+                <button
+                  key={v}
+                  type="button"
+                  role="tab"
+                  aria-selected={on}
+                  onClick={() => setPick(v)}
+                  className="relative w-[110px] rounded-full py-2 font-medium transition-colors duration-300"
+                  style={{ color: on ? '#120F33' : 'rgba(255,255,255,0.6)' }}
+                >
+                  {on && <motion.span layoutId="ba-pill" className="absolute inset-0 rounded-full" style={{ background: v === 'after' ? ACCENT : '#FFFFFF' }} transition={{ type: 'spring', stiffness: 420, damping: 34 }} />}
+                  <span className="relative">{v === 'before' ? 'Before' : 'After'}</span>
+                </button>
+              );
+            })}
+          </div>
+          <Wipe d={d} after={showAfter} />
         </div>
       </div>
     </div>
   );
 }
 
-/* the earlier design, with the shipped screen wiping across it while
-   "What I changed" is on; nothing is ever laid over it */
-function Wipe({ d, t }: { d: Decision; t: number }) {
-  const w = Math.min(1, Math.max(0, (t - 0.32) / 0.26));
-  // fit a box with the shipped screen's shape into whatever room is left
+/* the earlier design under the shipped one; switching wipes across */
+function Wipe({ d, after }: { d: Decision; after: boolean }) {
   const room = useRef<HTMLDivElement>(null);
   const [box, setBox] = useState({ w: 0, h: 0 });
   useEffect(() => {
     const el = room.current;
     if (!el) return;
-    const A = 1180 / ((d.canvasH ?? 700) + 42); // the shipped screen's shape: canvas plus the window bar
+    const A = 1180 / ((d.canvasH ?? 700) + 42);
     const ro = new ResizeObserver(([e]) => {
       const { width: W, height: H } = e.contentRect;
-      const bw = Math.min(W, 900, H * A);
+      const bw = Math.min(W, H * A);
       setBox({ w: bw, h: bw / A });
     });
     ro.observe(el);
     return () => ro.disconnect();
   }, [d.canvasH]);
   return (
-    <figure className="flex min-h-0 w-full min-w-0 flex-1 flex-col">
-      <div ref={room} className="relative min-h-0 flex-1">
-        <div className="absolute inset-0 flex flex-col items-center">
-          <div className="relative overflow-hidden rounded-[14px] border border-white/10" style={{ width: box.w, height: box.h }}>
-            <div className="absolute inset-0 bg-white/[0.03]">
-              {d.before ? (
-                <img src={d.before.img} alt={d.before.cap} className="block h-full w-full object-cover object-top opacity-80 grayscale-[35%]" />
-              ) : (
-                <div className="grid h-full place-items-center p-10">
-                  <p className="max-w-[26ch] text-center text-xl leading-snug text-white/45">{d.beforeNote}</p>
-                </div>
-              )}
-            </div>
-            <div className="absolute inset-0" style={{ clipPath: `inset(0 0 0 ${(1 - w) * 100}%)` }}>
-              {d.after}
-            </div>
-            {w > 0 && w < 1 && <span aria-hidden className="absolute inset-y-0 w-[2px]" style={{ left: `${(1 - w) * 100}%`, background: ACCENT }} />}
+    <figure ref={room} className="relative min-h-0 w-full flex-1">
+      <div className="absolute inset-0 flex items-center justify-center pb-10">
+        <div className="relative overflow-hidden rounded-[16px] border border-white/10 shadow-[0_40px_80px_-40px_rgba(0,0,0,0.9)]" style={{ width: box.w, height: box.h }}>
+          <div className="absolute inset-0 bg-[#141414]">
+            {d.before ? (
+              <img src={d.before.img} alt={d.before.cap} className="block h-full w-full object-cover object-top" />
+            ) : (
+              <div className="grid h-full place-items-center p-10">
+                <p className="max-w-[28ch] text-center text-xl leading-snug text-white/45">{d.beforeNote}</p>
+              </div>
+            )}
           </div>
+          <motion.div
+            className="absolute inset-0"
+            initial={false}
+            animate={{ clipPath: after ? 'inset(0% 0% 0% 0%)' : 'inset(0% 0% 0% 100%)' }}
+            transition={{ duration: 0.7, ease: [0.65, 0, 0.35, 1] }}
+          >
+            {d.after}
+          </motion.div>
         </div>
       </div>
+      <figcaption className="sr-only">{after ? d.afterCap : (d.before?.cap ?? d.beforeNote)}</figcaption>
     </figure>
   );
 }
