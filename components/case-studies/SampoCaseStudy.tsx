@@ -2,13 +2,13 @@ import { motion, AnimatePresence } from 'motion/react';
 import { useState, type ReactNode } from 'react';
 import { CaseShell } from './_shared/CaseShell';
 import { ChapterTitle } from './_shared/ChapterTitle';
-import { CaseIntro, Takeaway, MyPart, Learnings } from './_shared/CaseLayout';
+import { CaseIntro } from './_shared/CaseLayout';
 import { CaseFilm, reveal } from './_shared/CaseBits';
 import { ScrollSteps } from './_shared/ScrollSteps';
 import { AgreedVisual, DiagnosisVisual, FixesVisual, PrototypeVisual, RulesVisual } from './sampo/ProcessVisuals';
 import type { Chapter, CaseStudyComponentProps } from './_shared/types';
 import { FocusFilm, type FocusScene, type FocusStep } from './sampo/FocusFilm';
-import { Converge, FocusWords, Struck } from './sampo/SampoMotion';
+import { Converge, FocusWords } from './sampo/SampoMotion';
 import { MarqueeGallery, desktopLayout, type Screen } from './_shared/MarqueeGallery';
 import { LiveStrategyView, ProductView, SimulationView } from './sampo/SampoMoreUI';
 import {
@@ -39,21 +39,14 @@ const POSTER = '/images/case-studies/sampo/film-poster.webp';
 
 const CHAPTERS: Chapter[] = [
   { id: 'overview', num: '01', roman: 'I', label: 'Overview', beat: 'What Sampo is, and what I did.' },
-  { id: 'problem', num: '02', roman: 'II', label: 'Problem', beat: 'Why merchants didn’t turn it on.' },
-  { id: 'concept', num: '03', roman: 'III', label: 'Approach', beat: 'Five questions, in the order merchants ask them.' },
-  { id: 'process', num: '04', roman: 'IV', label: 'Process', beat: 'How I worked with the other teams.' },
-  { id: 'decisions', num: '05', roman: 'V', label: 'Decisions', beat: 'Three earlier designs, and what I changed.' },
-  { id: 'screens', num: '06', roman: 'VI', label: 'Screens', beat: 'The main screens.' },
-  { id: 'flows', num: '07', roman: 'VII', label: 'Flows', beat: 'Try each flow in the prototype.' },
-  { id: 'dashboard', num: '08', roman: 'VIII', label: 'Dashboard', beat: 'How a merchant sees the results.' },
+  { id: 'problem', num: '02', roman: 'II', label: 'Problem', beat: '' },
+  { id: 'process', num: '03', roman: 'III', label: 'Process', beat: '' },
+  { id: 'decisions', num: '04', roman: 'IV', label: 'Before and after', beat: '' },
+  { id: 'screens', num: '05', roman: 'V', label: 'Screens', beat: '' },
+  { id: 'flows', num: '06', roman: 'VI', label: 'Flows', beat: '' },
+  { id: 'dashboard', num: '07', roman: 'VII', label: 'Dashboard', beat: 'How a merchant sees the results.' },
 ];
 
-const GLANCE: [string, string][] = [
-  ['Product', 'An AI pricing engine for Saudi e-commerce stores'],
-  ['Users', 'Merchants who run their own online store'],
-  ['Worked with', 'Product, data and engineering'],
-  ['Delivered', 'Five flows, a dashboard and a working prototype, plus 4 components and 4 pop-up rules'],
-];
 
 const PROBLEMS = [
   { k: 'They couldn’t tell how it decided', d: 'Strategies were written like internal specs.' },
@@ -300,7 +293,7 @@ function Dashboard() {
 }
 
 /* ── Decisions: earlier Figma versions against what shipped ── */
-type Decision = { n: string; was: string; title: string; before?: { img: string; cap: string }; saw: string; weighed: string; chose: string; after: ReactNode; afterCap: string };
+type Decision = { n: string; title: string; before?: { img: string; cap: string }; saw: string; chose: string; kept: string; after: ReactNode; afterCap: string };
 
 const frame = (node: ReactNode, active: 'dashboard' | 'strategies' | 'products' | 'yours' = 'strategies', url?: string) => (
   <DesktopFrame canvasH={700} active={active} url={url}>
@@ -311,33 +304,30 @@ const frame = (node: ReactNode, active: 'dashboard' | 'strategies' | 'products' 
 const DECISIONS: Decision[] = [
   {
     n: '01',
-    was: 'Configure every setting',
     title: 'Pick a goal instead of setting up the engine.',
     before: { img: '/images/case-studies/sampo/iteration-params.webp', cap: 'Before: merchants set the engine’s own settings, from stock thresholds to markups of up to 900%.' },
     saw: 'Merchants think in goals, like winning back someone who looked twice. Every slider was a call they could not judge, so they made none.',
-    weighed: 'Keep the controls and add help text, or hide the controls and lead with the goal.',
     chose: 'Named strategies, each saying when it acts, what it does and the result. The settings moved behind a mode, where Sampo sets them from the store’s data.',
+    kept: 'Merchants could choose by goal, and nothing was lost: Sampo still set the details from the store’s own data.',
     after: frame(<UnderstandView />),
     afterCap: 'After: each strategy is explained before the merchant is asked for anything.',
   },
   {
     n: '02',
-    was: 'One forecast and an Enable switch',
     title: 'Run a real test instead of promising a number.',
     before: { img: '/images/case-studies/sampo/iteration-toggle.webp', cap: 'Before: one Enable switch and a single forecast of +28% revenue and +47% profit.' },
     saw: 'One number reads as a promise the engine can’t keep. One switch makes trying it feel permanent, so doing nothing stayed the safest choice.',
-    weighed: 'A single forecast with a confidence note, or three paces shown as ranges and settled by a real test.',
     chose: 'Three modes previewed against the store today, then a 21-day A/B test on real traffic that picks the winner. The forecast became a range, the switch became a trial.',
+    kept: 'The store’s own traffic settles the question, so merchants don’t have to believe a forecast, and trying it no longer feels permanent.',
     after: frame(<SimulationView />),
     afterCap: 'After: three modes compared against the store’s normal prices, then tested on real traffic.',
   },
   {
     n: '03',
-    was: 'Quiet once it’s live',
     title: 'Show the strategy’s status wherever it acts.',
     saw: 'After launch the strategy went silent. Nothing told the merchant whether it was working, or where it was touching their store.',
-    weighed: 'A separate reports page, or the same status and result shown wherever the strategy acts.',
     chose: 'One status chip and one result that follow the strategy: on the dashboard, on the strategy itself, and on every product it prices.',
+    kept: 'Merchants see whether a strategy is working wherever they already are, without a separate reports page to find.',
     after: frame(<ProductView />, 'products', 'app.sampo.ai/products/watch-series-7'),
     afterCap: 'After: each product page shows which strategy and mode are changing its price.',
   },
@@ -348,9 +338,6 @@ function Decisions() {
     <div className="space-y-24">
       {DECISIONS.map((d) => (
         <motion.article key={d.n} {...reveal}>
-          <p className="text-base md:text-lg mb-2 md:pl-[52px]">
-            <Struck>{d.was}</Struck>
-          </p>
           <div className="flex items-baseline gap-4 mb-6">
             <span className="font-semibold tabular-nums text-2xl" style={{ color: ACCENT }}>
               {d.n}
@@ -360,8 +347,8 @@ function Decisions() {
           <dl className="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-10 mb-10">
             {[
               ['The problem', d.saw],
-              ['The options', d.weighed],
               ['What I changed', d.chose],
+              ['Why we kept it', d.kept],
             ].map(([k, v], i) => (
               <div key={k} className={i === 2 ? 'md:border-l md:pl-8' : ''} style={i === 2 ? { borderColor: `${ACCENT}55` } : undefined}>
                 <dt className="text-xs mb-2" style={{ color: i === 2 ? ACCENT : 'rgba(255,255,255,0.4)' }}>
@@ -433,7 +420,7 @@ export function SampoCaseStudy({ onBack, onNext }: CaseStudyComponentProps) {
       <div className="max-w-6xl mx-auto px-6 pt-16 pb-24">
         {/* ── 01 OVERVIEW ── */}
         <span aria-hidden data-tint="#0A0A0A" />
-        <ChapterTitle total="VIII" chapter={CHAPTERS[0]} />
+        <ChapterTitle total="VII" chapter={CHAPTERS[0]} />
         <section id="overview" className="mb-32 scroll-mt-24">
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}>
             <CaseIntro
@@ -441,27 +428,15 @@ export function SampoCaseStudy({ onBack, onNext }: CaseStudyComponentProps) {
                 ['Company', 'Sampo AI'],
                 ['Role', 'Product Design Consultant (Contract)'],
                 ['Year', 'Nov 2024 to Dec 2025'],
+                ['Worked with', 'Product, data and engineering'],
               ]}
-              glance={{ problem: "Merchants wouldn’t hand their prices to an AI they couldn’t see into.", role: "Design consultant, leading the design team", result: "Five flows, a dashboard and a prototype tested with the team, handed to engineering." }}
+              glance={{ problem: "Merchants wouldn’t hand their prices to an AI they couldn’t see into.", role: "I led the design team as a consultant: got product, data and engineering to agree on one plan, built the prototype with Claude, and tested it with the team.", result: "Five flows, a dashboard and a tested prototype handed to engineering, with the components and rules to keep building." }}
               title="Helping store owners trust an AI that sets their prices."
             >
               <p>
                 Sampo AI sets prices for online stores in Saudi Arabia. A merchant picks a pricing strategy, like an offer for
                 returning visitors, and the engine changes prices on its own.
               </p>
-              <p>
-                The engine worked, but merchants hesitated to hand it their prices. They couldn’t see why it would change a
-                price, what it would do to their store, or how to take it back, so doing nothing felt safest.
-              </p>
-              <p>My job was to make every price change easy to understand, preview, test and undo, so merchants would turn the engine on.</p>
-              <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-10 gap-y-5 mt-4 pt-8 border-t border-white/10 text-base">
-                {GLANCE.map(([k, v]) => (
-                  <div key={k}>
-                    <dt className="text-white/40 text-xs mb-1">{k}</dt>
-                    <dd className="text-white/80 leading-snug">{v}</dd>
-                  </div>
-                ))}
-              </dl>
             </CaseIntro>
             <CaseFilm
               src={FILM}
@@ -476,72 +451,30 @@ export function SampoCaseStudy({ onBack, onNext }: CaseStudyComponentProps) {
               ticker={['Explainable', 'Previewable', 'Reversible', 'Sampo AI', 'SAR 289']}
             />
           </motion.div>
-          <MyPart
-            accent={ACCENT}
-            role="Product Design Consultant (Contract) at Sampo AI, Nov 2024 to Dec 2025"
-            did={<p>I came in as a consultant and led the design team. I got product, data and engineering to agree on the feature and how we’d measure it, built the prototype with Claude, tested it with the team flow by flow, and handed over the rules to keep building with.</p>}
-            calls={[
-              { call: 'Explain each strategy before asking for anything', why: 'Merchants couldn’t see why the engine would change a price, or how it decided.' },
-              { call: 'Let merchants choose how bold to be', why: 'Three modes, Careful, Balanced and High Impact, each previewed against the store before it goes live.' },
-              { call: 'Name every action for what it does', why: 'Destructive is named and red, so “Keep strategy” or “Disable strategy” can’t be confused.', instead: '“Yes, Disable” next to “Yes, Cancel”.' },
-            ]}
-          />
         </section>
 
         {/* ── 02 PROBLEM ── */}
         <span aria-hidden data-tint="#100C33" />
-        <ChapterTitle total="VIII" chapter={CHAPTERS[1]} tone="red" />
+        <ChapterTitle total="VII" chapter={CHAPTERS[1]} tone="red" />
         <section id="problem" className="mb-32 scroll-mt-24">
           <FocusWords text="Merchants didn’t turn the engine on, because they couldn’t see what it would do to their prices." className="text-white text-3xl md:text-5xl font-semibold leading-[1.1] tracking-tight max-w-4xl mb-4" />
           <Converge />
         </section>
 
-        {/* ── 03 CONCEPT ── */}
-        <span aria-hidden data-tint="#100C33" />
-        <ChapterTitle total="VIII" chapter={CHAPTERS[2]} tone="teal" />
-        <section id="concept" className="mb-32 scroll-mt-24">
-          <FocusWords text="I designed the product around five questions merchants ask before they trust it." className="text-white text-3xl md:text-5xl font-semibold tracking-[-0.03em] mb-10 max-w-3xl" />
-          <div className="grid grid-cols-1 sm:grid-cols-5 gap-2 items-end">
-            {RUNGS.map((r, i) => (
-              <motion.div
-                key={r.n}
-                initial={{ opacity: 0, y: 28, filter: 'blur(8px)' }}
-                whileInView={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-                viewport={{ once: true, margin: '-10% 0px' }}
-                transition={{ duration: 0.6, delay: i * 0.1, ease: [0.22, 1, 0.36, 1] }}
-                whileHover={{ y: -4 }}
-                className="rounded-2xl border border-white/10 bg-white/[0.04] p-5"
-                style={{ minHeight: 120 + i * 18 }}
-              >
-                <span className="block font-semibold tabular-nums text-3xl mb-2" style={{ color: ACCENT, opacity: 0.4 + i * 0.15 }}>
-                  {r.n}
-                </span>
-                <span className="block text-white font-bold mb-1">{r.t}</span>
-                <span className="block text-white/45 text-xs leading-snug">“{r.q}”</span>
-              </motion.div>
-            ))}
-          </div>
-        </section>
 
         {/* ── 04 PROCESS ── */}
         <span aria-hidden data-tint="#0A0A0A" />
-        <ChapterTitle total="VIII" chapter={CHAPTERS[3]} tone="teal" />
+        <ChapterTitle total="VII" chapter={CHAPTERS[2]} tone="teal" />
         <section id="process" className="mb-32 scroll-mt-24">
-          <FocusWords text="How I ran it: agree on the goal, prototype it, then test it." className="text-white text-3xl md:text-5xl font-semibold tracking-[-0.03em] mb-4 max-w-3xl" />
-          <motion.p {...reveal} className="text-white/55 text-base md:text-lg leading-relaxed max-w-2xl mb-12">
-            My job was to get product, data and engineering to one plan, and to prove it with something people could click.
-          </motion.p>
+          <FocusWords text="How I ran it: agree on the goal, prototype it, then test it." className="text-white text-3xl md:text-5xl font-semibold tracking-[-0.03em] mb-10 max-w-3xl" />
           <ScrollSteps steps={PROCESS.map((p, i) => ({ ...p, visual: PROCESS_VISUALS[i] }))} accent={ACCENT} label="Process steps" />
         </section>
 
         {/* ── 05 DECISIONS ── */}
         <span aria-hidden data-tint="#0A0A0A" />
-        <ChapterTitle total="VIII" chapter={CHAPTERS[4]} tone="teal" />
+        <ChapterTitle total="VII" chapter={CHAPTERS[3]} tone="teal" />
         <section id="decisions" className="mb-32 scroll-mt-24">
-          <FocusWords text="Three earlier designs, the problem with each, and what I changed." className="text-white text-3xl md:text-5xl font-semibold tracking-[-0.03em] mb-4 max-w-3xl" />
-          <motion.p {...reveal} className="text-white/55 text-base md:text-lg leading-relaxed max-w-2xl mb-14">
-            Each earlier design asked merchants to do something they couldn’t. For each one: what it looked like, the problem, the options, and what shipped.
-          </motion.p>
+          <FocusWords text="Three earlier designs, what I changed, and why we kept it." className="text-white text-3xl md:text-5xl font-semibold tracking-[-0.03em] mb-14 max-w-3xl" />
           <Decisions />
         </section>
       </div>
@@ -549,11 +482,8 @@ export function SampoCaseStudy({ onBack, onNext }: CaseStudyComponentProps) {
       {/* ── 06 SCREENS ── full width, like the Sary gallery */}
       <div className="max-w-6xl mx-auto px-6">
         <span aria-hidden data-tint="#100C33" />
-        <ChapterTitle total="VIII" chapter={CHAPTERS[5]} />
-        <FocusWords text="The main screens" className="text-white text-3xl md:text-5xl font-semibold tracking-[-0.03em] mb-4 max-w-3xl" />
-        <motion.p {...reveal} className="text-white/55 text-base md:text-lg leading-relaxed max-w-2xl mb-10">
-          Strategies, the A/B test, confirmation, results, a live strategy, products and the store dashboard. They share the same components, status labels and three mode colours.
-        </motion.p>
+        <ChapterTitle total="VII" chapter={CHAPTERS[4]} />
+        <FocusWords text="The main screens" className="text-white text-3xl md:text-5xl font-semibold tracking-[-0.03em] mb-10 max-w-3xl" />
       </div>
       <section id="screens" className="mb-32 scroll-mt-24">
         <MarqueeGallery columns={SCREENS} aspect={1180 / 740} layout={desktopLayout} label="The Sampo dashboard screens, scrolling in columns" />
@@ -562,17 +492,17 @@ export function SampoCaseStudy({ onBack, onNext }: CaseStudyComponentProps) {
       <div className="max-w-6xl mx-auto px-6 pb-24">
         {/* ── 07 FLOWS ── */}
         <span aria-hidden data-tint="#0A0A0A" />
-        <ChapterTitle total="VIII" chapter={CHAPTERS[6]} tone="teal" />
+        <ChapterTitle total="VII" chapter={CHAPTERS[5]} tone="teal" />
         <section id="flows" className="mb-32 scroll-mt-24">
           <p className="text-white/55 text-base md:text-lg leading-relaxed max-w-2xl mb-10">
-            Every screen here is the prototype I built with Claude and tested with the team. Watch each flow, or click the screen and use it.
+            The five questions merchants ask before they trust it, one flow each. This is the prototype I built with Claude: watch a flow, or click the screen and use it.
           </p>
           <Flows />
         </section>
 
         {/* ── 08 DASHBOARD ── */}
         <span aria-hidden data-tint="#0A0A0A" />
-        <ChapterTitle total="VIII" chapter={CHAPTERS[7]} />
+        <ChapterTitle total="VII" chapter={CHAPTERS[6]} />
         <section id="dashboard" className="mb-16 scroll-mt-24">
           <Dashboard />
           <p className="text-white/45 text-sm mb-5 mt-16">One status, everywhere</p>
@@ -591,18 +521,7 @@ export function SampoCaseStudy({ onBack, onNext }: CaseStudyComponentProps) {
               </motion.span>
             ))}
           </div>
-
-          <Learnings accent={ACCENT}>
-            <p>
-              Most of the work was getting agreement. Once product, data and engineering shared one plan and one way to
-              measure it, each design decision could be tested against the same goal instead of argued from taste. With an AI
-              that touches people’s prices, that shared definition of success mattered as much as the interface.
-            </p>
-          </Learnings>
-          <Takeaway accent={ACCENT} deep="#2A1C8F" label="What made it work" note="Figures on the screens are sample data from the design boards.">
-            <span style={{ color: ACCENT }}>Explain each strategy before asking for anything.</span> Show a range instead of one
-            forecast. Make undoing easy. Show the same status everywhere.
-          </Takeaway>
+          <p className="text-white/45 text-[15px]">Figures on the screens are sample data from the design boards.</p>
         </section>
 
       </div>
