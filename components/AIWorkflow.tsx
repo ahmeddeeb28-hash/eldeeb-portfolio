@@ -450,7 +450,7 @@ function DiamondMap({ pos, at: track, last, onGo }: { pos: MotionValue<number>; 
   );
   return (
     <nav aria-label={tr('Framework stages', 'مراحل الإطار')} className="mx-auto grid w-full max-w-[860px] grid-cols-2 items-center gap-x-2 px-3 text-white md:grid-cols-[auto_minmax(0,600px)_auto] md:gap-6" dir="ltr">
-      <Flank on={track === 0} onClick={() => onGo(0)} label={tr('Why me', 'لماذا أنا')} />
+      <Flank on={track === 0} onClick={() => onGo(0)} label={tr('What I bring', 'ما أقدّمه')} />
       <div className="order-first col-span-2 md:order-none md:col-span-1">
         <div className="relative pt-5">
           <svg viewBox={`0 0 ${DD.w} ${DD.h}`} className="block h-auto w-full overflow-visible" aria-hidden>
@@ -659,22 +659,175 @@ const WHY: [T2, T2][] = [
   [['Every state before handoff', 'كل الحالات قبل التسليم'], ['Engineering gets the hard cases, not surprises.', 'يستلم المهندسون الحالات الصعبة بلا مفاجآت.']],
   [['Research with real quotes', 'بحث باقتباسات حقيقية'], ['Decisions rest on what people said.', 'القرارات مبنية على ما قاله الناس.']],
 ];
-/* one claim, three reasons, read in a few seconds. How each stage works
-   is the job of the panels that follow, so nothing here repeats it */
-function IntroPanel({ i, pos }: { i: number; pos: MotionValue<number>; on: boolean }) {
+/* The claim, happening live: a prototype session in progress. Testers'
+   cursors move over the prototype, their feedback streams in, Claude
+   drafts a fix, I approve it, and the tracker shows Build still waiting
+   for the test to finish. Sample session, made up for the picture. */
+type Who = { name: T2; c: string; tool?: Tool };
+const WHO: Record<string, Who> = {
+  claude: { name: ['Claude', 'Claude'], c: '#D97757', tool: 'Claude' },
+  me: { name: ['Ahmad', 'أحمد'], c: '#151412' },
+  t2: { name: ['Tester 2', 'مختبر ٢'], c: '#2F6BFF' },
+  t4: { name: ['Tester 4', 'مختبر ٤'], c: '#B5179E' },
+};
+const FEED: { who: keyof typeof WHO; text: T2; mark?: boolean }[] = [
+  { who: 'claude', text: ['Prototype ready from the Figma flow', 'النموذج جاهز من تدفق فيجما'] },
+  { who: 't2', text: ['Where is the delivery fee?', 'أين رسوم التوصيل؟'], mark: true },
+  { who: 'claude', text: ['Draft fix: show the fee above Pay', 'اقتراح: أظهر الرسوم فوق زر الدفع'] },
+  { who: 'me', text: ['Approved. Testing it again', 'موافق. نختبره مرة أخرى'] },
+  { who: 't4', text: ['Clear now. I’d pay', 'واضح الآن. سأدفع'] },
+];
+const TRACK: T2[] = [['Idea', 'فكرة'], ['Prototype', 'نموذج'], ['User test', 'اختبار'], ['Build', 'بناء']];
+// where each tester's cursor drifts on the prototype, in % of the screen
+const PATH_A = { left: ['30%', '62%', '58%', '40%', '30%'], top: ['30%', '42%', '70%', '74%', '30%'] };
+const PATH_B = { left: ['70%', '44%', '50%', '72%', '70%'], top: ['80%', '58%', '34%', '50%', '80%'] };
+
+function LiveSession({ on }: { on: boolean }) {
+  const { tr } = useLang();
+  const reduce = useReducedMotion();
+  const [n, setN] = useState(reduce ? FEED.length : 1);
+  const [sec, setSec] = useState(42);
+  useEffect(() => {
+    if (reduce || !on) return;
+    const t = setInterval(() => setN((x) => (x >= FEED.length + 3 ? 1 : x + 1)), 1600);
+    const c = setInterval(() => setSec((x) => x + 1), 1000);
+    return () => {
+      clearInterval(t);
+      clearInterval(c);
+    };
+  }, [on, reduce]);
+  const shown = FEED.slice(0, Math.min(n, FEED.length));
+  const fixed = n >= 3; // the fee line appears on the prototype once Claude drafts it
+  const asked = n >= 2;
+  const mm = String(Math.floor(sec / 60)).padStart(2, '0');
+  const ss = String(sec % 60).padStart(2, '0');
+  const drift = (p: typeof PATH_A, d: number) => (reduce ? {} : { animate: p, transition: { duration: d, repeat: Infinity, ease: 'easeInOut' as const } });
+  return (
+    <div className="w-full overflow-hidden rounded-[22px] bg-white text-[#151412] shadow-[0_30px_60px_-30px_rgba(0,0,0,0.35)]">
+      {/* session bar */}
+      <div className="flex items-center justify-between border-b border-black/[0.07] px-4 py-3 md:px-5">
+        <span className="flex items-center gap-2 text-[13px] font-semibold">
+          <span className="h-2 w-2 rounded-full bg-[#1F9D63]" />
+          {tr('Live user test', 'اختبار مباشر')}
+          <span className="hidden font-normal text-black/45 md:inline">· {tr('Checkout prototype', 'نموذج الدفع')}</span>
+        </span>
+        <span className="text-[12px] tabular-nums text-black/45">
+          {mm}:{ss}
+        </span>
+      </div>
+      <div className="grid grid-cols-[minmax(0,4fr)_minmax(0,6fr)] gap-4 p-4 md:gap-5 md:p-5">
+        {/* the prototype being tried, with the testers' cursors on it */}
+        <div className="relative aspect-[9/16] max-h-[300px] overflow-hidden rounded-[14px] border border-black/10 bg-[#F7F6F2] p-3">
+          <span className="block h-2 w-1/2 rounded bg-black/15" />
+          <span className="mt-3 block h-14 rounded-lg bg-black/[0.06]" />
+          <span className="mt-2 block h-2 w-3/4 rounded bg-black/10" />
+          <span className="mt-1.5 block h-2 w-2/3 rounded bg-black/10" />
+          <motion.span
+            initial={false}
+            animate={{ opacity: fixed ? 1 : 0, height: fixed ? 22 : 0, marginTop: fixed ? 12 : 0 }}
+            transition={{ duration: 0.4, ease: EASE }}
+            className="flex items-center justify-between overflow-hidden rounded-md bg-[#1F9D63]/12 px-2 text-[9.5px] font-semibold text-[#1F7A4F]"
+          >
+            <span>{tr('Delivery fee', 'رسوم التوصيل')}</span>
+            <span>SAR 15</span>
+          </motion.span>
+          <span className="absolute inset-x-3 bottom-3 grid h-7 place-items-center rounded-lg bg-[#151412] text-[10px] font-semibold text-white">{tr('Pay', 'ادفع')}</span>
+          {/* the question, pinned where it was asked */}
+          <motion.span
+            initial={false}
+            animate={{ opacity: asked && !fixed ? 1 : 0, scale: asked && !fixed ? 1 : 0.8 }}
+            transition={{ duration: 0.3 }}
+            className="absolute bottom-12 right-3 grid h-5 w-5 place-items-center rounded-full rounded-bl-none bg-[#2F6BFF] text-[10px] font-bold text-white"
+          >
+            ?
+          </motion.span>
+          <motion.span className="absolute" style={{ left: '30%', top: '30%' }} {...drift(PATH_A, 7)}>
+            <Cursor c={WHO.t2.c} label="2" />
+          </motion.span>
+          <motion.span className="absolute" style={{ left: '70%', top: '80%' }} {...drift(PATH_B, 9)}>
+            <Cursor c={WHO.t4.c} label="4" />
+          </motion.span>
+        </div>
+        {/* what's happening, newest at the bottom */}
+        <ol className="flex min-h-0 flex-col justify-end gap-2.5 overflow-hidden">
+          {shown.map((f, k) => {
+            const w = WHO[f.who];
+            return (
+              <motion.li key={k} layout initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, ease: EASE }} className="flex items-start gap-2">
+                {w.tool ? <Mark tool={w.tool} size={20} /> : <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full text-[9px] font-bold text-white" style={{ background: w.c }}>{tr(w.name[0], w.name[1]).slice(0, 1)}</span>}
+                <span className="min-w-0 text-[12px] leading-snug md:text-[13px]">
+                  <span className="font-semibold" style={{ color: w.tool ? undefined : w.c }}>
+                    {tr(w.name[0], w.name[1])}
+                  </span>{' '}
+                  <span className="text-black/70">{tr(f.text[0], f.text[1])}</span>
+                </span>
+              </motion.li>
+            );
+          })}
+          {n <= FEED.length && !reduce && (
+            <li className="flex items-center gap-1 pl-7 text-[11px] text-black/35">
+              {[0, 1, 2].map((d) => (
+                <motion.span key={d} className="h-1 w-1 rounded-full bg-black/35" animate={{ opacity: [0.2, 1, 0.2] }} transition={{ duration: 1, repeat: Infinity, delay: d * 0.2 }} />
+              ))}
+            </li>
+          )}
+        </ol>
+      </div>
+      {/* where the idea is: tested, and Build waits for it */}
+      <div className="border-t border-black/[0.07] px-4 py-3.5 md:px-5">
+        <ol className="grid grid-cols-4 gap-2">
+          {TRACK.map((st, k) => {
+            const done = k < 2;
+            const now = k === 2;
+            return (
+              <li key={k} className="flex flex-col gap-1.5">
+                <span className="h-[3px] rounded-full" style={{ background: done ? '#151412' : now ? '#1F9D63' : 'rgba(0,0,0,0.1)' }} />
+                <span className={`text-[11.5px] md:text-[12px] ${done ? 'text-black/70' : now ? 'font-semibold text-[#1F7A4F]' : 'text-black/35'}`}>
+                  {tr(st[0], st[1])}
+                  {k === 3 && <span className="hidden text-black/35 md:inline"> · {tr('waits for the test', 'ينتظر الاختبار')}</span>}
+                </span>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
+    </div>
+  );
+}
+
+function Cursor({ c, label }: { c: string; label: string }) {
+  return (
+    <span className="flex items-start">
+      <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden>
+        <path d="M1 1l11 5-5 1.5L5.5 13z" fill={c} stroke="white" strokeWidth="1.2" strokeLinejoin="round" />
+      </svg>
+      <span className="-ml-0.5 mt-2.5 rounded-full px-1.5 text-[9px] font-semibold leading-[14px] text-white" style={{ background: c }}>
+        {label}
+      </span>
+    </span>
+  );
+}
+
+/* one claim, three reasons, and the picture of the claim */
+function IntroPanel({ i, pos, on }: { i: number; pos: MotionValue<number>; on: boolean }) {
   const { tr } = useLang();
   return (
-    <Shell i={i} pos={pos} bg="#F2F0EA" ink="#151412" label={tr('Why hire me', 'لماذا توظفني')} className="flex flex-col justify-center">
-      <p className="mb-3 text-[15px] font-semibold text-black/55 md:mb-4">{tr('Why hire me', 'لماذا توظفني')}</p>
-      <h3 className="max-w-[18ch] text-[30px] leading-[1.04] md:text-[48px] lg:text-[60px]">{tr('I test ideas with a working prototype before anyone builds them.', 'أختبر الأفكار بنموذج يعمل قبل أن يبنيها أحد.')}</h3>
-      <ol className="mt-8 grid gap-5 md:mt-14 md:grid-cols-3 md:gap-10">
-        {WHY.map(([h, b], k) => (
-          <li key={k} className="border-t-2 border-black/80 pt-3 md:pt-4">
-            <p className="text-[17px] font-semibold leading-snug md:text-[20px]">{tr(h[0], h[1])}</p>
-            <p className="mt-1 text-[15px] leading-snug text-black/60 md:text-[16px]">{tr(b[0], b[1])}</p>
-          </li>
-        ))}
-      </ol>
+    <Shell i={i} pos={pos} bg="#F2F0EA" ink="#151412" label={tr('What I bring', 'ما أقدّمه')} className="grid grid-rows-[auto_minmax(0,1fr)] gap-6 md:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] md:grid-rows-1 md:gap-12">
+      <div className="flex min-w-0 flex-col justify-center">
+        <p className="mb-3 text-[15px] font-semibold text-black/55">{tr('What I bring', 'ما أقدّمه')}</p>
+        <h3 className="max-w-[18ch] text-[28px] leading-[1.05] md:text-[40px] lg:text-[48px]">{tr('I test ideas with a working prototype before anyone builds them.', 'أختبر الأفكار بنموذج يعمل قبل أن يبنيها أحد.')}</h3>
+        <ol className="mt-9 hidden gap-4 md:grid">
+          {WHY.map(([h, b], k) => (
+            <li key={k} className="border-t border-black/15 pt-3">
+              <p className="text-[16px] font-semibold leading-snug md:text-[17px]">{tr(h[0], h[1])}</p>
+              <p className="hidden text-[15px] leading-snug text-black/60 md:block">{tr(b[0], b[1])}</p>
+            </li>
+          ))}
+        </ol>
+      </div>
+      <div className="relative flex min-h-0 items-center [@media(max-height:760px)]:max-md:hidden" dir="ltr">
+        <LiveSession on={on} />
+      </div>
     </Shell>
   );
 }
