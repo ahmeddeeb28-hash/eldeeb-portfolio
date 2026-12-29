@@ -164,28 +164,28 @@ const DASH_STEPS: FocusStep[] = [
 
 const PROCESS: { t: string; d: string; out: string[] }[] = [
   {
-    t: 'Shared the diagnosis with the other teams',
-    d: 'I walked product, data and engineering through the problem as one story: the engine worked, but merchants could not see how it decided.',
+    t: 'I got three teams to see the same problem.',
+    d: 'I walked product, data and engineering through it as one story: the engine worked, but merchants couldn’t see how it decided.',
     out: ['Problem board', 'Trust ladder'],
   },
   {
-    t: 'Agreed the feature, its use and its impact',
-    d: 'Before any screen was final we agreed what the feature does, how a merchant uses it day to day, and how we would know it worked.',
+    t: 'We agreed what success meant before any screen was final.',
+    d: 'What the feature does, how a merchant uses it day to day, and the numbers that would tell us it worked.',
     out: ['Feature scope', 'Adoption', 'Impact metrics'],
   },
   {
-    t: 'Built the prototype with AI',
-    d: 'I built the clickable prototype with Claude: every flow, the mode selector and the dashboard as working screens. It is the prototype you can use on this page.',
+    t: 'I built the prototype with Claude.',
+    d: 'Every flow, the mode selector and the dashboard as working screens. It’s the prototype you can use further down this page.',
     out: ['Claude', 'Working prototype', 'All five flows'],
   },
   {
-    t: 'Tested it and fed back',
-    d: 'We tested the prototype flow by flow with the team. Every round of feedback became a named fix, so the design changed for a reason we could point to.',
+    t: 'We tested it flow by flow.',
+    d: 'Every round of feedback became a named fix, so each change had a reason we could point to.',
     out: ['Team feedback', 'Fix list'],
   },
   {
-    t: 'Handed over screens and the rules behind them',
-    d: 'The team kept building with four components, one status chip and four placement rules for every pop-up.',
+    t: 'I handed over the rules, not just the screens.',
+    d: 'Four components, one status chip and four placement rules for every pop-up, so the team could keep building.',
     out: ['4 components', '4 rules', '1 status system'],
   },
 ];
@@ -308,7 +308,7 @@ const DECISIONS: Decision[] = [
     before: { img: '/images/case-studies/sampo/iteration-params.webp', cap: 'Before: merchants set the engine’s own settings, from stock thresholds to markups of up to 900%.' },
     saw: 'Merchants think in goals, like winning back someone who looked twice. Every slider was a call they could not judge, so they made none.',
     chose: 'Named strategies, each saying when it acts, what it does and the result. The settings moved behind a mode, where Sampo sets them from the store’s data.',
-    kept: 'Merchants could choose by goal, and nothing was lost: Sampo still set the details from the store’s own data.',
+    kept: 'Merchants decide by goal, not by stock threshold. Hiding the settings cost nothing, because Sampo already set them from the store’s own data.',
     after: frame(<UnderstandView />),
     afterCap: 'After: each strategy is explained before the merchant is asked for anything.',
   },
@@ -318,7 +318,7 @@ const DECISIONS: Decision[] = [
     before: { img: '/images/case-studies/sampo/iteration-toggle.webp', cap: 'Before: one Enable switch and a single forecast of +28% revenue and +47% profit.' },
     saw: 'One number reads as a promise the engine can’t keep. One switch makes trying it feel permanent, so doing nothing stayed the safest choice.',
     chose: 'Three modes previewed against the store today, then a 21-day A/B test on real traffic that picks the winner. The forecast became a range, the switch became a trial.',
-    kept: 'The store’s own traffic settles the question, so merchants don’t have to believe a forecast, and trying it no longer feels permanent.',
+    kept: 'A forecast asks merchants to trust the engine. A test lets their own store answer, and a trial they can stop is safe to start.',
     after: frame(<PreviewView interactive={false} />, 'strategies', undefined, 830),
     canvasH: 830,
     afterCap: 'After: Careful, Balanced and High Impact, each previewed against the store before anything goes live.',
@@ -329,7 +329,7 @@ const DECISIONS: Decision[] = [
     beforeNote: 'Before: once a strategy went live, nothing in the store showed it was running, or whether it was working.',
     saw: 'After launch the strategy went silent. Nothing told the merchant whether it was working, or where it was touching their store.',
     chose: 'One status chip and one result that follow the strategy: on the dashboard, on the strategy itself, and on every product it prices.',
-    kept: 'Merchants see whether a strategy is working wherever they already are, without a separate reports page to find.',
+    kept: 'Merchants check results where they already work: the dashboard, the strategy, the product. A separate report page is one more place nobody opens.',
     after: frame(<ProductView />, 'products', 'app.sampo.ai/products/watch-series-7'),
     afterCap: 'After: each product page shows which strategy and mode are changing its price.',
   },
@@ -350,12 +350,12 @@ function DecisionsList() {
             {[
               ['The problem', d.saw],
               ['What I changed', d.chose],
-              ['Why?', d.kept],
+              ['Why we kept it', d.kept],
             ].map(([k, v], i) =>
               i === 2 ? (
-                <div key={k} className="rounded-2xl p-5 text-[#120F33]" style={{ background: ACCENT }}>
-                  <dt className="mb-1 text-2xl font-bold tracking-[-0.02em]">{k}</dt>
-                  <dd className="font-medium leading-relaxed">{v}</dd>
+                <div key={k}>
+                  <dt className="mb-2 text-xs" style={{ color: ACCENT }}>{k}</dt>
+                  <dd className="text-lg font-semibold leading-snug text-white">{v}</dd>
                 </div>
               ) : (
                 <div key={k}>
@@ -415,64 +415,75 @@ function DecisionsPinned() {
     setT(v - Math.floor(v));
   });
   const d = DECISIONS[k];
-  const lines: [string, string][] = [
+  // three beats per decision, each with the left column to itself
+  const beat = t < 0.3 ? 0 : t < 0.64 ? 1 : 2;
+  const BEATS: [string, string][] = [
     ['The problem', d.saw],
     ['What I changed', d.chose],
+    ['Why we kept it', d.kept],
   ];
-  const shown = t < 0.22 ? 1 : 2;
   return (
-    <div ref={wrap} className="relative" style={{ height: `${n * 170}svh` }}>
+    <div ref={wrap} className="relative" style={{ height: `${n * 210}svh` }}>
       <div className="sticky flex flex-col" style={{ top: PIN_TOP, height: `calc(100svh - ${PIN_TOP + 24}px)` }}>
-        <div className="mb-5 flex items-center gap-2" aria-hidden>
-          {DECISIONS.map((x, i) => (
-            <span key={x.n} className="h-[3px] flex-1 overflow-hidden rounded-full bg-white/10">
-              <span className="block h-full rounded-full" style={{ background: ACCENT, width: `${i < k ? 100 : i > k ? 0 : t * 100}%` }} />
-            </span>
-          ))}
+        <div className="mb-6 flex items-baseline gap-4">
+          <span className="text-sm tabular-nums text-white/40">
+            {d.n} / {String(n).padStart(2, '0')}
+          </span>
+          <AnimatePresence mode="wait">
+            <motion.h3
+              key={d.n}
+              className="text-2xl font-semibold tracking-[-0.02em] text-white xl:text-[34px]"
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -12 }}
+              transition={{ duration: 0.3 }}
+            >
+              {d.title}
+            </motion.h3>
+          </AnimatePresence>
         </div>
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={d.n}
-            className="flex min-h-0 flex-1 flex-col"
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -16 }}
-            transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-          >
-            <div className="mb-5 flex items-baseline gap-4">
-              <span className="text-2xl font-semibold tabular-nums" style={{ color: ACCENT }}>
-                {d.n}
-              </span>
-              <h3 className="text-2xl font-semibold tracking-[-0.02em] text-white xl:text-[34px]">{d.title}</h3>
-            </div>
-            <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,4fr)_minmax(0,8fr)] gap-8">
-              <dl className="flex flex-col gap-5">
-                {lines.map(([label, text], i) => (
-                  <motion.div
-                    key={label}
-                    initial={false}
-                    animate={{ opacity: i < shown ? 1 : 0.18, filter: i < shown ? 'blur(0px)' : 'blur(3px)' }}
-                    transition={{ duration: 0.4 }}
-                  >
-                    <dt className="mb-1.5 text-xs text-white/45">{label}</dt>
-                    <dd className="text-base leading-relaxed text-white/80 xl:text-[17px]">{text}</dd>
-                  </motion.div>
-                ))}
-              </dl>
-              <Wipe d={d} t={t} />
-            </div>
-          </motion.div>
-        </AnimatePresence>
+        <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,5fr)_minmax(0,7fr)] gap-10">
+          <div className="flex min-h-0 flex-col">
+            <ol className="mb-8 grid grid-cols-3 gap-3" aria-hidden>
+              {BEATS.map(([label], i) => (
+                <li key={label} className="text-[13px]" style={{ color: i === beat ? '#FFFFFF' : 'rgba(255,255,255,0.35)' }}>
+                  <span className="mb-2 block h-px" style={{ background: i <= beat ? ACCENT : 'rgba(255,255,255,0.15)' }} />
+                  {label}
+                </li>
+              ))}
+            </ol>
+            <AnimatePresence mode="wait">
+              <motion.div key={`${d.n}-${beat}`} initial="hide" animate="show" exit="out" >
+                <p className={`font-semibold leading-[1.18] tracking-[-0.02em] text-white ${beat === 2 ? 'text-[26px] xl:text-[30px]' : 'text-[20px] xl:text-[23px]'}`}>
+                  {BEATS[beat][1].split(' ').map((w, j) => (
+                    <motion.span
+                      key={j}
+                      className="inline-block"
+                      variants={{
+                        hide: { opacity: 0, y: '0.25em', filter: 'blur(8px)' },
+                        show: { opacity: 1, y: 0, filter: 'blur(0px)', transition: { duration: 0.5, delay: j * 0.025, ease: [0.22, 1, 0.36, 1] } },
+                        out: { opacity: 0, transition: { duration: 0.15 } },
+                      }}
+                    >
+                      {w}&nbsp;
+                    </motion.span>
+                  ))}
+                </p>
+              </motion.div>
+            </AnimatePresence>
+          </div>
+          <Wipe d={d} t={t} />
+        </div>
       </div>
     </div>
   );
 }
 
-/* the earlier design, with the shipped screen wiping across it */
+/* the earlier design, with the shipped screen wiping across it while
+   "What I changed" is on; nothing is ever laid over it */
 function Wipe({ d, t }: { d: Decision; t: number }) {
-  const w = Math.min(1, Math.max(0, (t - 0.22) / 0.33)); // 0 → 1 while "What I changed" lands
+  const w = Math.min(1, Math.max(0, (t - 0.32) / 0.26));
   const after = w > 0.5;
-  const why = t >= 0.6;
   // fit a box with the shipped screen's shape into whatever room is left
   const room = useRef<HTMLDivElement>(null);
   const [box, setBox] = useState({ w: 0, h: 0 });
@@ -492,15 +503,8 @@ function Wipe({ d, t }: { d: Decision; t: number }) {
     <figure className="flex min-h-0 min-w-0 flex-col">
       <div ref={room} className="relative min-h-0 flex-1">
         <div className="absolute inset-0 flex flex-col items-start">
-          <motion.div
-            className="relative rounded-[14px]"
-            style={{ width: box.w, height: box.h }}
-            initial={false}
-            animate={why ? { x: [0, -7, 6, -3, 0], rotate: [0, -0.4, 0.3, 0] } : { x: 0, rotate: 0 }}
-            transition={{ duration: 0.38, delay: why ? 0.12 : 0 }}
-          >
-            <div className="absolute inset-0 overflow-hidden rounded-[14px]">
-            <div className="absolute inset-0 overflow-hidden rounded-[14px] border border-white/10 bg-white/[0.03]">
+          <div className="relative overflow-hidden rounded-[14px] border border-white/10" style={{ width: box.w, height: box.h }}>
+            <div className="absolute inset-0 bg-white/[0.03]">
               {d.before ? (
                 <img src={d.before.img} alt={d.before.cap} className="block h-full w-full object-cover object-top opacity-80 grayscale-[35%]" />
               ) : (
@@ -509,40 +513,12 @@ function Wipe({ d, t }: { d: Decision; t: number }) {
                 </div>
               )}
             </div>
-            <div className="absolute inset-0 overflow-hidden rounded-[14px]" style={{ clipPath: `inset(0 0 0 ${(1 - w) * 100}%)` }}>
-              <div className="origin-top-left">{d.after}</div>
+            <div className="absolute inset-0" style={{ clipPath: `inset(0 0 0 ${(1 - w) * 100}%)` }}>
+              {d.after}
             </div>
-            {w > 0 && w < 1 && (
-              <span aria-hidden className="absolute inset-y-0 w-[2px] rounded-full" style={{ left: `${(1 - w) * 100}%`, background: ACCENT }} />
-            )}
-            <span className="absolute bottom-3 left-3 rounded-full bg-black/75 px-3 py-1 text-xs text-white">{after ? 'After' : 'Before'}</span>
-            </div>
-            <motion.div
-              aria-hidden
-              className="pointer-events-none absolute inset-0 rounded-[14px] bg-black"
-              initial={false}
-              animate={{ opacity: why ? 0.35 : 0 }}
-              transition={{ duration: 0.25 }}
-            />
-            <AnimatePresence>
-              {why && (
-                <motion.div
-                  key="why"
-                  role="note"
-                  className="absolute bottom-6 -right-5 w-[min(340px,62%)] rounded-[20px] p-6 text-[#120F33] shadow-[0_28px_60px_-18px_rgba(0,0,0,0.75)]"
-                  style={{ background: ACCENT, transformOrigin: '85% 100%' }}
-                  initial={{ opacity: 0, scale: 0.35, rotate: -10, y: 40 }}
-                  animate={{ opacity: 1, scale: 1, rotate: -2.5, y: 0 }}
-                  exit={{ opacity: 0, scale: 0.8, y: 20, transition: { duration: 0.18 } }}
-                  transition={{ type: 'spring', stiffness: 520, damping: 17, mass: 0.9 }}
-                >
-                  <p className="mb-2 text-[40px] font-bold leading-none tracking-[-0.04em]">Why?</p>
-                  <p className="text-base font-medium leading-snug xl:text-[17px]">{d.kept}</p>
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </motion.div>
-          <figcaption className="mt-3 text-sm leading-snug text-white/60" style={{ maxWidth: box.w }}>
+            {w > 0 && w < 1 && <span aria-hidden className="absolute inset-y-0 w-[2px]" style={{ left: `${(1 - w) * 100}%`, background: ACCENT }} />}
+          </div>
+          <figcaption className="mt-3 text-sm leading-snug text-white/55" style={{ maxWidth: box.w }}>
             {after ? d.afterCap : (d.before?.cap ?? d.beforeNote)}
           </figcaption>
         </div>
@@ -574,46 +550,24 @@ function ProcessPinned() {
   const { scrollYProgress: p } = useScroll({ target: wrap, container: root ?? undefined, offset: ['start start', 'end end'] });
   const n = PROCESS.length;
   const pos = useTransform(p, (v) => Math.min(n - 0.0001, Math.max(0, v * n)));
-  const fill = useTransform(p, [0, 1], [0, 1]);
   const [k, setK] = useState(0);
   useMotionValueEvent(pos, 'change', (v) => setK(Math.floor(v)));
-  const go = (i: number) => {
-    const el = wrap.current;
-    const sc = root?.current;
-    if (!el || !sc) return;
-    const top = el.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop;
-    sc.scrollTo({ top: top + ((i + 0.35) / n) * (el.offsetHeight - sc.clientHeight), behavior: 'smooth' });
-  };
   return (
-    <div ref={wrap} className="relative" style={{ height: `${n * 110}svh` }}>
-      <div
-        className="sticky grid grid-cols-[minmax(0,4fr)_minmax(0,8fr)] gap-8"
-        style={{ top: PIN_TOP, height: `calc(100svh - ${PIN_TOP + 24}px)` }}
-      >
-        <ol className="relative flex flex-col justify-center gap-1 pl-6" aria-label="Process steps">
-          <span aria-hidden className="absolute bottom-6 left-0 top-6 w-[2px] rounded-full bg-white/10" />
-          <motion.span aria-hidden className="absolute bottom-6 left-0 top-6 w-[2px] origin-top rounded-full" style={{ background: ACCENT, scaleY: fill }} />
+    <div ref={wrap} className="relative" style={{ height: `${n * 120}svh` }}>
+      <div className="sticky flex flex-col" style={{ top: PIN_TOP, height: `calc(100svh - ${PIN_TOP + 24}px)` }}>
+        <div className="mb-8 flex items-center gap-5 text-sm text-white/40">
+          <span className="tabular-nums">
+            <span className="text-white">{String(k + 1).padStart(2, '0')}</span> / {String(n).padStart(2, '0')}
+          </span>
+          <div className="flex flex-1 gap-1.5" aria-hidden>
+            {PROCESS.map((x, i) => (
+              <Seg key={x.t} i={i} pos={pos} />
+            ))}
+          </div>
+        </div>
+        <div className="relative min-h-0 flex-1">
           {PROCESS.map((x, i) => (
-            <li key={x.t}>
-              <button type="button" onClick={() => go(i)} aria-current={i === k ? 'step' : undefined} className="block w-full py-3 text-left">
-                <span className="mr-3 text-sm font-semibold tabular-nums" style={{ color: i <= k ? ACCENT : 'rgba(255,255,255,0.3)' }}>
-                  {String(i + 1).padStart(2, '0')}
-                </span>
-                <motion.span
-                  className="text-[17px] font-semibold leading-snug xl:text-lg"
-                  initial={false}
-                  animate={{ color: i === k ? '#FFFFFF' : i < k ? 'rgba(255,255,255,0.55)' : 'rgba(255,255,255,0.3)' }}
-                  transition={{ duration: 0.3 }}
-                >
-                  {x.t}
-                </motion.span>
-              </button>
-            </li>
-          ))}
-        </ol>
-        <div className="relative min-h-0">
-          {PROCESS.map((x, i) => (
-            <ProcessLayer key={x.t} i={i} pos={pos} on={i === k} d={x.d} out={x.out} visual={PROCESS_VISUALS[i]} />
+            <ProcessStep key={x.t} i={i} pos={pos} on={i === k} t={x.t} d={x.d} visual={PROCESS_VISUALS[i]} />
           ))}
         </div>
       </div>
@@ -621,52 +575,52 @@ function ProcessPinned() {
   );
 }
 
-function ProcessLayer({ i, pos, on, d, out, visual }: { i: number; pos: MotionValue<number>; on: boolean; d: string; out: string[]; visual: ReactNode }) {
+function Seg({ i, pos }: { i: number; pos: MotionValue<number> }) {
+  const f = useTransform(pos, [i, i + 1], [0, 1]);
+  return (
+    <span className="h-[2px] flex-1 overflow-hidden bg-white/12">
+      <motion.span className="block h-full origin-left" style={{ background: ACCENT, scaleX: f }} />
+    </span>
+  );
+}
+
+/* one step: its statement in big type, written in by the scroll, then
+   the detail and the picture. The step leaves upward as the next arrives */
+function ProcessStep({ i, pos, on, t, d, visual }: { i: number; pos: MotionValue<number>; on: boolean; t: string; d: string; visual: ReactNode }) {
   const first = i === 0;
   const last = i === PROCESS.length - 1;
-  // in over the first fifth of its step, out over the last fifth: always moving with the scroll
-  const at = [i - 0.02, i + 0.14, i + 0.82, i + 0.97];
+  const at = [i - 0.02, i + 0.1, i + 0.86, i + 0.98];
   const opacity = useTransform(pos, at, [first ? 1 : 0, 1, 1, last ? 1 : 0]);
-  const y = useTransform(pos, at, [first ? 0 : 70, 0, 0, last ? 0 : -50]);
-  const scale = useTransform(pos, at, [first ? 1 : 0.94, 1, 1, last ? 1 : 0.97]);
-  const words = d.split(' ');
+  const y = useTransform(pos, at, [first ? 0 : 60, 0, 0, last ? 0 : -60]);
+  const restO = useTransform(pos, [i + 0.12, i + 0.26], [first ? 1 : 0, 1]);
+  const restY = useTransform(pos, [i + 0.12, i + 0.26], [first ? 0 : 24, 0]);
+  const words = t.split(' ');
   return (
-    <motion.div className="absolute inset-0 flex flex-col" style={{ opacity, y, scale, pointerEvents: on ? 'auto' : 'none' }} aria-hidden={!on}>
-      <div className="min-h-0 flex-1 overflow-hidden rounded-[22px] border border-white/10 bg-white/[0.03] p-4">{visual}</div>
-      <p className="mt-5 max-w-3xl text-[17px] leading-relaxed text-white xl:text-lg" aria-label={d}>
+    <motion.div className="absolute inset-0 flex flex-col" style={{ opacity, y, pointerEvents: on ? 'auto' : 'none' }} aria-hidden={!on}>
+      <h3 className="mb-8 max-w-[22ch] text-4xl font-semibold leading-[1.05] tracking-[-0.035em] text-white xl:text-[56px]" aria-label={t}>
         {words.map((w, j) => (
-          <Word key={j} pos={pos} at={i + 0.05 + (j / words.length) * 0.5} first={first}>
+          <ScrubWord key={j} pos={pos} at={i + 0.03 + (j / words.length) * 0.14} first={first}>
             {w}
-          </Word>
+          </ScrubWord>
         ))}
-      </p>
-      <div className="mt-3 flex flex-wrap gap-2">
-        {out.map((o, j) => (
-          <Chip key={o} pos={pos} at={i + 0.45 + j * 0.08} first={first}>
-            {o}
-          </Chip>
-        ))}
-      </div>
+      </h3>
+      <motion.div className="grid min-h-0 flex-1 grid-cols-[minmax(0,4fr)_minmax(0,8fr)] gap-10" style={{ opacity: restO, y: restY }}>
+        <p className="max-w-[34ch] text-lg leading-relaxed text-white/65">{d}</p>
+        <div className="min-h-0 overflow-hidden rounded-[18px]">{visual}</div>
+      </motion.div>
     </motion.div>
   );
 }
 
-/* one word of a step's line, brightening as the scroll reaches it */
-function Word({ pos, at, first, children }: { pos: MotionValue<number>; at: number; first: boolean; children: string }) {
-  const o = useTransform(pos, [at - 0.06, at], [first && at < 0.06 ? 1 : 0.15, 1]);
+/* a word of a statement, from blurred to sharp as the scroll reaches it */
+function ScrubWord({ pos, at, first, children }: { pos: MotionValue<number>; at: number; first: boolean; children: string }) {
+  const from = first && at < 0.06 ? 1 : 0.12;
+  const o = useTransform(pos, [at - 0.05, at], [from, 1]);
+  const blur = useTransform(pos, [at - 0.05, at], [from === 1 ? 0 : 6, 0], { clamp: true });
+  const filter = useTransform(blur, (b) => `blur(${b}px)`);
   return (
-    <motion.span aria-hidden style={{ opacity: o }}>
-      {children}{' '}
-    </motion.span>
-  );
-}
-
-function Chip({ pos, at, first, children }: { pos: MotionValue<number>; at: number; first: boolean; children: string }) {
-  const o = useTransform(pos, [at - 0.06, at], [first && at < 0.06 ? 1 : 0, 1]);
-  const y = useTransform(pos, [at - 0.06, at], [8, 0]);
-  return (
-    <motion.span style={{ opacity: o, y }} className="rounded-full border border-white/15 px-3 py-1 text-[13px] text-white/75">
-      {children}
+    <motion.span aria-hidden className="inline-block" style={{ opacity: o, filter }}>
+      {children}&nbsp;
     </motion.span>
   );
 }
