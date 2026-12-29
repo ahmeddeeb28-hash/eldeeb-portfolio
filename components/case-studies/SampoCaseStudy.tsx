@@ -1,4 +1,5 @@
-import { motion, AnimatePresence, useMotionValueEvent, useReducedMotion, useScroll, useTransform, type MotionValue } from 'motion/react';
+import { motion, AnimatePresence, useMotionValue, useMotionValueEvent, useReducedMotion, useScroll, useSpring, useTransform, type MotionValue } from 'motion/react';
+import { ChevronsLeftRight } from 'lucide-react';
 import { useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { CaseShell, CaseScrollRoot } from './_shared/CaseShell';
 import { ChapterTitle } from './_shared/ChapterTitle';
@@ -391,19 +392,13 @@ function DecisionsPinned() {
   const pos = useTransform(p, (v) => Math.min(n - 0.0001, Math.max(0, v * n)));
   const [k, setK] = useState(0);
   const [t, setT] = useState(0);
-  // a click on Before or After holds until the scroll moves on to the next part
-  const [pick, setPick] = useState<null | 'before' | 'after'>(null);
   useMotionValueEvent(pos, 'change', (v) => {
     const nk = Math.floor(v);
     const nt = v - nk;
-    const part = (x: number) => (x < 0.3 ? 0 : x < 0.64 ? 1 : 2);
-    if (nk !== k || part(nt) !== part(t)) setPick(null);
     setK(nk);
     setT(nt);
   });
   const d = DECISIONS[k];
-  const scrollAfter = t >= 0.4;
-  const showAfter = pick ? pick === 'after' : scrollAfter;
   const STORY: [string, string][] = [
     ['Before', d.saw],
     ['After', d.chose],
@@ -438,7 +433,7 @@ function DecisionsPinned() {
                 {STORY.map(([label, text], i) => (
                   <li key={label} className="relative transition-opacity duration-500" style={{ opacity: lit(i) ? 1 : 0.25 }}>
                     <span aria-hidden className="absolute -left-[29px] top-1.5 h-[9px] w-[9px] rounded-full transition-colors duration-500" style={{ background: lit(i) ? ACCENT : '#2a2a2a' }} />
-                    <p className="mb-1 text-[13px] text-white/45">{label}</p>
+                    <p className="mb-1.5 text-[16px] font-semibold" style={{ color: i === 0 ? '#FF8A8A' : ACCENT }}>{label}</p>
                     <p className="text-[17px] leading-snug text-white/85">{text}</p>
                   </li>
                 ))}
@@ -450,7 +445,7 @@ function DecisionsPinned() {
                 transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
                 style={{ background: 'rgba(139,133,255,0.10)', boxShadow: `inset 3px 0 0 ${ACCENT}` }}
               >
-                <p className="mb-1.5 text-[13px]" style={{ color: ACCENT }}>
+                <p className="mb-1.5 text-[16px] font-semibold" style={{ color: ACCENT }}>
                   Why we kept it
                 </p>
                 <p className="text-[20px] font-semibold leading-snug text-white">{d.kept}</p>
@@ -458,38 +453,38 @@ function DecisionsPinned() {
             </motion.div>
           </AnimatePresence>
         </div>
-        {/* right: the screen, with a real Before / After switch */}
-        <div className="flex min-h-0 flex-col items-center pt-12">
-          <div className="mb-4 flex rounded-full bg-white/[0.07] p-1 text-sm" role="tablist" aria-label="Compare">
-            {(['before', 'after'] as const).map((v) => {
-              const on = (v === 'after') === showAfter;
-              return (
-                <button
-                  key={v}
-                  type="button"
-                  role="tab"
-                  aria-selected={on}
-                  onClick={() => setPick(v)}
-                  className="relative w-[110px] rounded-full py-2 font-medium transition-colors duration-300"
-                  style={{ color: on ? '#120F33' : 'rgba(255,255,255,0.6)' }}
-                >
-                  {on && <motion.span layoutId="ba-pill" className="absolute inset-0 rounded-full" style={{ background: v === 'after' ? ACCENT : '#FFFFFF' }} transition={{ type: 'spring', stiffness: 420, damping: 34 }} />}
-                  <span className="relative">{v === 'before' ? 'Before' : 'After'}</span>
-                </button>
-              );
-            })}
-          </div>
-          <Wipe d={d} after={showAfter} />
+        {/* right: the screen, compared at a seam the scroll moves and you can drag */}
+        <div className="flex min-h-0 flex-col">
+          <Compare d={d} auto={100 - Math.min(1, Math.max(0, (t - 0.3) / 0.3)) * 100} reset={`${d.n}-${t < 0.3 ? 0 : t < 0.64 ? 1 : 2}`} />
         </div>
       </div>
     </div>
   );
 }
 
-/* the earlier design under the shipped one; switching wipes across */
-function Wipe({ d, after }: { d: Decision; after: boolean }) {
+/* the earlier design and the shipped one, split at a seam. The scroll
+   sweeps the seam across; drag the handle or tap a tag to take over,
+   until the scroll moves on to the next part */
+function Compare({ d, auto, reset }: { d: Decision; auto: number; reset: string }) {
   const room = useRef<HTMLDivElement>(null);
-  const [box, setBox] = useState({ w: 0, h: 0 });
+  const box = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState({ w: 0, h: 0 });
+  const held = useRef(false);
+  const drag = useRef(false);
+  const seam = useMotionValue(auto);
+  const smooth = useSpring(seam, { stiffness: 260, damping: 32 });
+  const clip = useTransform(smooth, (v) => `inset(0 ${100 - v}% 0 0)`);
+  const left = useTransform(smooth, (v) => `${v}%`);
+  const beforeTag = useTransform(smooth, [6, 16], [0, 1]);
+  const afterTag = useTransform(smooth, [84, 94], [1, 0]);
+  const [isAfter, setIsAfter] = useState(auto < 50);
+  useMotionValueEvent(smooth, 'change', (v) => setIsAfter(v < 50));
+  useEffect(() => {
+    held.current = false;
+  }, [reset]);
+  useEffect(() => {
+    if (!held.current) seam.set(auto);
+  }, [auto, seam]);
   useEffect(() => {
     const el = room.current;
     if (!el) return;
@@ -497,35 +492,96 @@ function Wipe({ d, after }: { d: Decision; after: boolean }) {
     const ro = new ResizeObserver(([e]) => {
       const { width: W, height: H } = e.contentRect;
       const bw = Math.min(W, H * A);
-      setBox({ w: bw, h: bw / A });
+      setSize({ w: bw, h: bw / A });
     });
     ro.observe(el);
     return () => ro.disconnect();
   }, [d.canvasH]);
+  const take = (v: number) => {
+    held.current = true;
+    seam.set(Math.max(0, Math.min(100, v)));
+  };
+  const moveTo = (x: number) => {
+    const r = box.current!.getBoundingClientRect();
+    take(((x - r.left) / r.width) * 100);
+  };
+  const tag = 'absolute bottom-4 rounded-full px-3 py-1.5 text-[12px] font-semibold whitespace-nowrap shadow-[0_6px_16px_-6px_rgba(0,0,0,0.6)] transition-transform hover:scale-105';
   return (
-    <figure ref={room} className="relative min-h-0 w-full flex-1">
-      <div className="absolute inset-0 flex items-center justify-center pb-10">
-        <div className="relative overflow-hidden rounded-[16px] border border-white/10 shadow-[0_40px_80px_-40px_rgba(0,0,0,0.9)]" style={{ width: box.w, height: box.h }}>
-          <div className="absolute inset-0 bg-[#141414]">
+    <figure className="flex min-h-0 w-full flex-1 flex-col">
+      {/* which side you're looking at, in large type */}
+      <div className="mb-4 flex h-[48px] items-end justify-between">
+        <AnimatePresence mode="wait">
+          <motion.p
+            key={isAfter ? 'a' : 'b'}
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -12 }}
+            transition={{ duration: 0.22 }}
+            className="text-[40px] font-semibold leading-none tracking-[-0.03em]"
+            style={{ color: isAfter ? ACCENT : '#FF8A8A' }}
+          >
+            {isAfter ? 'After' : 'Before'}
+          </motion.p>
+        </AnimatePresence>
+        <p className="text-sm text-white/40">Drag the handle to compare</p>
+      </div>
+      <div ref={room} className="relative min-h-0 w-full flex-1">
+      <div className="absolute inset-0 flex items-start justify-center">
+        <div
+          ref={box}
+          className="relative cursor-ew-resize select-none"
+          style={{ width: size.w, height: size.h, touchAction: 'pan-y' }}
+          onPointerDown={(e) => {
+            if ((e.target as HTMLElement).closest('[data-tag]')) return;
+            drag.current = true;
+            e.currentTarget.setPointerCapture(e.pointerId);
+            if (!(e.target as HTMLElement).closest('[data-handle]')) moveTo(e.clientX);
+          }}
+          onPointerMove={(e) => drag.current && moveTo(e.clientX)}
+          onPointerUp={() => (drag.current = false)}
+          onPointerCancel={() => (drag.current = false)}
+        >
+          <div className="absolute inset-0 overflow-hidden rounded-[16px] border border-white/10 shadow-[0_40px_80px_-40px_rgba(0,0,0,0.9)]">
+          <div className="pointer-events-none absolute inset-0" role="img" aria-label={d.afterCap}>
+            {d.after}
+          </div>
+          <motion.div className="pointer-events-none absolute inset-0 bg-[#141414]" style={{ clipPath: clip }} role="img" aria-label={d.before?.cap ?? d.beforeNote}>
             {d.before ? (
-              <img src={d.before.img} alt={d.before.cap} className="block h-full w-full object-cover object-top" />
+              <img src={d.before.img} alt="" className="block h-full w-full object-cover object-top" />
             ) : (
               <div className="grid h-full place-items-center p-10">
-                <p className="max-w-[28ch] text-center text-xl leading-snug text-white/45">{d.beforeNote}</p>
+                <p className="max-w-[28ch] text-center text-xl leading-snug text-white/50">{d.beforeNote}</p>
               </div>
             )}
+          </motion.div>
           </div>
-          <motion.div
-            className="absolute inset-0"
-            initial={false}
-            animate={{ clipPath: after ? 'inset(0% 0% 0% 0%)' : 'inset(0% 0% 0% 100%)' }}
-            transition={{ duration: 0.7, ease: [0.65, 0, 0.35, 1] }}
-          >
-            {d.after}
+          <motion.div data-handle className="absolute inset-y-0 -ml-5 w-10" style={{ left }}>
+            <span className="absolute inset-y-0 left-1/2 -ml-px w-[2px] bg-white shadow-[0_0_12px_rgba(0,0,0,0.35)]" />
+            <motion.button data-tag type="button" onClick={() => take(100)} className={`${tag} right-[calc(50%+10px)] bg-[#0F0F12] text-white`} style={{ opacity: beforeTag }}>
+              Before
+            </motion.button>
+            <motion.button data-tag type="button" onClick={() => take(0)} className={`${tag} left-[calc(50%+10px)] text-[#120F33]`} style={{ opacity: afterTag, background: ACCENT }}>
+              After
+            </motion.button>
+            <span
+              role="slider"
+              tabIndex={0}
+              aria-label="Drag to compare before and after"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuetext="Before on the left, after on the right"
+              onKeyDown={(e) => {
+                if (e.key === 'ArrowLeft') take(seam.get() - 5);
+                if (e.key === 'ArrowRight') take(seam.get() + 5);
+              }}
+              className="absolute left-1/2 top-1/2 grid h-11 w-11 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-white text-[#120F33] shadow-[0_6px_20px_-4px_rgba(0,0,0,0.5),0_0_0_4px_rgba(255,255,255,0.25)] transition-transform hover:scale-105 active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#8B85FF]"
+            >
+              <ChevronsLeftRight className="h-5 w-5" strokeWidth={2.25} />
+            </span>
           </motion.div>
         </div>
       </div>
-      <figcaption className="sr-only">{after ? d.afterCap : (d.before?.cap ?? d.beforeNote)}</figcaption>
+      </div>
     </figure>
   );
 }
