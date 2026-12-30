@@ -27,6 +27,7 @@ export function BrandsStats() {
   const { tr } = useLang();
   return (
     <section
+      id="brands"
       className="relative px-6"
       style={{
         background: "#000000",

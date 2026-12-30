@@ -1,13 +1,15 @@
 /* ────────────────────────────────────────────────────────────────────────────
  * SectionHeader: the one section heading used across the site.
  * A two-tone h2 (statement in white, closing phrase in grey) with an
- * optional subtitle underneath.
+ * optional subtitle underneath. The heading lights up word by word as it
+ * scrolls in, like the bio in the opening.
  * ──────────────────────────────────────────────────────────────────────── */
 
-import { motion } from 'motion/react';
-import type { CSSProperties, ReactNode } from 'react';
+import { motion, useReducedMotion, useScroll } from 'motion/react';
+import { useRef, type CSSProperties, type ReactNode } from 'react';
 import { ds } from '../styles/designSystem';
 import { useLang } from '../lib/i18n';
+import { LitWords } from './home/LitWords';
 
 export interface SectionHeaderProps {
   /** Ignored. Kept so older call sites still compile; headings have no eyebrow. */
@@ -42,6 +44,11 @@ export function SectionHeader({
 }: SectionHeaderProps) {
   const isCenter = align === 'center';
   const { isAr } = useLang();
+  const reduced = useReducedMotion();
+  const head = useRef<HTMLHeadingElement>(null);
+  const { scrollYProgress } = useScroll({ target: head, offset: ['start 0.95', 'start 0.6'] });
+  const lit = (part: ReactNode, from: number, to: number) =>
+    typeof part === 'string' && !reduced ? <LitWords text={part} progress={scrollYProgress} from={from} to={to} /> : part;
 
   return (
     <motion.div
@@ -63,6 +70,7 @@ export function SectionHeader({
       }}
     >
       <h2
+        ref={head}
         id={id}
         style={{
           fontFamily: "'Inter Tight', Inter, system-ui, -apple-system, sans-serif",
@@ -75,11 +83,11 @@ export function SectionHeader({
           textWrap: 'balance',
         }}
       >
-        {title}
+        {lit(title, 0, flourish ? 0.6 : 1)}
         {flourish && (
           <>
             {' '}
-            <span style={{ color: 'rgba(255,255,255,0.42)' }}>{flourish}</span>
+            <span style={{ color: 'rgba(255,255,255,0.42)' }}>{lit(flourish, 0.4, 1)}</span>
           </>
         )}
       </h2>

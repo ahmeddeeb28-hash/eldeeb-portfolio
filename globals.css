@@ -306,3 +306,12 @@ html[lang="ar"] body :is(.text-\[12px\], .text-\[13px\], [style*="font-size: 12p
 html[lang="ar"] body :is(h1, h2, h3):not([dir="ltr"]):not([dir="ltr"] *) {
   text-wrap: balance;
 }
+
+/* the scroll hint under the opening: a short mark running down its line */
+.hero-hint {
+  animation: hero-hint 1.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+@keyframes hero-hint {
+  from { transform: translateY(-100%); }
+  to { transform: translateY(280%); }
+}

@@ -14,6 +14,9 @@ import { scrollToSection, scrollToTop } from './lib/scrollToSection';
 import { track, trackPage } from './lib/analytics';
 import { applyMeta } from './lib/seo';
 import { ConsentBanner } from './components/ConsentBanner';
+import { PageRuler } from './components/home/PageRuler';
+import { changePage, revealPage } from './components/home/pageTransition';
+import { startHomeScroll } from './lib/homeScroll';
 
 /* The About page is the heaviest view on the site and only opens
    on demand, so it ships as its own chunk. */
@@ -103,24 +106,32 @@ export default function App() {
     const handlePopState = () => {
       pushedEntries.current = Math.max(0, pushedEntries.current - 1);
       setRoute(parseRoute(window.location.pathname));
+      revealPage();
     };
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
 
-  const navigate = (next: Route) => {
-    window.history.pushState({ view: next.view }, '', routeToPath(next));
-    pushedEntries.current += 1;
-    setRoute(next);
-  };
+  /* The home page eases its scrolling only while it is the view on
+     screen; case studies and pages run their own (see CaseShell). */
+  useEffect(() => (overlayOpen ? undefined : startHomeScroll()), [overlayOpen]);
+
+  const navigate = (next: Route) =>
+    changePage(() => {
+      window.history.pushState({ view: next.view }, '', routeToPath(next));
+      pushedEntries.current += 1;
+      setRoute(next);
+    });
 
   const goHome = () => {
     if (pushedEntries.current > 0) {
       window.history.back();
       return;
     }
-    window.history.replaceState({ view: 'home' }, '', '/');
-    setRoute({ view: 'home' });
+    changePage(() => {
+      window.history.replaceState({ view: 'home' }, '', '/');
+      setRoute({ view: 'home' });
+    });
   };
 
   const openProject = (id: string) => {
@@ -202,6 +213,7 @@ export default function App() {
         <ProofOfPresence onOpenPodcastPage={openPodcastPage} />
         <Articles />
         <Footer onOpenAboutPage={openAboutPage} onOpenPodcastPage={openPodcastPage} onOpenConnectPage={openConnectPage} />
+        <PageRuler />
       </main>
       <ConsentBanner />
     </div>
