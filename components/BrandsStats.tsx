@@ -21,6 +21,7 @@ const brandLogos: { name: string; src: string; ratio: number }[] = [
   { name: 'Zyda',                     src: '/images/brands/Group 1000005970.png', ratio: 3.49 },
   { name: 'Sary',                     src: '/images/brands/image 8.png', ratio: 2.68 },
   { name: 'Majara',                   src: '/images/brands/image 6.png', ratio: 1.38 },
+  { name: 'Ministry of Education, Kingdom of Bahrain', src: '/images/brands/bahrain-education.png', ratio: 6.14 },
   { name: 'Auto Store',               src: '/images/brands/Layer 2.png', ratio: 3.1 },
   { name: 'Elcoach',                  src: '/images/brands/image 13.png', ratio: 3.06 },
   { name: 'Harvard Business Review',  src: '/images/brands/Group 1000005971.png', ratio: 1.01 },
@@ -35,7 +36,7 @@ const brandLogos: { name: string; src: string; ratio: number }[] = [
    wall. A light then crosses the wall and leaves every logo bright. All of
    them stay in view, drawn in white so they read as one set. */
 const WHITE = 'brightness(0) invert(1)';
-const ROWS = { wide: [4, 5, 4], narrow: [3, 2, 3, 2, 3] };
+const ROWS = { wide: [5, 4, 5], narrow: [3, 3, 2, 1, 2, 3] };
 const DEPTH = [2.1, 2.9, 1.8, 2.5, 1.9, 2.6, 3.2, 2, 2.8, 1.8, 2.3, 2.7, 2.1];
 
 const settle = (v: number) => 1 - Math.pow(1 - clamp01(v), 3);
@@ -64,6 +65,8 @@ function Logo({ brand, i, p, still, stage }: { brand: (typeof brandLogos)[number
     return () => ro.disconnect();
   }, [stage, still]);
 
+  // a very long logo gets a wider place, so its small lettering can be read
+  const wideMark = brand.ratio > 6;
   const near = DEPTH[i % DEPTH.length];
   const back = useTransform(p, (v) => settle((v - 0.13 - (i % 5) * 0.02) / 0.5));
   const scale = useTransform(back, (b) => 1 / (1 / near + (1 - 1 / near) * b));
@@ -71,13 +74,13 @@ function Logo({ brand, i, p, still, stage }: { brand: (typeof brandLogos)[number
   const y = useTransform(scale, (s) => at.y * (s - 1));
   const opacity = useTransform([back, p], ([b, v]: number[]) => clamp01(b * 2.4 - 0.25) * (0.6 + 0.4 * clamp01((v - 0.6 - at.across * 0.16) / 0.08)));
   return (
-    <motion.li ref={ref} className="grid h-[clamp(64px,12svh,164px)] md:h-[clamp(76px,15svh,164px)] w-[30%] max-w-[230px] place-items-center md:w-[18%]" style={still ? undefined : { x, y, scale, opacity }}>
+    <motion.li ref={ref} className={`grid h-[clamp(56px,10.4svh,164px)] place-items-center md:h-[clamp(76px,15svh,164px)] ${wideMark ? 'w-[72%] max-w-[400px] md:w-[30%]' : 'w-[30%] max-w-[230px] md:w-[18%]'}`} style={still ? undefined : { x, y, scale, opacity }}>
       <img
         src={brand.src}
         alt={brand.name}
         draggable={false}
         className="max-w-[88%] object-contain [--s:50px] md:[--s:clamp(66px,7vw,112px)]"
-        style={{ width: `calc(var(--s) * ${Math.sqrt(brand.ratio).toFixed(2)})`, filter: WHITE }}
+        style={{ width: `calc(var(--s) * ${(wideMark ? 3.6 : Math.sqrt(brand.ratio)).toFixed(2)})`, filter: WHITE }}
       />
     </motion.li>
   );
