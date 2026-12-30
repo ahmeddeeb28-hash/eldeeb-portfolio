@@ -4,10 +4,12 @@ import { MousePointerClick } from 'lucide-react';
 import { CaseShell } from './_shared/CaseShell';
 import { ChapterTitle } from './_shared/ChapterTitle';
 import { CaseFilm, UseCaseExplorer, reveal, type UseCase as BaseUseCase } from './_shared/CaseBits';
-import { PinnedCompare, PinnedSteps, type CompareItem, type StoryStep } from './_shared/ScrollStory';
+import { PinnedCompare, type CompareItem, type StoryStep } from './_shared/ScrollStory';
 import type { Chapter, CaseStudyComponentProps } from './_shared/types';
 import { MarqueeGallery, type Screen } from './_shared/MarqueeGallery';
 import { SaryCover } from './sary/SaryCover';
+import { FocusWords } from './_shared/FocusWords';
+import { ProblemSteps } from './_shared/ProblemSteps';
 import { DiscoveryBoard, MissingBoard, OrdersBoard, SearchBoard } from './sary/ProblemStory';
 import { RetentionFunnel } from './sary/RetentionFunnel';
 import { BannerWall, CampaignStage } from './sary/SaryCampaigns';
@@ -215,16 +217,9 @@ export function SaryCaseStudy({ onBack, onNext }: CaseStudyComponentProps) {
         {/* ── 02 PROBLEM ── */}
         <ChapterTitle chapter={CHAPTERS[1]} tone="red" />
         <section id="problem" className="mb-24 scroll-mt-24">
-          <motion.div {...reveal} className="mb-16 max-w-3xl">
-            <p className="text-[#FF8A8A] text-xs font-semibold mb-4">Problem statement</p>
-            <p className="text-white text-2xl md:text-[34px] font-bold leading-[1.15] tracking-tight">
-              Stores that order the same basket every week had to build it from scratch every time.
-            </p>
-          </motion.div>
-          <PinnedSteps steps={PROBLEM} accent="#FF8A8A" label="The problem, step by step" />
-          <motion.p {...reveal} className="mt-16 max-w-3xl text-white text-2xl md:text-[34px] font-semibold leading-[1.15] tracking-tight">
-            The question I had to answer: why should a store rebuild a basket it already knows, every single week?
-          </motion.p>
+          <FocusWords text="Stores that order the same basket every week had to build it from scratch every time." className="text-white text-3xl md:text-5xl font-semibold leading-[1.1] tracking-tight max-w-4xl mb-16" />
+          <ProblemSteps steps={PROBLEM} />
+          <FocusWords text="The question I had to answer: why should a store rebuild a basket it already knows, every single week?" as="p" className="mt-16 text-white text-2xl md:text-[34px] font-semibold leading-[1.15] tracking-tight max-w-3xl" />
         </section>
 
         {/* ── 03 BEFORE AND AFTER ── */}

@@ -1,5 +1,6 @@
-import { useEffect, useState, type ReactNode } from 'react';
-import { motion, useReducedMotion } from 'motion/react';
+import { type ReactNode } from 'react';
+import { motion } from 'motion/react';
+import { Board, useTick } from '../_shared/Live';
 
 /* ── Vault problem boards ───────────────────────────
    The plan as a shopper meets it today, before any answer: a small
@@ -13,26 +14,9 @@ const ease = [0.22, 1, 0.36, 1] as const;
 const INK = '#151412';
 const SUB = '#6B6A63';
 const LINE = '#E6E4DD';
-const RED = '#E5484D';
+const RED = '#CE2C31';
 
-function useTick(n: number, ms: number) {
-  const reduce = useReducedMotion();
-  const [i, setI] = useState(reduce ? n - 1 : 0);
-  useEffect(() => {
-    if (reduce) return;
-    const t = setInterval(() => setI((x) => (x + 1) % n), ms);
-    return () => clearInterval(t);
-  }, [n, ms, reduce]);
-  return i;
-}
-
-function Board({ children }: { children: ReactNode }) {
-  return (
-    <div className="grid h-full w-full place-items-center p-5 md:p-8" style={{ background: '#F2F0EA', fontFamily: ui, color: INK }}>
-      {children}
-    </div>
-  );
-}
+const SURFACE = { background: '#F2F0EA', fontFamily: ui, color: INK };
 
 function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
   return (
@@ -46,7 +30,7 @@ function Card({ children, className = '' }: { children: ReactNode; className?: s
 export function ShownBoard() {
   const k = useTick(4, 1400);
   return (
-    <Board>
+    <Board style={SURFACE}>
       <Card>
         <p className="text-[13px]" style={{ color: SUB }}>
           Pay today
@@ -55,7 +39,7 @@ export function ShownBoard() {
           initial={false}
           animate={{ scale: k >= 1 ? 1.04 : 1 }}
           transition={{ duration: 0.4, ease }}
-          className="origin-left text-[40px] font-extrabold tabular-nums tracking-[-0.04em]"
+          className="origin-left whitespace-nowrap text-[34px] font-extrabold sm:text-[40px] tabular-nums tracking-[-0.04em]"
         >
           SAR 999.75
         </motion.p>
@@ -76,7 +60,7 @@ export function CommitBoard() {
   const k = useTick(steps.length + 2, 1000);
   const done = Math.min(k, steps.length);
   return (
-    <Board>
+    <Board style={SURFACE}>
       <Card>
         <p className="mb-4 text-[15px] font-semibold">Checkout</p>
         <ol className="grid gap-2">
@@ -88,7 +72,7 @@ export function CommitBoard() {
                 <span className={ok || now ? 'font-semibold' : ''} style={{ color: ok || now ? INK : SUB }}>
                   {s}
                 </span>
-                <motion.span initial={false} animate={{ opacity: ok ? 1 : 0, scale: ok ? 1 : 0.6 }} transition={{ duration: 0.25 }} className="text-[12px] font-semibold" style={{ color: '#1F9D63' }}>
+                <motion.span initial={false} animate={{ opacity: ok ? 1 : 0, scale: ok ? 1 : 0.6 }} transition={{ duration: 0.25 }} className="text-[12px] font-semibold" style={{ color: '#157A4A' }}>
                   Done
                 </motion.span>
               </li>
@@ -105,20 +89,19 @@ export function CommitBoard() {
 
 /* 03 · the last step: a different number, no reason, accept or leave */
 export function ChangedBoard() {
-  const reduce = useReducedMotion();
   const k = useTick(5, 1300);
-  const changed = reduce || k >= 1;
+  const changed = k >= 1;
   return (
-    <Board>
+    <Board style={SURFACE}>
       <Card>
         <p className="text-[13px]" style={{ color: SUB }}>
           Pay today
         </p>
         <div className="relative h-[52px]">
-          <motion.p initial={false} animate={{ opacity: changed ? 0 : 1, y: changed ? -14 : 0 }} transition={{ duration: 0.4, ease }} className="absolute text-[40px] font-extrabold tabular-nums tracking-[-0.04em]">
+          <motion.p initial={false} animate={{ opacity: changed ? 0 : 1, y: changed ? -14 : 0 }} transition={{ duration: 0.4, ease }} className="absolute whitespace-nowrap text-[34px] font-extrabold sm:text-[40px] tabular-nums tracking-[-0.04em]">
             SAR 999.75
           </motion.p>
-          <motion.p initial={false} animate={{ opacity: changed ? 1 : 0, y: changed ? 0 : 14 }} transition={{ duration: 0.4, ease }} className="absolute text-[40px] font-extrabold tabular-nums tracking-[-0.04em]" style={{ color: RED }}>
+          <motion.p initial={false} animate={{ opacity: changed ? 1 : 0, y: changed ? 0 : 14 }} transition={{ duration: 0.4, ease }} className="absolute whitespace-nowrap text-[34px] font-extrabold sm:text-[40px] tabular-nums tracking-[-0.04em]" style={{ color: RED }}>
             SAR 2,499
           </motion.p>
         </div>

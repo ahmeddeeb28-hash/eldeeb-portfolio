@@ -5,7 +5,9 @@ import { VAULT_STEPS, VaultPlay, type VaultStage } from './vault/VaultPlay';
 import { CaseShell } from './_shared/CaseShell';
 import { ChapterTitle } from './_shared/ChapterTitle';
 import { CaseIntro, Takeaway, Learnings } from './_shared/CaseLayout';
-import { PinnedCases, PinnedCompare, PinnedSteps, type CompareItem, type StoryStep } from './_shared/ScrollStory';
+import { PinnedCases, PinnedCompare, type CompareItem, type StoryStep } from './_shared/ScrollStory';
+import { FocusWords } from './_shared/FocusWords';
+import { ProblemSteps } from './_shared/ProblemSteps';
 import { ChangedBoard, CommitBoard, ShownBoard } from './vault/ProblemStory';
 import { CaseFilm, reveal } from './_shared/CaseBits';
 import { Section as ChapterSection } from './_shared/Section';
@@ -99,9 +101,9 @@ function Screens({ items, cols, numbered }: { items: [string, string, string][];
 
 // the plan as a shopper meets it today, before any answer
 const PROBLEM: StoryStep[] = [
-  { t: 'On the product page, pay today looked like SAR 999.75.', d: 'Then the same each month, at 0% interest.', visual: <ShownBoard /> },
+  { t: 'On the product page, pay today looked like SAR\u00a0999.75.', d: 'Then the same each month, at 0% interest.', visual: <ShownBoard /> },
   { t: 'Then cart, address, ID check and OTP.', d: 'By now the shopper has committed to the order.', visual: <CommitBoard /> },
-  { t: 'At the last step, pay today was SAR 2,499.', d: 'No reason given. Accept or leave.', visual: <ChangedBoard /> },
+  { t: 'At the last step, pay today was SAR\u00a02,499.', d: 'No reason given. Accept or leave.', visual: <ChangedBoard /> },
 ];
 
 const EVIDENCE: { theme: string; quotes: string[] }[] = [
@@ -344,12 +346,12 @@ export function VaultCaseStudy({ onBack, onNext }: CaseStudyComponentProps) {
         </section>
 
         {/* ── 02 PROBLEM ── */}
-        <Section i={1} tone="teal" title="Same phone. Same shopper. A different number.">
-          <PinnedSteps steps={PROBLEM} accent="#FF9C8F" label="The problem, step by step" />
-          <p className="text-white text-xl md:text-2xl leading-snug max-w-3xl mt-16">
-            Shoppers can’t see their real plan, fees or approval until the last step. When it changes after they’ve committed, trust breaks and the order is lost.
-          </p>
-        </Section>
+        <ChapterTitle chapter={CHAPTERS[1]} total={TOTAL} tone="red" />
+        <section id="problem" className="mb-28 md:mb-36 scroll-mt-24">
+          <FocusWords text="Same phone. Same shopper. A different number." className="text-white text-3xl md:text-5xl font-semibold leading-[1.1] tracking-tight max-w-4xl mb-16" />
+          <ProblemSteps steps={PROBLEM} />
+          <FocusWords text="The question I had to answer: why does a shopper see their real plan only after they’ve committed?" as="p" className="mt-16 text-white text-2xl md:text-[34px] font-semibold leading-[1.15] tracking-tight max-w-3xl" />
+        </section>
 
         {/* ── 03 EVIDENCE ── */}
         <Section

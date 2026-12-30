@@ -22,9 +22,9 @@ export function ChapterTitle({
       className="pt-6 mb-10 md:mb-12 border-t border-white/10"
     >
       <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm">
-        <span className="tabular-nums text-white/35">{chapter.num}</span>
+        <span className="tabular-nums text-white/60">{chapter.num}</span>
         <span className="text-white font-semibold">{chapter.label}</span>
-        <span className="text-white/45">{chapter.beat}</span>
+        <span className="text-white/60">{chapter.beat}</span>
       </p>
     </motion.div>
   );

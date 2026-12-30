@@ -1,5 +1,6 @@
-import { useEffect, useState, type ReactNode } from 'react';
-import { motion, useReducedMotion } from 'motion/react';
+import { type ReactNode } from 'react';
+import { motion } from 'motion/react';
+import { Board, useStill, useTick } from '../_shared/Live';
 
 /* ── Fresh problem boards ───────────────────────────
    The seconds after Pay as people met them, before any answer: a
@@ -12,26 +13,9 @@ const ease = [0.22, 1, 0.36, 1] as const;
 const INK = '#0F1F17';
 const SUB = '#5B6B62';
 const LINE = '#E6E8E3';
-const RED = '#E5484D';
+const RED = '#CE2C31';
 
-function useTick(n: number, ms: number) {
-  const reduce = useReducedMotion();
-  const [i, setI] = useState(reduce ? n - 1 : 0);
-  useEffect(() => {
-    if (reduce) return;
-    const t = setInterval(() => setI((x) => (x + 1) % n), ms);
-    return () => clearInterval(t);
-  }, [n, ms, reduce]);
-  return i;
-}
-
-function Board({ children }: { children: ReactNode }) {
-  return (
-    <div className="grid h-full w-full place-items-center p-5 md:p-8" style={{ background: '#F6F6F3', fontFamily: ui, color: INK }}>
-      {children}
-    </div>
-  );
-}
+const SURFACE = { background: '#F6F6F3', fontFamily: ui, color: INK };
 
 function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
   return (
@@ -42,13 +26,13 @@ function Card({ children, className = '' }: { children: ReactNode; className?: s
 }
 
 function Spinner() {
-  const reduce = useReducedMotion();
+  const still = useStill();
   return (
     <motion.span
       className="block h-9 w-9 rounded-full border-[3px]"
       style={{ borderColor: '#DCE5DF', borderTopColor: '#1F9D63' }}
-      animate={reduce ? undefined : { rotate: 360 }}
-      transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
+      animate={still ? { rotate: 0 } : { rotate: 360 }}
+      transition={still ? { duration: 0 } : { duration: 1, repeat: Infinity, ease: 'linear' }}
     />
   );
 }
@@ -57,7 +41,7 @@ function Spinner() {
 export function SpinnerBoard() {
   const s = useTick(12, 1000) + 1;
   return (
-    <Board>
+    <Board style={SURFACE}>
       <Card className="flex flex-col items-center py-10 text-center">
         <Spinner />
         <p className="mt-5 text-[17px] font-semibold">Placing your order</p>
@@ -77,7 +61,7 @@ export function MistakeBoard() {
   const k = useTick(4, 1400);
   const seen = k >= 1;
   return (
-    <Board>
+    <Board style={SURFACE}>
       <div className="relative w-full max-w-[380px]">
         <Card>
           <div className="mb-4 flex items-center gap-3">
@@ -120,7 +104,7 @@ export function CancelBoard() {
   const k = useTick(4, 1400);
   const press = k >= 2;
   return (
-    <Board>
+    <Board style={SURFACE}>
       <Card>
         <p className="text-[15px] font-semibold">Need to change something?</p>
         <p className="mt-1 text-[13px]" style={{ color: SUB }}>
@@ -148,7 +132,7 @@ export function SupportBoard() {
   const n = useTick(msgs.length + 2, 1100);
   const shown = Math.min(n + 1, msgs.length);
   return (
-    <Board>
+    <Board style={SURFACE}>
       <Card>
         <p className="mb-4 flex items-center justify-between text-[15px] font-semibold">
           Support
@@ -157,8 +141,8 @@ export function SupportBoard() {
           </span>
         </p>
         <ol className="grid gap-2">
-          {msgs.slice(0, shown).map((m) => (
-            <motion.li key={m} layout initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, ease }} className="w-fit max-w-[85%] rounded-[14px] rounded-bl-none px-3 py-2 text-[13px]" style={{ background: '#EEF1EC' }}>
+          {msgs.map((m, i) => (
+            <motion.li key={m} initial={false} animate={{ opacity: i < shown ? 1 : 0, y: i < shown ? 0 : 8 }} transition={{ duration: 0.3, ease }} className="w-fit max-w-[85%] rounded-[14px] rounded-bl-none px-3 py-2 text-[13px]" style={{ background: '#EEF1EC' }}>
               {m}
             </motion.li>
           ))}

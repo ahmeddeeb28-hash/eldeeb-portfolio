@@ -9,9 +9,10 @@ import { ScrollSteps } from './_shared/ScrollSteps';
 import { PromptBoard, SpecBoard, SuccessBoard, TeamsBoard, TestingBoard } from './sampo/ProcessStory';
 import type { Chapter, CaseStudyComponentProps } from './_shared/types';
 import { FocusFilm, type FocusScene, type FocusStep } from './sampo/FocusFilm';
-import { FocusWords } from './sampo/SampoMotion';
+import { FocusWords } from './_shared/FocusWords';
+import { ProblemSteps } from './_shared/ProblemSteps';
 import { LeftOffBoard, PromiseBoard, SettingsBoard, SilentBoard } from './sampo/ProblemStory';
-import { PinnedSteps, type StoryStep } from './_shared/ScrollStory';
+import { type StoryStep } from './_shared/ScrollStory';
 import { MarqueeGallery, desktopLayout, type Screen } from './_shared/MarqueeGallery';
 import { LiveStrategyView, ProductView, SimulationView } from './sampo/SampoMoreUI';
 import {
@@ -796,7 +797,7 @@ export function SampoCaseStudy({ onBack, onNext }: CaseStudyComponentProps) {
         <ChapterTitle total="VII" chapter={CHAPTERS[1]} tone="red" />
         <section id="problem" className="mb-32 scroll-mt-24">
           <FocusWords text="Merchants didn’t turn the engine on, because they couldn’t see what it would do to their prices." className="text-white text-3xl md:text-5xl font-semibold leading-[1.1] tracking-tight max-w-4xl mb-16" />
-          <PinnedSteps steps={PROBLEM} accent="#FF8A8A" label="The problem, step by step" />
+          <ProblemSteps steps={PROBLEM} />
           <FocusWords text="The question we had to answer: how does a merchant see what Sampo will do, before trusting it with their prices?" as="p" className="mt-16 text-white text-2xl md:text-[34px] font-semibold leading-[1.15] tracking-tight max-w-3xl" />
         </section>
 
