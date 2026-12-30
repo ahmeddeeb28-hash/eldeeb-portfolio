@@ -1,14 +1,17 @@
-import { motion, AnimatePresence } from 'motion/react';
-import { useState, type ReactNode } from 'react';
-import { CaseShell } from './_shared/CaseShell';
+import { motion, AnimatePresence, useMotionValue, useMotionValueEvent, useReducedMotion, useScroll, useSpring, useTransform, type MotionValue } from 'motion/react';
+import { ChevronsLeftRight } from 'lucide-react';
+import { useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { CaseShell, CaseScrollRoot } from './_shared/CaseShell';
 import { ChapterTitle } from './_shared/ChapterTitle';
-import { CaseIntro, Takeaway, MyPart, Learnings } from './_shared/CaseLayout';
+import { CaseIntro } from './_shared/CaseLayout';
 import { CaseFilm, reveal } from './_shared/CaseBits';
 import { ScrollSteps } from './_shared/ScrollSteps';
-import { AgreedVisual, DiagnosisVisual, FixesVisual, PrototypeVisual, RulesVisual } from './sampo/ProcessVisuals';
+import { PromptBoard, SpecBoard, SuccessBoard, TeamsBoard, TestingBoard } from './sampo/ProcessStory';
 import type { Chapter, CaseStudyComponentProps } from './_shared/types';
 import { FocusFilm, type FocusScene, type FocusStep } from './sampo/FocusFilm';
-import { Converge, FocusWords, Struck } from './sampo/SampoMotion';
+import { FocusWords } from './sampo/SampoMotion';
+import { LeftOffBoard, PromiseBoard, SettingsBoard, SilentBoard } from './sampo/ProblemStory';
+import { PinnedSteps, type StoryStep } from './_shared/ScrollStory';
 import { MarqueeGallery, desktopLayout, type Screen } from './_shared/MarqueeGallery';
 import { LiveStrategyView, ProductView, SimulationView } from './sampo/SampoMoreUI';
 import {
@@ -38,27 +41,20 @@ const FILM = '/videos/sampo-pricing-film.mp4';
 const POSTER = '/images/case-studies/sampo/film-poster.webp';
 
 const CHAPTERS: Chapter[] = [
-  { id: 'overview', num: '01', roman: 'I', label: 'Overview', beat: 'Handing an AI the price tag.' },
-  { id: 'problem', num: '02', roman: 'II', label: 'Problem', beat: 'A black box.' },
-  { id: 'concept', num: '03', roman: 'III', label: 'Concept', beat: 'A ladder of trust.' },
-  { id: 'process', num: '04', roman: 'IV', label: 'Process', beat: 'Agreed, prototyped, tested.' },
-  { id: 'decisions', num: '05', roman: 'V', label: 'Decisions', beat: 'What I changed, and why.' },
-  { id: 'screens', num: '06', roman: 'VI', label: 'Screens', beat: 'The whole product, side by side.' },
-  { id: 'flows', num: '07', roman: 'VII', label: 'Flows', beat: 'Five rungs, five screens.' },
-  { id: 'dashboard', num: '08', roman: 'VIII', label: 'Dashboard', beat: 'Four numbers first.' },
+  { id: 'overview', num: '01', roman: 'I', label: 'Overview', beat: 'What Sampo is, and what I did.' },
+  { id: 'problem', num: '02', roman: 'II', label: 'Problem', beat: '' },
+  { id: 'process', num: '03', roman: 'III', label: 'Process', beat: '' },
+  { id: 'decisions', num: '04', roman: 'IV', label: 'Before and after', beat: '' },
+  { id: 'screens', num: '05', roman: 'V', label: 'Screens', beat: '' },
+  { id: 'flows', num: '06', roman: 'VI', label: 'Flows', beat: '' },
+  { id: 'dashboard', num: '07', roman: 'VII', label: 'Dashboard', beat: 'How a merchant sees the results.' },
 ];
 
-const GLANCE: [string, string][] = [
-  ['Product', 'An AI pricing engine for Saudi e-commerce stores'],
-  ['Users', 'Merchants who run their own online store'],
-  ['Worked with', 'Product, data and engineering'],
-  ['Delivered', 'Five flows, a dashboard and a working prototype, plus 4 components and 4 pop-up rules'],
-];
 
 const PROBLEMS = [
-  { k: 'Opaque logic', d: 'Strategies read like internal specs.' },
-  { k: 'A one-way door', d: 'No preview, no way back. Doing nothing felt safest.' },
-  { k: 'Silent after launch', d: 'Nothing said if a strategy was working.' },
+  { k: 'They couldn’t tell how it decided', d: 'Strategies were written like internal specs.' },
+  { k: 'They couldn’t try it safely', d: 'No preview and no way back, so doing nothing felt safest.' },
+  { k: 'They couldn’t tell if it worked', d: 'Once a strategy was live, nothing showed whether it was paying off.' },
 ];
 
 type Rung = {
@@ -76,14 +72,14 @@ const RUNGS: Rung[] = [
     n: '01',
     t: 'Understand',
     q: 'What does Sampo do?',
-    head: 'Explain the engine before asking for the keys.',
+    head: 'Show how each strategy works before asking for anything.',
     h: 560,
     scenes: [{ node: <UnderstandView /> }],
     steps: [
       { cap: 'Strategies, explained first', ms: 1600 },
       { cap: 'How Sampo decides, up front', look: 'banner', z: 2, ms: 2200 },
-      { cap: 'Every card reads trigger, action, outcome', look: 'card-rvd', z: 1.7, ms: 2400 },
-      { cap: 'Open another, same three beats', act: 'st-lsu', look: 'card-lsu', z: 1.7, ms: 2600 },
+      { cap: 'Each card says when it acts, what it does, and the result', look: 'card-rvd', z: 1.7, ms: 2400 },
+      { cap: 'Every strategy is explained the same way', act: 'st-lsu', look: 'card-lsu', z: 1.7, ms: 2600 },
       { cap: 'One next step on every card', act: 'st-osm', look: 'review-osm', z: 2.2, ms: 2400 },
       { cap: 'Back to the whole list', ms: 1400 },
     ],
@@ -92,12 +88,12 @@ const RUNGS: Rung[] = [
     n: '02',
     t: 'Preview',
     q: 'What will it do to my store?',
-    head: 'Turn a risky decision into a choice of temperament.',
+    head: 'Let merchants choose how bold to be, and preview it first.',
     h: 830,
     scenes: [{ node: <PreviewView /> }],
     steps: [
       { cap: 'Three modes, one page', ms: 1600 },
-      { cap: 'Safer to bolder, recommended from your last 30 days', look: 'slider', ms: 2200 },
+      { cap: 'From safer to bolder, with a pick based on your last 30 days', look: 'slider', ms: 2200 },
       { cap: 'Careful: small, safe nudges', act: 'mode-careful', ms: 2600 },
       { cap: 'High Impact: more reach, less profit', act: 'mode-high', ms: 2600 },
       { cap: 'Balanced: best profit for moderate risk', act: 'mode-balanced', ms: 2600 },
@@ -109,12 +105,12 @@ const RUNGS: Rung[] = [
     n: '03',
     t: 'Commit',
     q: 'Can I still back out?',
-    head: 'A confirmation that lowers the stakes.',
+    head: 'Confirm in plain words, with a clear way out.',
     h: 830,
     scenes: [{ node: <PreviewView /> }],
     steps: [
       { cap: 'Ready to activate', look: 'bar', ms: 1600 },
-      { cap: 'The deal, in plain words', act: 'confirm', look: 'modal', ms: 2800 },
+      { cap: 'What will happen, in plain words', act: 'confirm', look: 'modal', ms: 2800 },
       { cap: 'Leaving is always safe', act: 'm-back', look: 'modal', ms: 2400 },
       { cap: 'Back to the review', act: 'm-keep', look: 'modal', ms: 1800 },
       { cap: 'Your test is live', act: 'm-confirm', look: 'modal', ms: 2800 },
@@ -124,15 +120,15 @@ const RUNGS: Rung[] = [
     n: '04',
     t: 'Monitor',
     q: 'Is it working?',
-    head: 'After launch, the black box gets a label.',
+    head: 'After launch, show what each strategy is doing.',
     h: 900,
     scenes: [{ node: <StrategiesView />, active: 'yours', url: 'app.sampo.ai/your-strategies' }, { node: <MonitorView />, active: 'yours', url: 'app.sampo.ai/strategies/returning-visitor/results' }],
     steps: [
       { cap: 'Your strategies', ms: 1500 },
       { cap: 'The strategy card shows its live result', look: 'live-card', ms: 2600 },
-      { cap: 'One status chip, one lifecycle', look: 'table', z: 1.6, ms: 2200 },
+      { cap: 'One status label, used everywhere', look: 'table', z: 1.6, ms: 2200 },
       { cap: 'The archive keeps every result', act: 'tab-archive', look: 'table', z: 1.6, ms: 2400 },
-      { cap: 'Four numbers first', scene: 1, look: 'kpis', ms: 2200 },
+      { cap: 'The four numbers that matter most', scene: 1, look: 'kpis', ms: 2200 },
       { cap: 'High Impact starts fastest', scene: 1, scrub: ['chart', 0.2], look: 'chart-panel', z: 1.5, ms: 2000 },
       { cap: 'Balanced takes the lead on day 9', scene: 1, scrub: ['chart', 0.44], look: 'chart-panel', z: 1.5, ms: 2000 },
       { cap: 'Day 21: Balanced +17%', scene: 1, scrub: ['chart', 0.97], look: 'chart-panel', z: 1.5, ms: 1800 },
@@ -144,15 +140,15 @@ const RUNGS: Rung[] = [
     n: '05',
     t: 'Reverse',
     q: 'Can I take it back?',
-    head: 'Every change can be undone.',
+    head: 'Every change can be undone in one click.',
     h: 460,
     scenes: [{ node: <ReverseView />, active: 'yours', url: 'app.sampo.ai/strategies/returning-visitor' }],
     steps: [
       { cap: 'A running strategy', ms: 1400 },
-      { cap: 'Every mode, one trade-off each', act: 'mode-dd', look: 'menu', ms: 2400 },
+      { cap: 'Each mode with its trade-off', act: 'mode-dd', look: 'menu', ms: 2400 },
       { cap: 'Changed, with a way back', act: 'opt-careful', look: 'toast', ms: 2400 },
       { cap: 'Undone in one click', act: 'undo', look: 'mode-panel', ms: 2000 },
-      { cap: 'Consequences before the button', act: 'disable', look: 'modal', ms: 2600 },
+      { cap: 'What happens, shown before you confirm', act: 'disable', look: 'modal', ms: 2600 },
       { cap: 'Disabled, results kept', act: 'm-disable', look: 'notice', ms: 2200 },
       { cap: 'Back on whenever you want', act: 'reactivate', ms: 1600 },
     ],
@@ -162,7 +158,7 @@ const RUNGS: Rung[] = [
 const DASH_STEPS: FocusStep[] = [
   { cap: 'The store at a glance', ms: 1600 },
   { cap: 'Switch the period', act: 'range-30D', look: 'range', ms: 1800 },
-  { cap: 'Four numbers first', act: 'range-90D', look: 'kpis', ms: 2200 },
+  { cap: 'The four numbers that matter most', act: 'range-90D', look: 'kpis', ms: 2200 },
   { cap: 'Revenue against last year', scrub: ['chart', 0.67], look: 'chart-panel', ms: 2400 },
   { cap: 'Sampo’s share, in SAR', look: 'impact', ms: 2400 },
   { cap: 'Profit that adds up', act: 'month-9', look: 'profit', ms: 2600 },
@@ -171,35 +167,35 @@ const DASH_STEPS: FocusStep[] = [
 
 const PROCESS: { t: string; d: string; out: string[] }[] = [
   {
-    t: 'Shared the diagnosis with the other teams',
-    d: 'I walked product, data and engineering through the problem as one story: the engine worked, but merchants could not see how it decided.',
+    t: 'I got three teams to see the same problem.',
+    d: 'Each team was right about its part. The gap was in what merchants could see.',
     out: ['Problem board', 'Trust ladder'],
   },
   {
-    t: 'Agreed the feature, its use and its impact',
-    d: 'Before any screen was final we agreed what the feature does, how a merchant uses it day to day, and how we would know it worked.',
-    out: ['Feature scope', 'Utilization', 'Impact metrics'],
+    t: 'We agreed what success meant before any screen was final.',
+    d: 'One number for each step a merchant takes.',
+    out: ['Feature scope', 'Adoption', 'Impact metrics'],
   },
   {
-    t: 'Built the prototype with AI',
-    d: 'I built the clickable prototype with Claude: every flow, the mode selector and the dashboard as working screens. It is the prototype you can use on this page.',
+    t: 'I built the prototype with Claude.',
+    d: 'Prompt, screen, change, again. You can use the result further down.',
     out: ['Claude', 'Working prototype', 'All five flows'],
   },
   {
-    t: 'Tested it and fed back',
-    d: 'We tested the prototype flow by flow with the team. Every round of feedback became a named fix, so the design changed for a reason we could point to.',
+    t: 'We tested it flow by flow.',
+    d: 'Every finding became a named fix in the interface.',
     out: ['Team feedback', 'Fix list'],
   },
   {
-    t: 'Handed over screens and the rules behind them',
-    d: 'The team kept building with four components, one status chip and four placement rules for every pop-up.',
+    t: 'I handed over the rules, not just the screens.',
+    d: 'Specs the team could build every new pop-up from.',
     out: ['4 components', '4 rules', '1 status system'],
   },
 ];
 
 const AGREED: [string, string][] = [
   ['Feature', 'Pricing strategies a merchant can read, preview in three modes, test, and undo.'],
-  ['Utilization', 'Activation rate and time to first strategy: do merchants start, and how fast.'],
+  ['Adoption', 'Activation rate and time to first strategy: do merchants start, and how fast.'],
   ['Impact', 'Revenue and profit lift against normal prices, and the 7-day disable rate as the trust signal.'],
 ];
 
@@ -218,27 +214,16 @@ const AUDIT: [string, string][] = [
 ];
 
 
-// one picture per process step, in the order of PROCESS
-const PROCESS_VISUALS = [
-  <DiagnosisVisual
-    key="d"
-    problems={PROBLEMS.map((p) => p.k)}
-    rungs={RUNGS.map((r) => r.t)}
-    // opaque logic → Understand; one-way door → Preview, Commit, Reverse; silent → Monitor
-    answers={[[0], [1, 2, 4], [3]]}
-  />,
-  <AgreedVisual
-    key="a"
-    cols={[
-      { k: 'Feature', items: ['Read', 'Preview in 3 modes', 'Test', 'Undo'], full: AGREED[0][1] },
-      { k: 'Utilization', items: ['Activation rate', 'Time to first strategy'], full: AGREED[1][1] },
-      { k: 'Impact', items: ['Revenue lift', 'Profit lift', '7-day disable rate'], full: AGREED[2][1] },
-    ]}
-  />,
-  <PrototypeVisual key="p" />,
-  <FixesVisual key="f" fixes={AUDIT.slice(0, 3)} />,
-  <RulesVisual key="r" rules={RULES} />,
+// the problem as merchants met it, before any answer
+const PROBLEM: StoryStep[] = [
+  { t: 'The engine was ready. Merchants left it off.', d: 'The forecasts were accurate and the pricing logic worked. Few merchants turned it on.', visual: <LeftOffBoard /> },
+  { t: 'To start, they had to set the engine’s own settings.', d: 'Stock thresholds and markup ranges, with nothing to judge them by.', visual: <SettingsBoard /> },
+  { t: 'Turning it on meant trusting one number.', d: 'One forecast and one switch felt like a promise, and a permanent one.', visual: <PromiseBoard /> },
+  { t: 'Once live, it went quiet.', d: 'Nothing showed whether a strategy was working.', visual: <SilentBoard /> },
 ];
+
+// one picture per process step, in the order of PROCESS
+const PROCESS_VISUALS = [<TeamsBoard key="t" />, <SuccessBoard key="s" />, <PromptBoard key="p" />, <TestingBoard key="f" />, <SpecBoard key="r" />];
 
 function Ladder({ onPick, active }: { onPick: (i: number) => void; active: number }) {
   return (
@@ -300,10 +285,10 @@ function Dashboard() {
 }
 
 /* ── Decisions: earlier Figma versions against what shipped ── */
-type Decision = { n: string; was: string; title: string; before?: { img: string; cap: string }; saw: string; weighed: string; chose: string; after: ReactNode; afterCap: string };
+type Decision = { n: string; title: string; before?: { img: string; cap: string }; beforeNote?: string; canvasH?: number; saw: string; chose: string; kept: string; after: ReactNode; afterCap: string };
 
-const frame = (node: ReactNode, active: 'dashboard' | 'strategies' | 'products' | 'yours' = 'strategies', url?: string) => (
-  <DesktopFrame canvasH={700} active={active} url={url}>
+const frame = (node: ReactNode, active: 'dashboard' | 'strategies' | 'products' | 'yours' = 'strategies', url?: string, canvasH = 700) => (
+  <DesktopFrame canvasH={canvasH} active={active} url={url}>
     {node}
   </DesktopFrame>
 );
@@ -311,46 +296,42 @@ const frame = (node: ReactNode, active: 'dashboard' | 'strategies' | 'products' 
 const DECISIONS: Decision[] = [
   {
     n: '01',
-    was: 'Configure every setting',
-    title: 'Choose a strategy, don’t configure one.',
-    before: { img: '/images/case-studies/sampo/iteration-params.webp', cap: 'Earlier version: the engine’s own settings, from stock thresholds to markup ranges up to 900%.' },
-    saw: 'Merchants think in goals, like winning back someone who looked twice. Every slider was a call they could not judge, so they made none.',
-    weighed: 'Keep the controls and add help text, or hide the controls and lead with the goal.',
-    chose: 'Named strategies, each read as trigger, action and outcome. The settings moved behind a mode, where Sampo sets them from the store’s data.',
+    title: 'Pick a goal instead of setting up the engine.',
+    before: { img: '/images/case-studies/sampo/iteration-params.webp', cap: 'Before: merchants set the engine’s own settings, from stock thresholds to markups of up to 900%.' },
+    saw: 'Merchants had to set the engine’s own settings, and couldn’t judge them.',
+    chose: 'Now they pick a goal, and Sampo sets the details from the store’s data.',
+    kept: 'Merchants decide by goal, not by stock threshold.',
     after: frame(<UnderstandView />),
-    afterCap: 'Shipped: strategies explained before anything is asked.',
+    afterCap: 'After: each strategy is explained before the merchant is asked for anything.',
   },
   {
     n: '02',
-    was: 'One forecast and an Enable switch',
-    title: 'A test instead of a forecast.',
-    before: { img: '/images/case-studies/sampo/iteration-toggle.webp', cap: 'Next version: one Enable switch and a predicted gain of +28% revenue and +47% profit.' },
-    saw: 'One number reads as a promise the engine can’t keep. One switch makes trying it feel permanent, so doing nothing stayed the safest choice.',
-    weighed: 'A single forecast with a confidence note, or three paces shown as ranges and settled by a real test.',
-    chose: 'Three modes previewed against the store today, then a 21-day A/B test on real traffic that picks the winner. The forecast became a range, the switch became a trial.',
-    after: frame(<SimulationView />),
-    afterCap: 'Shipped: the A/B simulation, three modes against today.',
+    title: 'Run a real test instead of promising a number.',
+    before: { img: '/images/case-studies/sampo/iteration-toggle.webp', cap: 'Before: one Enable switch and a single forecast of +28% revenue and +47% profit.' },
+    saw: 'One forecast and one switch felt like a promise, and a permanent one.',
+    chose: 'Three modes, previewed against the store, then tested on real traffic.',
+    kept: 'A test lets their own store answer, and a trial is safe to start.',
+    after: frame(<PreviewView interactive={false} />, 'strategies', undefined, 830),
+    canvasH: 830,
+    afterCap: 'After: Careful, Balanced and High Impact, each previewed against the store before anything goes live.',
   },
   {
     n: '03',
-    was: 'Quiet once it’s live',
-    title: 'Let status travel.',
-    saw: 'After launch the strategy went silent. Nothing told the merchant whether it was working, or where it was touching their store.',
-    weighed: 'A separate reports page, or the same status and result shown wherever the strategy acts.',
-    chose: 'One status chip and one result that follow the strategy: on the dashboard, on the strategy itself, and on every product it prices.',
+    title: 'Show the strategy’s status wherever it acts.',
+    beforeNote: 'Before: once a strategy went live, nothing in the store showed it was running, or whether it was working.',
+    saw: 'Once live, nothing showed whether a strategy was working.',
+    chose: 'One status and result, shown wherever the strategy acts.',
+    kept: 'Merchants check results where they already work.',
     after: frame(<ProductView />, 'products', 'app.sampo.ai/products/watch-series-7'),
-    afterCap: 'Shipped: a product page that shows the strategy and its mode.',
+    afterCap: 'After: each product page shows which strategy and mode are changing its price.',
   },
 ];
 
-function Decisions() {
+function DecisionsList() {
   return (
     <div className="space-y-24">
       {DECISIONS.map((d) => (
         <motion.article key={d.n} {...reveal}>
-          <p className="text-base md:text-lg mb-2 md:pl-[52px]">
-            <Struck>{d.was}</Struck>
-          </p>
           <div className="flex items-baseline gap-4 mb-6">
             <span className="font-semibold tabular-nums text-2xl" style={{ color: ACCENT }}>
               {d.n}
@@ -359,17 +340,22 @@ function Decisions() {
           </div>
           <dl className="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-10 mb-10">
             {[
-              ['What I saw', d.saw],
-              ['What I weighed', d.weighed],
-              ['What I chose', d.chose],
-            ].map(([k, v], i) => (
-              <div key={k} className={i === 2 ? 'md:border-l md:pl-8' : ''} style={i === 2 ? { borderColor: `${ACCENT}55` } : undefined}>
-                <dt className="text-xs mb-2" style={{ color: i === 2 ? ACCENT : 'rgba(255,255,255,0.4)' }}>
-                  {k}
-                </dt>
-                <dd className={`leading-relaxed ${i === 2 ? 'text-white' : 'text-white/65'}`}>{v}</dd>
-              </div>
-            ))}
+              ['The problem', d.saw],
+              ['What I changed', d.chose],
+              ['Why we kept it', d.kept],
+            ].map(([k, v], i) =>
+              i === 2 ? (
+                <div key={k}>
+                  <dt className="mb-2 text-xs" style={{ color: ACCENT }}>{k}</dt>
+                  <dd className="text-lg font-semibold leading-snug text-white">{v}</dd>
+                </div>
+              ) : (
+                <div key={k}>
+                  <dt className="text-xs mb-2 text-white/40">{k}</dt>
+                  <dd className="leading-relaxed text-white/65">{v}</dd>
+                </div>
+              ),
+            )}
           </dl>
           <div className={`grid grid-cols-1 ${d.before ? 'md:grid-cols-[0.8fr_1.2fr]' : 'md:grid-cols-[1fr]'} gap-5 items-start`}>
             {d.before && (
@@ -389,6 +375,345 @@ function Decisions() {
       ))}
     </div>
   );
+}
+
+/* ── Before and after, pinned ──
+   Same idea as the Problem scene: the stage stays put while you scroll,
+   and each decision comes together in place. For each one the problem
+   shows first, the shipped screen wipes across the earlier design, then
+   the reason we kept it lands. Phones and reduced motion get the plain
+   list above. */
+const PIN_TOP = 128; // under the sticky chapter bar
+/* The scroll hooks live in the pinned component itself, so they attach
+   to its own element whenever it mounts. The page can start narrow (the
+   list) and widen later, as in a side panel; a hook set up while the list
+   showed would track nothing and the scene would never move. */
+function Decisions() {
+  const reduce = useReducedMotion();
+  const narrow = useNarrow();
+  return reduce || narrow ? <DecisionsList /> : <DecisionsPinned />;
+}
+
+function DecisionsPinned() {
+  const root = useContext(CaseScrollRoot);
+  const wrap = useRef<HTMLDivElement>(null);
+  const { scrollYProgress: p } = useScroll({ target: wrap, container: root ?? undefined, offset: ['start start', 'end end'] });
+  const n = DECISIONS.length;
+  const pos = useTransform(p, (v) => Math.min(n - 0.0001, Math.max(0, v * n)));
+  const [k, setK] = useState(0);
+  const [t, setT] = useState(0);
+  useMotionValueEvent(pos, 'change', (v) => {
+    const nk = Math.floor(v);
+    const nt = v - nk;
+    setK(nk);
+    setT(nt);
+  });
+  const [side, setSide] = useState(false);
+  const [cmd, setCmd] = useState<{ v: number; n: number } | null>(null);
+  const d = DECISIONS[k];
+  const STORY: [string, string][] = [
+    ['Before', d.saw],
+    ['After', d.chose],
+  ];
+  const lit = (i: number) => (i === 0 ? true : i === 1 ? t >= 0.3 : t >= 0.64);
+  return (
+    <div ref={wrap} className="relative" style={{ height: `${n * 210}svh` }}>
+      <div className="sticky flex flex-col" style={{ top: PIN_TOP, height: `calc(100svh - ${PIN_TOP + 24}px)` }}>
+        <div className="mb-8 flex gap-1.5" aria-hidden>
+          {DECISIONS.map((x, i) => (
+            <span key={x.n} className="h-[3px] flex-1 overflow-hidden rounded-full bg-white/10">
+              <span className="block h-full rounded-full" style={{ background: ACCENT, width: i < k ? '100%' : i === k ? `${t * 100}%` : '0%' }} />
+            </span>
+          ))}
+        </div>
+      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,4fr)_minmax(0,8fr)] gap-12">
+        {/* left: the story of this decision, filled in by the scroll */}
+        <div className="flex min-h-0 flex-col">
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={d.n}
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -16 }}
+              transition={{ duration: 0.3 }}
+              className="flex flex-col"
+            >
+              <p className="mb-2 text-sm tabular-nums text-white/40">Decision {d.n}</p>
+              <h3 className="mb-8 text-[28px] font-semibold leading-[1.1] tracking-[-0.03em] text-white xl:text-[34px]">{d.title}</h3>
+              <div className="grid gap-2.5" role="tablist" aria-label="Compare before and after">
+                {STORY.map(([label, text], i) => {
+                  const on = (i === 1) === side;
+                  const tone = i === 0 ? '#FF8A8A' : ACCENT;
+                  return (
+                    <button
+                      key={label}
+                      type="button"
+                      role="tab"
+                      aria-selected={on}
+                      onClick={() => setCmd({ v: i === 0 ? 100 : 0, n: Date.now() })}
+                      className="rounded-2xl p-4 text-left transition-[background-color,box-shadow,opacity] duration-300 hover:bg-white/[0.06]"
+                      style={{ background: on ? 'rgba(255,255,255,0.06)' : 'transparent', boxShadow: on ? `inset 3px 0 0 ${tone}` : 'inset 3px 0 0 rgba(255,255,255,0.08)', opacity: on ? 1 : 0.5 }}
+                    >
+                      <p className="mb-1 text-[18px] font-semibold" style={{ color: tone }}>
+                        {label}
+                      </p>
+                      <p className="text-[16px] leading-snug text-white/85">{text}</p>
+                    </button>
+                  );
+                })}
+                <p className="pl-4 text-[13px] text-white/35">Click one, or drag the handle on the screen.</p>
+              </div>
+              {/* the reason, set apart as the conclusion */}
+              <motion.blockquote
+                className="mt-8 rounded-2xl p-5"
+                animate={{ opacity: lit(2) ? 1 : 0, y: lit(2) ? 0 : 14 }}
+                transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+                style={{ background: 'rgba(139,133,255,0.10)', boxShadow: `inset 3px 0 0 ${ACCENT}` }}
+              >
+                <p className="mb-1.5 text-[16px] font-semibold" style={{ color: ACCENT }}>
+                  Why we kept it
+                </p>
+                <p className="text-[20px] font-semibold leading-snug text-white">{d.kept}</p>
+              </motion.blockquote>
+            </motion.div>
+          </AnimatePresence>
+        </div>
+        {/* right: the screen, compared at a seam the scroll moves and you can drag */}
+        <div className="flex min-h-0 flex-col">
+          <Compare d={d} auto={100 - Math.min(1, Math.max(0, (t - 0.3) / 0.3)) * 100} reset={`${d.n}-${t < 0.3 ? 0 : t < 0.64 ? 1 : 2}`} cmd={cmd} onSide={setSide} />
+        </div>
+      </div>
+      </div>
+    </div>
+  );
+}
+
+/* the earlier design and the shipped one, split at a seam. The scroll
+   sweeps the seam across; drag the handle or tap a tag to take over,
+   until the scroll moves on to the next part */
+function Compare({ d, auto, reset, cmd, onSide }: { d: Decision; auto: number; reset: string; cmd: { v: number; n: number } | null; onSide: (after: boolean) => void }) {
+  const room = useRef<HTMLDivElement>(null);
+  const box = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState({ w: 0, h: 0 });
+  const held = useRef(false);
+  const drag = useRef(false);
+  const [dragging, setDragging] = useState(false);
+  const seam = useMotionValue(auto);
+  const smooth = useSpring(seam, { stiffness: 260, damping: 32 });
+  const clip = useTransform(smooth, (v) => `inset(0 ${100 - v}% 0 0)`);
+  const left = useTransform(smooth, (v) => `${v}%`);
+  const beforeTag = useTransform(smooth, [6, 16], [0, 1]);
+  const afterTag = useTransform(smooth, [84, 94], [1, 0]);
+  useMotionValueEvent(smooth, 'change', (v) => onSide(v < 50));
+  useEffect(() => {
+    held.current = false;
+  }, [reset]);
+  useEffect(() => {
+    if (!held.current) seam.set(auto);
+  }, [auto, seam]);
+  useEffect(() => {
+    const el = room.current;
+    if (!el) return;
+    const A = 1180 / ((d.canvasH ?? 700) + 42);
+    const ro = new ResizeObserver(([e]) => {
+      const { width: W, height: H } = e.contentRect;
+      const bw = Math.min(W, H * A);
+      setSize({ w: bw, h: bw / A });
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [d.canvasH]);
+  const take = (v: number) => {
+    held.current = true;
+    seam.set(Math.max(0, Math.min(100, v)));
+  };
+  useEffect(() => {
+    if (cmd) take(cmd.v);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cmd]);
+  const moveTo = (x: number) => {
+    const r = box.current!.getBoundingClientRect();
+    take(((x - r.left) / r.width) * 100);
+  };
+  const tag = 'absolute bottom-4 rounded-full px-3 py-1.5 text-[12px] font-semibold whitespace-nowrap shadow-[0_6px_16px_-6px_rgba(0,0,0,0.6)] transition-transform hover:scale-105';
+  return (
+    <figure className="flex min-h-0 w-full flex-1 flex-col">
+      <div ref={room} className="relative min-h-0 w-full flex-1">
+      <div className="absolute inset-0 flex items-start justify-center">
+        <div
+          ref={box}
+          className={`relative select-none ${dragging ? 'cursor-grabbing' : 'cursor-grab'}`}
+          style={{ width: size.w, height: size.h, touchAction: 'pan-y' }}
+          onPointerDown={(e) => {
+            if ((e.target as HTMLElement).closest('[data-tag]')) return;
+            drag.current = true;
+            setDragging(true);
+            e.currentTarget.setPointerCapture(e.pointerId);
+            if (!(e.target as HTMLElement).closest('[data-handle]')) moveTo(e.clientX);
+          }}
+          onPointerMove={(e) => drag.current && moveTo(e.clientX)}
+          onPointerUp={() => {
+            drag.current = false;
+            setDragging(false);
+          }}
+          onPointerCancel={() => {
+            drag.current = false;
+            setDragging(false);
+          }}
+        >
+          <div className="absolute inset-0 overflow-hidden rounded-[16px] border border-white/10 shadow-[0_40px_80px_-40px_rgba(0,0,0,0.9)]">
+          <div className="pointer-events-none absolute inset-0" role="img" aria-label={d.afterCap}>
+            {d.after}
+          </div>
+          <motion.div className="pointer-events-none absolute inset-0 bg-[#141414]" style={{ clipPath: clip }} role="img" aria-label={d.before?.cap ?? d.beforeNote}>
+            {d.before ? (
+              <img src={d.before.img} alt="" className="block h-full w-full object-cover object-top" />
+            ) : (
+              <div className="grid h-full place-items-center p-10">
+                <p className="max-w-[28ch] text-center text-xl leading-snug text-white/50">{d.beforeNote}</p>
+              </div>
+            )}
+          </motion.div>
+          </div>
+          <motion.div data-handle className="absolute inset-y-0 -ml-5 w-10" style={{ left }}>
+            <span className="absolute inset-y-0 left-1/2 -ml-px bg-white shadow-[0_0_12px_rgba(0,0,0,0.35)] transition-[width] duration-200" style={{ width: dragging ? 3 : 2 }} />
+            <motion.button data-tag type="button" onClick={() => take(100)} className={`${tag} right-[calc(50%+10px)] bg-[#0F0F12] text-white`} style={{ opacity: beforeTag }}>
+              Before
+            </motion.button>
+            <motion.button data-tag type="button" onClick={() => take(0)} className={`${tag} left-[calc(50%+10px)] text-[#120F33]`} style={{ opacity: afterTag, background: ACCENT }}>
+              After
+            </motion.button>
+            <span
+              role="slider"
+              tabIndex={0}
+              aria-label="Drag to compare before and after"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuetext="Before on the left, after on the right"
+              onKeyDown={(e) => {
+                if (e.key === 'ArrowLeft') take(seam.get() - 5);
+                if (e.key === 'ArrowRight') take(seam.get() + 5);
+              }}
+              className={`absolute left-1/2 top-1/2 grid h-11 w-11 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-white text-[#120F33] shadow-[0_6px_20px_-4px_rgba(0,0,0,0.5),0_0_0_4px_rgba(255,255,255,0.25)] transition-transform duration-200 hover:scale-110 ${dragging ? 'scale-[1.2]' : ''} focus:outline-none focus-visible:ring-2 focus-visible:ring-[#8B85FF]`}
+            >
+              <ChevronsLeftRight className="h-5 w-5" strokeWidth={2.25} />
+            </span>
+          </motion.div>
+        </div>
+      </div>
+      </div>
+    </figure>
+  );
+}
+
+/* ── Process, pinned and scrubbed ──
+   Like the Problem and Before and after scenes, the stage holds still
+   and the scroll does the work, continuously: the line on the left fills
+   as you go, each step's words come in with the scroll, and its picture
+   rises into place while the last one leaves. Nothing jumps on a
+   threshold, so every bit of scroll moves something. Phones, short
+   screens and reduced motion keep the stepped list. */
+function ProcessScene() {
+  const reduce = useReducedMotion();
+  const narrow = useNarrow();
+  return reduce || narrow ? (
+    <ScrollSteps steps={PROCESS.map((x, i) => ({ ...x, visual: PROCESS_VISUALS[i] }))} accent={ACCENT} label="Process steps" />
+  ) : (
+    <ProcessPinned />
+  );
+}
+
+function ProcessPinned() {
+  const root = useContext(CaseScrollRoot);
+  const wrap = useRef<HTMLDivElement>(null);
+  const { scrollYProgress: p } = useScroll({ target: wrap, container: root ?? undefined, offset: ['start start', 'end end'] });
+  const n = PROCESS.length;
+  const pos = useTransform(p, (v) => Math.min(n - 0.0001, Math.max(0, v * n)));
+  const [k, setK] = useState(0);
+  useMotionValueEvent(pos, 'change', (v) => setK(Math.floor(v)));
+  return (
+    <div ref={wrap} className="relative" style={{ height: `${n * 120}svh` }}>
+      <div className="sticky flex flex-col" style={{ top: PIN_TOP, height: `calc(100svh - ${PIN_TOP + 24}px)` }}>
+        <div className="mx-auto mb-8 flex w-full max-w-[820px] items-center gap-5 text-sm text-white/40">
+          <span className="tabular-nums">
+            <span className="text-white">{String(k + 1).padStart(2, '0')}</span> / {String(n).padStart(2, '0')}
+          </span>
+          <div className="flex flex-1 gap-1.5" aria-hidden>
+            {PROCESS.map((x, i) => (
+              <Seg key={x.t} i={i} pos={pos} />
+            ))}
+          </div>
+        </div>
+        <div className="relative min-h-0 flex-1">
+          {PROCESS.map((x, i) => (
+            <ProcessStep key={x.t} i={i} pos={pos} on={i === k} t={x.t} d={x.d} visual={PROCESS_VISUALS[i]} />
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Seg({ i, pos }: { i: number; pos: MotionValue<number> }) {
+  const f = useTransform(pos, [i, i + 1], [0, 1]);
+  return (
+    <span className="h-[2px] flex-1 overflow-hidden bg-white/12">
+      <motion.span className="block h-full origin-left" style={{ background: ACCENT, scaleX: f }} />
+    </span>
+  );
+}
+
+/* one step: its statement in big type, written in by the scroll, then
+   the detail and the picture. The step leaves upward as the next arrives */
+function ProcessStep({ i, pos, on, t, d, visual }: { i: number; pos: MotionValue<number>; on: boolean; t: string; d: string; visual: ReactNode }) {
+  const first = i === 0;
+  const last = i === PROCESS.length - 1;
+  const at = [i, i + 0.1, i + 0.82, i + 0.92];
+  const opacity = useTransform(pos, at, [first ? 1 : 0, 1, 1, last ? 1 : 0]);
+  const y = useTransform(pos, at, [first ? 0 : 60, 0, 0, last ? 0 : -60]);
+  const restO = useTransform(pos, [i + 0.12, i + 0.26], [first ? 1 : 0, 1]);
+  const restY = useTransform(pos, [i + 0.12, i + 0.26], [first ? 0 : 24, 0]);
+  const words = t.split(' ');
+  return (
+    <motion.div className="absolute inset-0 flex flex-col items-center text-center" style={{ opacity, y, pointerEvents: on ? 'auto' : 'none' }} aria-hidden={!on}>
+      <h3 className="mb-7 max-w-[24ch] text-4xl font-semibold leading-[1.05] tracking-[-0.035em] text-white xl:text-[52px]" aria-label={t}>
+        {words.map((w, j) => (
+          <ScrubWord key={j} pos={pos} at={i + 0.03 + (j / words.length) * 0.14} first={first}>
+            {w}
+          </ScrubWord>
+        ))}
+      </h3>
+      <motion.div className="flex min-h-0 w-full max-w-[820px] flex-1 flex-col" style={{ opacity: restO, y: restY }}>
+        <div className="min-h-0 flex-1 overflow-hidden rounded-[18px] text-left">{visual}</div>
+        <p className="mt-4 text-[17px] text-white/60">{d}</p>
+      </motion.div>
+    </motion.div>
+  );
+}
+
+/* a word of a statement, from blurred to sharp as the scroll reaches it */
+function ScrubWord({ pos, at, first, children }: { pos: MotionValue<number>; at: number; first: boolean; children: string }) {
+  const from = first && at < 0.06 ? 1 : 0.12;
+  const o = useTransform(pos, [at - 0.05, at], [from, 1]);
+  const blur = useTransform(pos, [at - 0.05, at], [from === 1 ? 0 : 6, 0], { clamp: true });
+  const filter = useTransform(blur, (b) => `blur(${b}px)`);
+  return (
+    <motion.span aria-hidden className="inline-block" style={{ opacity: o, filter }}>
+      {children}&nbsp;
+    </motion.span>
+  );
+}
+
+function useNarrow() {
+  const [narrow, setNarrow] = useState(false);
+  useEffect(() => {
+    const m = window.matchMedia('(max-width: 1023px), (max-height: 640px)');
+    const on = () => setNarrow(m.matches);
+    on();
+    m.addEventListener('change', on);
+    return () => m.removeEventListener('change', on);
+  }, []);
+  return narrow;
 }
 
 /* ── Screens gallery: every screen in the same frame ── */
@@ -433,7 +758,7 @@ export function SampoCaseStudy({ onBack, onNext }: CaseStudyComponentProps) {
       <div className="max-w-6xl mx-auto px-6 pt-16 pb-24">
         {/* ── 01 OVERVIEW ── */}
         <span aria-hidden data-tint="#0A0A0A" />
-        <ChapterTitle total="VIII" chapter={CHAPTERS[0]} />
+        <ChapterTitle total="VII" chapter={CHAPTERS[0]} />
         <section id="overview" className="mb-32 scroll-mt-24">
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}>
             <CaseIntro
@@ -441,27 +766,15 @@ export function SampoCaseStudy({ onBack, onNext }: CaseStudyComponentProps) {
                 ['Company', 'Sampo AI'],
                 ['Role', 'Product Design Consultant (Contract)'],
                 ['Year', 'Nov 2024 to Dec 2025'],
+                ['Worked with', 'Product, data and engineering'],
               ]}
-              glance={{ problem: "Merchants wouldn’t hand their prices to an AI they couldn’t see into.", role: "Design consultant, leading the design team", result: "Five flows, a dashboard and a prototype tested with the team, handed to engineering." }}
-              title="AI pricing merchants can trust, test and undo."
+              glance={{ problem: "Merchants wouldn’t hand their prices to an AI they couldn’t see into.", role: "I led the design team as a consultant: got product, data and engineering to agree on one plan, built the prototype with Claude, and tested it with the team.", result: "Five flows, a dashboard and a tested prototype handed to engineering, with the components and rules to keep building." }}
+              title="Helping store owners trust an AI that sets their prices."
             >
               <p>
                 Sampo AI sets prices for online stores in Saudi Arabia. A merchant picks a pricing strategy, like an offer for
                 returning visitors, and the engine changes prices on its own.
               </p>
-              <p>
-                The engine worked, but merchants hesitated to hand it their prices. They couldn’t see why it would change a
-                price, what it would do to their store, or how to take it back, so doing nothing felt safest.
-              </p>
-              <p>The work was to make every price change readable, testable and undoable before a merchant let the engine run.</p>
-              <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-10 gap-y-5 mt-4 pt-8 border-t border-white/10 text-base">
-                {GLANCE.map(([k, v]) => (
-                  <div key={k}>
-                    <dt className="text-white/40 text-xs mb-1">{k}</dt>
-                    <dd className="text-white/80 leading-snug">{v}</dd>
-                  </div>
-                ))}
-              </dl>
             </CaseIntro>
             <CaseFilm
               src={FILM}
@@ -476,72 +789,29 @@ export function SampoCaseStudy({ onBack, onNext }: CaseStudyComponentProps) {
               ticker={['Explainable', 'Previewable', 'Reversible', 'Sampo AI', 'SAR 289']}
             />
           </motion.div>
-          <MyPart
-            accent={ACCENT}
-            role="Product Design Consultant (Contract) at Sampo AI, Nov 2024 to Dec 2025"
-            did={<p>I came in as a consultant and led the design team. I got product, data and engineering to agree on the feature and how we’d measure it, built the prototype with Claude, tested it with the team flow by flow, and handed over the rules to keep building with.</p>}
-            calls={[
-              { call: 'Explain the engine before asking for the keys', why: 'Merchants couldn’t see why the engine would change a price, or how it decided.' },
-              { call: 'Turn a risky decision into a choice of temperament', why: 'Control is handed over one rung at a time: Careful, Balanced or High Impact, each previewed before it goes live.' },
-              { call: 'Name every action for what it does', why: 'Destructive is named and red, so “Keep strategy” or “Disable strategy” can’t be confused.', instead: '“Yes, Disable” next to “Yes, Cancel”.' },
-            ]}
-          />
         </section>
 
         {/* ── 02 PROBLEM ── */}
         <span aria-hidden data-tint="#100C33" />
-        <ChapterTitle total="VIII" chapter={CHAPTERS[1]} tone="red" />
+        <ChapterTitle total="VII" chapter={CHAPTERS[1]} tone="red" />
         <section id="problem" className="mb-32 scroll-mt-24">
-          <FocusWords text="Merchants were asked to trust a black box with their margin." className="text-white text-3xl md:text-5xl font-semibold leading-[1.1] tracking-tight max-w-4xl mb-4" />
-          <Converge />
+          <FocusWords text="Merchants didn’t turn the engine on, because they couldn’t see what it would do to their prices." className="text-white text-3xl md:text-5xl font-semibold leading-[1.1] tracking-tight max-w-4xl mb-16" />
+          <PinnedSteps steps={PROBLEM} accent="#FF8A8A" label="The problem, step by step" />
+          <FocusWords text="The question we had to answer: how does a merchant see what Sampo will do, before trusting it with their prices?" as="p" className="mt-16 text-white text-2xl md:text-[34px] font-semibold leading-[1.15] tracking-tight max-w-3xl" />
         </section>
 
-        {/* ── 03 CONCEPT ── */}
-        <span aria-hidden data-tint="#100C33" />
-        <ChapterTitle total="VIII" chapter={CHAPTERS[2]} tone="teal" />
-        <section id="concept" className="mb-32 scroll-mt-24">
-          <FocusWords text="Control is handed over one rung at a time." className="text-white text-3xl md:text-5xl font-semibold tracking-[-0.03em] mb-10 max-w-3xl" />
-          <div className="grid grid-cols-1 sm:grid-cols-5 gap-2 items-end">
-            {RUNGS.map((r, i) => (
-              <motion.div
-                key={r.n}
-                initial={{ opacity: 0, y: 28, filter: 'blur(8px)' }}
-                whileInView={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-                viewport={{ once: true, margin: '-10% 0px' }}
-                transition={{ duration: 0.6, delay: i * 0.1, ease: [0.22, 1, 0.36, 1] }}
-                whileHover={{ y: -4 }}
-                className="rounded-2xl border border-white/10 bg-white/[0.04] p-5"
-                style={{ minHeight: 120 + i * 18 }}
-              >
-                <span className="block font-semibold tabular-nums text-3xl mb-2" style={{ color: ACCENT, opacity: 0.4 + i * 0.15 }}>
-                  {r.n}
-                </span>
-                <span className="block text-white font-bold mb-1">{r.t}</span>
-                <span className="block text-white/45 text-xs leading-snug">“{r.q}”</span>
-              </motion.div>
-            ))}
-          </div>
-        </section>
 
         {/* ── 04 PROCESS ── */}
         <span aria-hidden data-tint="#0A0A0A" />
-        <ChapterTitle total="VIII" chapter={CHAPTERS[3]} tone="teal" />
+        <ChapterTitle total="VII" chapter={CHAPTERS[2]} tone="teal" />
         <section id="process" className="mb-32 scroll-mt-24">
-          <FocusWords text="I ran it as a consultant: agree first, then prototype, then test." className="text-white text-3xl md:text-5xl font-semibold tracking-[-0.03em] mb-4 max-w-3xl" />
-          <motion.p {...reveal} className="text-white/55 text-base md:text-lg leading-relaxed max-w-2xl mb-12">
-            My job was to get product, data and engineering to one plan, and to prove it with something people could click.
-          </motion.p>
-          <ScrollSteps steps={PROCESS.map((p, i) => ({ ...p, visual: PROCESS_VISUALS[i] }))} accent={ACCENT} label="Process steps" />
+          <ProcessScene />
         </section>
 
         {/* ── 05 DECISIONS ── */}
         <span aria-hidden data-tint="#0A0A0A" />
-        <ChapterTitle total="VIII" chapter={CHAPTERS[4]} tone="teal" />
+        <ChapterTitle total="VII" chapter={CHAPTERS[3]} tone="teal" />
         <section id="decisions" className="mb-32 scroll-mt-24">
-          <FocusWords text="Three versions in Figma, and the call behind each change." className="text-white text-3xl md:text-5xl font-semibold tracking-[-0.03em] mb-4 max-w-3xl" />
-          <motion.p {...reveal} className="text-white/55 text-base md:text-lg leading-relaxed max-w-2xl mb-14">
-            The first designs worked on paper. Each one still asked the merchant for something they could not give. Here is what I saw, what I weighed, and what I chose.
-          </motion.p>
           <Decisions />
         </section>
       </div>
@@ -549,11 +819,8 @@ export function SampoCaseStudy({ onBack, onNext }: CaseStudyComponentProps) {
       {/* ── 06 SCREENS ── full width, like the Sary gallery */}
       <div className="max-w-6xl mx-auto px-6">
         <span aria-hidden data-tint="#100C33" />
-        <ChapterTitle total="VIII" chapter={CHAPTERS[5]} />
-        <FocusWords text="Twelve screens, one system." className="text-white text-3xl md:text-5xl font-semibold tracking-[-0.03em] mb-4 max-w-3xl" />
-        <motion.p {...reveal} className="text-white/55 text-base md:text-lg leading-relaxed max-w-2xl mb-10">
-          Strategies, the A/B simulation, confirmation, results, a live strategy, products and the store dashboard. Same parts, same status, same three mode colours throughout.
-        </motion.p>
+        <ChapterTitle total="VII" chapter={CHAPTERS[4]} />
+        <FocusWords text="The main screens" className="text-white text-3xl md:text-5xl font-semibold tracking-[-0.03em] mb-10 max-w-3xl" />
       </div>
       <section id="screens" className="mb-32 scroll-mt-24">
         <MarqueeGallery columns={SCREENS} aspect={1180 / 740} layout={desktopLayout} label="The Sampo dashboard screens, scrolling in columns" />
@@ -562,17 +829,17 @@ export function SampoCaseStudy({ onBack, onNext }: CaseStudyComponentProps) {
       <div className="max-w-6xl mx-auto px-6 pb-24">
         {/* ── 07 FLOWS ── */}
         <span aria-hidden data-tint="#0A0A0A" />
-        <ChapterTitle total="VIII" chapter={CHAPTERS[6]} tone="teal" />
+        <ChapterTitle total="VII" chapter={CHAPTERS[5]} tone="teal" />
         <section id="flows" className="mb-32 scroll-mt-24">
           <p className="text-white/55 text-base md:text-lg leading-relaxed max-w-2xl mb-10">
-            Every screen here is the prototype I built with Claude and tested with the team. Watch each flow, or click the screen and use it.
+            The five questions merchants ask before they trust it, one flow each. This is the prototype I built with Claude: watch a flow, or click the screen and use it.
           </p>
           <Flows />
         </section>
 
         {/* ── 08 DASHBOARD ── */}
         <span aria-hidden data-tint="#0A0A0A" />
-        <ChapterTitle total="VIII" chapter={CHAPTERS[7]} />
+        <ChapterTitle total="VII" chapter={CHAPTERS[6]} />
         <section id="dashboard" className="mb-16 scroll-mt-24">
           <Dashboard />
           <p className="text-white/45 text-sm mb-5 mt-16">One status, everywhere</p>
@@ -591,18 +858,7 @@ export function SampoCaseStudy({ onBack, onNext }: CaseStudyComponentProps) {
               </motion.span>
             ))}
           </div>
-
-          <Learnings accent={ACCENT}>
-            <p>
-              Most of the work was getting agreement. Once product, data and engineering shared one plan and one way to
-              measure it, each design decision could be tested against the same goal instead of argued from taste. With an AI
-              that touches people’s prices, that shared definition of success mattered as much as the interface.
-            </p>
-          </Learnings>
-          <Takeaway accent={ACCENT} deep="#2A1C8F" label="What held it together" note="Figures on the screens are sample data from the design boards.">
-            <span style={{ color: ACCENT }}>Explain before you ask.</span> Show ranges instead of one forecast. Make leaving cheap. Let
-            status travel.
-          </Takeaway>
+          <p className="text-white/45 text-[15px]">Figures on the screens are sample data from the design boards.</p>
         </section>
 
       </div>

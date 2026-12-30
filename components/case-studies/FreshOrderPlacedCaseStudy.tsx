@@ -1,13 +1,16 @@
 import { motion } from 'motion/react';
 import { CaseShell } from './_shared/CaseShell';
 import { ChapterTitle } from './_shared/ChapterTitle';
-import { CaseIntro, LeadStats, Takeaway, MyPart, Learnings } from './_shared/CaseLayout';
+import { CaseIntro, LeadStats, Takeaway, Learnings } from './_shared/CaseLayout';
 import type { Chapter, CaseStudyComponentProps } from './_shared/types';
 import { FreshPhone, LoopingPhone, type PhoneState } from './fresh/FreshPhone';
 import { FreshPlay } from './fresh/FreshPlay';
 import { MousePointerClick } from 'lucide-react';
 import { MarqueeGallery, type Screen } from './_shared/MarqueeGallery';
 import { CaseFilm, Eyebrow as BaseEyebrow, UseCaseExplorer, reveal, type UseCase as BaseUseCase } from './_shared/CaseBits';
+import { PinnedSteps, type StoryStep } from './_shared/ScrollStory';
+import { FocusWords } from './sampo/SampoMotion';
+import { CancelBoard, MistakeBoard, SpinnerBoard, SupportBoard } from './fresh/ProblemStory';
 
 /* ── fresh · Order placed ────────────────────────────
    One moment, end to end: the five seconds after a diner
@@ -40,27 +43,13 @@ const CHAPTERS: Chapter[] = [
 ];
 
 /* Where the problem showed up. Summaries, not quotes. */
-const SIGNALS = [
-  {
-    k: 'Reviews & feedback',
-    t: 'Saw the mistake, couldn’t fix it',
-    d: 'People noticed a wrong address or item right after paying. The screen only showed a spinner.',
-  },
-  {
-    k: 'Support',
-    t: 'Wrong orders and “where’s my food?”',
-    d: 'Tickets about wrong addresses and items, and people asking for an update after placing.',
-  },
-  {
-    k: 'Cancellations',
-    t: 'Cancel was the only way out',
-    d: 'Orders cancelled right after Pay that a small edit could have saved.',
-  },
-  {
-    k: 'Audience',
-    t: 'Everyone who pays',
-    d: 'Delivery, grocery, pickup, scheduled orders and team orders where each person pays their share.',
-  },
+
+// the seconds after Pay as people met them, before any answer
+const PROBLEM: StoryStep[] = [
+  { t: 'After Pay, the screen showed a spinner.', d: 'People waited to see that it worked, with nothing to do.', visual: <SpinnerBoard /> },
+  { t: 'That’s when they noticed the mistake.', d: 'A wrong address or item, spotted right after paying.', visual: <MistakeBoard /> },
+  { t: 'Cancel was the only way out.', d: 'A small mistake became a lost order and a refund.', visual: <CancelBoard /> },
+  { t: 'Then they asked support.', d: 'Tickets about wrong addresses and items, and people asking for an update.', visual: <SupportBoard /> },
 ];
 
 const INSIGHTS = [
@@ -105,12 +94,13 @@ const TIMELINE = [
   { at: '5s', t: 'Tracking', d: 'Opens unless you’re still reading.' },
 ];
 
-/* The numbers on the success screen. */
-const FEATURED = [
-  { v: '19:45', k: 'When', d: 'An arrival time instead of “on its way”.' },
-  { v: '$4.00', k: 'Saved', d: 'What the order saved, plus a scratch card.' },
-  { v: '$24.19', k: 'Paid', d: 'Amount and payment method, receipt one tap away.' },
-  { v: '5s', k: 'Time left', d: 'How long you still have to change your mind.' },
+/* each insight beside the screen that answers it */
+const insightPhone = (node: React.ReactNode) => <div className="flex h-full items-center justify-center">{node}</div>;
+const INSIGHT_STEPS: StoryStep[] = [
+  { t: INSIGHTS[0].t, d: INSIGHTS[0].d, visual: insightPhone(<LoopingPhone width={210} only="placing" />) },
+  { t: INSIGHTS[1].t, d: INSIGHTS[1].d, visual: insightPhone(<FreshPhone state="edit-address" width={210} />) },
+  { t: INSIGHTS[2].t, d: INSIGHTS[2].d, visual: insightPhone(<FreshPhone state="edit-items" width={210} />) },
+  { t: INSIGHTS[3].t, d: INSIGHTS[3].d, visual: insightPhone(<FreshPhone state="late" width={210} />) },
 ];
 
 type UseCase = BaseUseCase & { state: PhoneState; live?: boolean };
@@ -291,75 +281,20 @@ export function FreshOrderPlacedCaseStudy({ onBack, onNext }: CaseStudyComponent
               ticker={['5 second window', 'Edit before cancel', 'Sent to Vapiano', 'fresh', 'Arrives 19:45']}
             />
           </motion.div>
-          <MyPart
-            accent={ACCENT}
-            role="Product Designer (Freelance) at fresh"
-            did={<p>I designed the whole moment, from the Figma storyboard to the coded prototype, with one clock for the ring and the cancel window.</p>}
-            calls={[
-              { call: 'Turn the wait after Pay into a 5 second window', why: 'People are already watching the screen, so it is the right moment to catch a wrong address or wrong items.', instead: 'A spinner after Pay.' },
-              { call: 'Edit before cancel', why: 'An edit pauses the clock and keeps the same order and payment.', instead: 'Cancel as the only way to fix an order.' },
-            ]}
-          />
         </section>
 
         {/* ── 02 PROBLEM ── */}
         <ChapterTitle chapter={CHAPTERS[1]} tone="red" />
         <section id="problem" className="mb-32 scroll-mt-24">
-          <motion.div
-            {...reveal}
-            className="relative rounded-[36px] border border-[#FF5F5F]/15 bg-[#FF5F5F]/[0.04] p-8 md:p-14 mb-16"
-          >
-            <div className="flex items-center gap-2 mb-8">
-              <div className="w-1.5 h-1.5 rounded-full bg-[#FF5F5F]" />
-              <span className="text-[#FF5F5F]/70 text-xs font-semibold">Problem statement</span>
-            </div>
-            <p className="text-white text-2xl md:text-4xl font-bold leading-[1.15] tracking-tight max-w-3xl mb-8">
-              Right after Pay, people are watching the screen but can’t change anything.
-            </p>
-            <p className="text-white/55 text-base md:text-lg leading-relaxed max-w-2xl">
-              The screen showed a spinner. If the address or an item was wrong, the only option was to cancel the whole order. A small mistake became a lost order, a refund, a support ticket or a rider at the wrong door.
-            </p>
-          </motion.div>
-
-          <Eyebrow tone="#FF5F5F">How I spotted it</Eyebrow>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            {SIGNALS.map((s, i) => (
-              <motion.div
-                key={s.k}
-                {...reveal}
-                transition={{ ...reveal.transition, delay: i * 0.06 }}
-                className="rounded-[24px] border border-white/5 bg-[#0D0D0D] p-7"
-              >
-                <p className="text-white/35 text-xs font-semibold mb-4">{s.k}</p>
-                <p className="text-white text-xl font-bold tracking-tight mb-2">{s.t}</p>
-                <p className="text-white/50 text-sm leading-relaxed">{s.d}</p>
-              </motion.div>
-            ))}
-          </div>
+          <FocusWords text="Right after Pay, people are watching the screen but can’t change anything." className="text-white text-3xl md:text-5xl font-semibold leading-[1.1] tracking-tight max-w-4xl mb-16" />
+          <PinnedSteps steps={PROBLEM} accent="#FF8A8A" label="The problem, step by step" />
+          <FocusWords text="The question I had to answer: what should those seconds after Pay do for the person watching?" as="p" className="mt-16 text-white text-2xl md:text-[34px] font-semibold leading-[1.15] tracking-tight max-w-3xl" />
         </section>
 
         {/* ── 03 INSIGHTS ── */}
         <ChapterTitle chapter={CHAPTERS[2]} tone="teal" />
         <section id="insight" className="mb-32 scroll-mt-24">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-12">
-            {INSIGHTS.map((it, i) => (
-              <motion.div key={it.n} {...reveal} transition={{ ...reveal.transition, delay: i * 0.06 }}>
-                <span className="block text-5xl font-semibold tracking-[-0.03em] mb-4" style={{ color: ACCENT, opacity: 0.35 }}>
-                  {it.n}
-                </span>
-                <p className="text-white text-2xl font-bold tracking-tight mb-3">{it.t}</p>
-                <p className="text-white/50 leading-relaxed">{it.d}</p>
-              </motion.div>
-            ))}
-          </div>
-
-          <motion.blockquote
-            {...reveal}
-            className="mt-20 border-l-2 pl-6 md:pl-8 text-white text-2xl md:text-3xl font-bold leading-snug tracking-tight max-w-3xl"
-            style={{ borderColor: ACCENT }}
-          >
-            The goal: give people control during the wait, then tell them clearly what happens next.
-          </motion.blockquote>
+          <PinnedSteps steps={INSIGHT_STEPS} accent={ACCENT} label="Insights" />
         </section>
 
         {/* ── 04 STANDARDS ── */}
@@ -381,7 +316,7 @@ export function FreshOrderPlacedCaseStudy({ onBack, onNext }: CaseStudyComponent
           </div>
 
           <Eyebrow>Managing expectations, beat by beat</Eyebrow>
-          <ol className="grid grid-cols-2 md:grid-cols-6 gap-px rounded-2xl overflow-hidden border border-white/10 bg-white/10 mb-20">
+          <ol className="grid grid-cols-2 md:grid-cols-6 gap-px rounded-2xl overflow-hidden border border-white/10 bg-white/10">
             {TIMELINE.map((b, i) => (
               <motion.li
                 key={b.t}
@@ -398,29 +333,6 @@ export function FreshOrderPlacedCaseStudy({ onBack, onNext }: CaseStudyComponent
             ))}
           </ol>
 
-          <Eyebrow>The numbers I chose to feature</Eyebrow>
-          <div className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_260px] gap-10 items-center">
-            <div className="grid grid-cols-2 gap-3">
-              {FEATURED.map((f, i) => (
-                <motion.div
-                  key={f.k}
-                  {...reveal}
-                  transition={{ ...reveal.transition, delay: i * 0.06 }}
-                  className="rounded-[24px] border border-white/5 bg-[#0D0D0D] p-6"
-                >
-                  <p className="text-white/35 text-xs font-semibold mb-3">{f.k}</p>
-                  <p className="text-white text-4xl font-semibold tracking-[-0.04em] mb-3">{f.v}</p>
-                  <p className="text-white/50 text-sm leading-relaxed">{f.d}</p>
-                </motion.div>
-              ))}
-            </div>
-            <div className="flex justify-center">
-              <FreshPhone state="placed" width={250} />
-            </div>
-          </div>
-          <p className="text-white/35 text-xs mt-6 max-w-xl">
-            Values from the prototype order.
-          </p>
         </section>
 
         {/* ── 05 SCREENS ── */}

@@ -1,11 +1,13 @@
-import { motion, useMotionValue, useReducedMotion, useSpring, useTransform } from 'motion/react';
-import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { AnimatePresence, motion, useMotionValue, useMotionValueEvent, useReducedMotion, useScroll, useSpring, useTransform } from 'motion/react';
+import { useContext, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { CaseShell } from './_shared/CaseShell';
 import { ChapterTitle } from './_shared/ChapterTitle';
 import { CaseIntro, Takeaway, Learnings } from './_shared/CaseLayout';
 import { reveal } from './_shared/CaseBits';
 import { Section as ChapterSection } from './_shared/Section';
+import { CaseScrollRoot } from './_shared/CaseShell';
+import { PIN_TOP, PinnedSteps, useNarrow, type StoryStep } from './_shared/ScrollStory';
 import type { Chapter, CaseStudyComponentProps } from './_shared/types';
 
 /* ── How I lead design teams ─────────────────────────
@@ -33,184 +35,34 @@ const CHAPTERS: Chapter[] = [
 ];
 const TOTAL = 'VIII';
 
-/* the illustrations open the page as one carousel; the chapters after
-   it tell the same ideas in words */
 const IMG = '/images/case-studies/leadership';
-const SLIDES: { src: string; title: string; line: string; alt: string }[] = [
-  { src: `${IMG}/cover.webp`, title: 'Design leadership', line: 'Building the team behind the product.', alt: 'Design leadership. Building the team behind the product. People, products, practice.' },
-  { src: `${IMG}/rhythm.webp`, title: 'A rhythm for better decisions', line: 'Shared priorities, open critique, learning carried forward.', alt: 'A rhythm for better decisions. Shared priorities. Open critique. Learning carried forward. Align, review, learn.' },
-  { src: `${IMG}/priority.webp`, title: 'Making a priority actionable', line: 'Frame, choose, own.', alt: 'Making a priority actionable. Frame: bring the problem and goals into view. Choose: discuss the trade-off and agree the focus. Own: give the work an owner and a next step. Clarity, commitment, action.' },
-  { src: `${IMG}/critique.webp`, title: 'Turning critique into a decision', line: 'Show the reasoning, challenge the work, record the decision.', alt: 'Turning critique into a decision. Show the reasoning, challenge the work, record the decision. The outcome is a design decision the team can act on.' },
-  { src: `${IMG}/coaching.webp`, title: 'Coaching through the work', line: 'Listen, practise, reflect.', alt: 'Coaching through the work. Listen: find the challenge behind the design. Practise: create an opportunity to apply the focus. Reflect: discuss the reasoning and the next step.' },
-];
-
-/* centred slides with the neighbours peeking in; arrows, dots, swipe
-   and arrow keys; moves on by itself every 6 seconds until someone
-   touches it, never under reduced motion */
-function Carousel() {
-  const reduced = useReducedMotion();
-  const [i, setI] = useState(0);
-  const [auto, setAuto] = useState(!reduced);
-  const [w, setW] = useState(0);
-  const box = useRef<HTMLDivElement>(null);
-  const start = useRef<number | null>(null);
-  const dragged = useRef(false);
-  const n = SLIDES.length;
-  const go = (k: number) => setI(((k % n) + n) % n);
-  const stop = () => setAuto(false);
-
-  useEffect(() => {
-    const el = box.current;
-    if (!el) return;
-    const ro = new ResizeObserver(([e]) => setW(e.contentRect.width));
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-  useEffect(() => {
-    if (!auto || reduced) return;
-    const t = window.setTimeout(() => setI((x) => (x + 1) % n), 6000);
-    return () => window.clearTimeout(t);
-  }, [auto, reduced, i, n]);
-
-  const slideW = Math.min(w * (w < 640 ? 0.86 : 0.72), 1040);
-  const gap = w < 640 ? 12 : 24;
-  const x = w / 2 - slideW / 2 - i * (slideW + gap);
-  const s = SLIDES[i];
-
-  return (
-    <div
-      className="[--c-w:calc(100vw-0px)] md:[--c-w:min(1440px,calc(100vw-64px))]"
-      style={{ width: 'var(--c-w)', marginLeft: 'calc(50% - var(--c-w) / 2)' }}
-      onKeyDown={(e) => {
-        if (e.key === 'ArrowRight') { stop(); go(i + 1); }
-        if (e.key === 'ArrowLeft') { stop(); go(i - 1); }
-      }}
-    >
-      <div
-        ref={box}
-        role="region"
-        aria-roledescription="carousel"
-        aria-label="Leadership illustrations"
-        tabIndex={0}
-        className="relative overflow-hidden outline-none select-none touch-pan-y"
-        onPointerDown={(e) => (start.current = e.clientX)}
-        onPointerUp={(e) => {
-          if (start.current === null) return;
-          const d = e.clientX - start.current;
-          start.current = null;
-          dragged.current = Math.abs(d) > 40;
-          if (dragged.current) { stop(); go(i + (d < 0 ? 1 : -1)); }
-        }}
-      >
-        <div
-          className="flex transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]"
-          style={{ gap, transform: `translateX(${x}px)` }}
-        >
-          {SLIDES.map((sl, k) => {
-            const on = k === i;
-            return (
-              <button
-                key={sl.src}
-                type="button"
-                onClick={() => {
-                  // the click that ends a swipe is not a pick
-                  if (dragged.current) { dragged.current = false; return; }
-                  stop();
-                  go(k);
-                }}
-                aria-label={on ? sl.title : `Show ${sl.title}`}
-                aria-current={on}
-                className="flex-none transition-[transform,opacity] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]"
-                style={{ width: slideW || undefined, transform: `scale(${on ? 1 : 0.9})`, opacity: on ? 1 : 0.4 }}
-              >
-                <img src={sl.src} alt={on ? sl.alt : ''} draggable={false} loading={k < 2 ? 'eager' : 'lazy'} decoding="async" className="w-full h-auto rounded-[18px] md:rounded-[28px] shadow-[0_40px_80px_-40px_rgba(0,0,0,0.9)]" />
-              </button>
-            );
-          })}
-        </div>
-      </div>
-      {/* caption and controls, lined up under the slide in front */}
-      <div className="mx-auto mt-6 md:mt-8 px-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-4" style={{ maxWidth: slideW ? slideW + 48 : undefined }}>
-        <div className="min-w-0" aria-live="polite">
-          <p className="text-white text-lg md:text-2xl font-semibold tracking-[-0.02em]">
-            <span className="tabular-nums mr-3" style={{ color: ACCENT }}>
-              {String(i + 1).padStart(2, '0')}
-            </span>
-            {s.title}
-          </p>
-          <p className="text-white/55 mt-1">{s.line}</p>
-        </div>
-        <div className="flex items-center gap-4">
-          <div className="flex gap-1.5" aria-hidden>
-            {SLIDES.map((sl, k) => (
-              <span key={sl.src} className="h-1.5 rounded-full transition-all duration-300" style={{ width: k === i ? 22 : 6, background: k === i ? ACCENT : 'rgba(255,255,255,0.25)' }} />
-            ))}
-          </div>
-          <button type="button" onClick={() => { stop(); go(i - 1); }} aria-label="Previous illustration" className="grid place-items-center w-11 h-11 rounded-full border border-white/15 text-white/80 hover:text-white hover:border-white/40 transition-colors">
-            <ArrowLeft className="w-4 h-4" />
-          </button>
-          <button type="button" onClick={() => { stop(); go(i + 1); }} aria-label="Next illustration" className="grid place-items-center w-11 h-11 rounded-full border border-white/15 text-white/80 hover:text-white hover:border-white/40 transition-colors">
-            <ArrowRight className="w-4 h-4" />
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
 
 /* the three practices, told in words: the steps in order, then what
    actually happens in the room */
-const PRACTICES: { title: string; steps: string[]; story: string; principle: string }[] = [
+const PRACTICES: (StoryStep & { alt: string })[] = [
   {
-    title: 'Making a priority actionable',
-    steps: ['Frame', 'Choose', 'Own'],
-    story: 'When a priority lands, I first put the problem and the goals on the table so everyone is looking at the same thing. Then we talk through the trade-off and agree one focus. It isn’t done until the work has an owner and a next step.',
-    principle: 'One owner for every objective',
+    t: 'Making a priority actionable.',
+    d: 'I put the problem and the goals on the table, we agree one focus, and it isn’t done until the work has an owner and a next step.',
+    img: 'priority',
+    alt: 'Making a priority actionable. Frame: bring the problem and goals into view. Choose: discuss the trade-off and agree the focus. Own: give the work an owner and a next step.',
   },
   {
-    title: 'Turning critique into a decision',
-    steps: ['Show the reasoning', 'Challenge the work', 'Record the decision'],
-    story: 'In a crit the designer explains the choice and the open question behind the screens. We challenge the work against the concern, never personal taste. Then we write the decision down so it carries into the next step.',
-    principle: 'A rhythm people can rely on',
+    t: 'Turning critique into a decision.',
+    d: 'The designer explains the choice behind the screens, we challenge it against the concern, never taste, and we write the decision down.',
+    img: 'critique',
+    alt: 'Turning critique into a decision. Show the reasoning, challenge the work, record the decision.',
   },
   {
-    title: 'Coaching through the work',
-    steps: ['Listen', 'Practise', 'Reflect'],
-    story: 'Coaching happens inside real projects. I listen for the challenge behind the design, set up a chance to practise that skill on the next piece of work, then we reflect on the reasoning together. Growth carries into the next project.',
-    principle: 'Grow people on a clear bar',
+    t: 'Coaching through the work.',
+    d: 'I listen for the challenge behind the design, set up a chance to practise it on the next piece of work, then we reflect on it together.',
+    img: 'coaching',
+    alt: 'Coaching through the work. Listen, practise, reflect.',
   },
-];
-
-function Practices() {
-  return (
-    <ol className="grid gap-4">
-      {PRACTICES.map((pr, k) => (
-        <li key={pr.title} className="rounded-[24px] border p-6 md:p-10 grid md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] gap-6 md:gap-12" style={{ background: PANEL, borderColor: LINE }}>
-          <div>
-            <p className="text-sm font-semibold tabular-nums mb-3" style={{ color: ACCENT }}>
-              {String(k + 1).padStart(2, '0')}
-            </p>
-            <h3 className="text-white text-2xl md:text-3xl font-semibold tracking-[-0.02em] leading-tight">{pr.title}</h3>
-            <ol className="flex flex-wrap items-center gap-2 mt-5">
-              {pr.steps.map((st, j) => (
-                <li key={st} className="flex items-center gap-2">
-                  <span className="rounded-full px-3 py-1.5 text-sm font-semibold" style={{ background: j === pr.steps.length - 1 ? ACCENT : 'rgba(255,255,255,0.06)', color: j === pr.steps.length - 1 ? '#101216' : '#FFFFFF' }}>
-                    {st}
-                  </span>
-                  {j < pr.steps.length - 1 && <ArrowRight aria-hidden className="w-3.5 h-3.5 text-white/35" />}
-                </li>
-              ))}
-            </ol>
-          </div>
-          <div>
-            <p className="text-white/75 text-lg leading-relaxed">{pr.story}</p>
-            <p className="text-white/40 text-sm mt-4">Principle: {pr.principle}</p>
-          </div>
-        </li>
-      ))}
-    </ol>
-  );
-}
+].map(({ img, alt, ...x }) => ({
+  ...x,
+  alt,
+  visual: <img src={`${IMG}/${img}.webp`} alt={alt} loading="lazy" decoding="async" className="h-full w-full object-contain" style={{ background: '#E9E7DF' }} />,
+}));
 
 function Section({ i, ...rest }: { i: number; tone?: 'teal'; title: string; lead: string; children: ReactNode }) {
   return <ChapterSection chapter={CHAPTERS[i]} total={TOTAL} {...rest} />;
@@ -283,12 +135,6 @@ function PopAvatar({ target }: { target: RefObject<HTMLElement | null> }) {
 }
 
 /* ── 01 ───────────────────────────────────────────── */
-
-const SCALE: [string, string][] = [
-  ['7+', 'years in product design'],
-  ['8', 'designers led at Sary'],
-  ['2', 'teams: Sary and Lobah'],
-];
 
 /* ── 02 principles ─────────────────────────────────── */
 
@@ -568,6 +414,91 @@ function HiringStory() {
   );
 }
 
+/* wide screens: the scroll walks the candidate along the path, and the
+   bar lights up as each step reveals it. Phones and reduced motion keep
+   the stepper above. */
+function Hiring() {
+  const reduce = useReducedMotion();
+  const narrow = useNarrow();
+  return reduce || narrow ? <HiringStory /> : <HiringPinned />;
+}
+
+function HiringPinned() {
+  const root = useContext(CaseScrollRoot);
+  const wrap = useRef<HTMLDivElement>(null);
+  const n = STORY.length;
+  const last = n - 1;
+  const { scrollYProgress: p } = useScroll({ target: wrap, container: root ?? undefined, offset: ['start start', 'end end'] });
+  const [i, setI] = useState(0);
+  useMotionValueEvent(p, 'change', (v) => setI(Math.min(last, Math.floor(v * n))));
+  const fill = useTransform(p, [0, 1], ['0%', '100%']);
+  const go = (k: number) => {
+    const el = wrap.current;
+    const sc = root?.current ?? (document.scrollingElement as HTMLElement | null);
+    if (!el || !sc) return;
+    const top = sc.scrollTop + el.getBoundingClientRect().top - (root?.current ? sc.getBoundingClientRect().top : 0);
+    sc.scrollTo({ top: top + ((k + 0.1) / n) * (el.offsetHeight - sc.clientHeight), behavior: 'smooth' });
+  };
+  const step = STORY[i];
+  return (
+    <div ref={wrap} className="relative" style={{ height: `${n * 70}svh` }}>
+      <div className="sticky flex flex-col" style={{ top: PIN_TOP, height: `calc(100svh - ${PIN_TOP + 24}px)` }}>
+        <div className="relative mb-12">
+          <div className="absolute left-[18px] right-[18px] top-[17px] h-[2px] rounded" style={{ background: LINE }}>
+            <motion.div className="h-full rounded" style={{ background: ACCENT, width: fill }} />
+          </div>
+          <ol className="relative flex items-center justify-between">
+            {STORY.map((s, k) => {
+              const done = k <= i;
+              return (
+                <li key={s.t}>
+                  <button
+                    type="button"
+                    onClick={() => go(k)}
+                    aria-current={k === i ? 'step' : undefined}
+                    aria-label={s.t}
+                    className="relative grid h-9 w-9 place-items-center rounded-full text-xs font-bold tabular-nums transition-colors duration-300"
+                    style={{ background: done ? ACCENT : '#15171D', color: done ? '#0B0B0B' : 'rgba(255,255,255,0.55)', boxShadow: `0 0 0 1px ${done ? ACCENT : LINE}` }}
+                  >
+                    {k === last ? '★' : String(k + 1).padStart(2, '0')}
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+        </div>
+        <div className="grid grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] items-start gap-12">
+          <AnimatePresence mode="wait">
+            <motion.div key={i} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -16 }} transition={{ duration: 0.3 }}>
+              <p className="mb-2 text-sm tabular-nums" style={{ color: ACCENT }}>
+                {i === last ? 'After the offer' : `Step ${i + 1} of ${last}`}
+              </p>
+              <h3 className="text-[28px] font-semibold leading-[1.1] tracking-[-0.03em] text-white xl:text-[34px]">{step.t}</h3>
+              <p className="mt-4 text-lg leading-relaxed text-white/65">{step.d}</p>
+            </motion.div>
+          </AnimatePresence>
+          <div>
+            <p className="mb-4 text-sm text-white/45">{step.grow ? 'The same four, now a growth plan' : 'What this step reveals'}</p>
+            <ul className="grid gap-4">
+              {BAR.map((b, k) => {
+                const on = step.shows.includes(k);
+                return (
+                  <li key={b}>
+                    <p className={`mb-1.5 text-[15px] transition-colors duration-300 ${on ? 'text-white' : 'text-white/35'}`}>{b}</p>
+                    <div className="h-2 rounded-full" style={{ background: 'rgba(255,255,255,0.06)' }}>
+                      <motion.div className="h-full rounded-full" style={{ background: ACCENT }} animate={{ width: on ? '100%' : '0%' }} transition={{ duration: 0.55, delay: k * 0.06, ease: [0.22, 1, 0.36, 1] }} />
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /* ── 07 proof ────────────────────────────────────── */
 
 const PROOF: { where: string; when: string; role: string; points: [string, string][] }[] = [
@@ -612,18 +543,12 @@ export function LeadershipCaseStudy({ onBack, onNext }: CaseStudyComponentProps)
           >
             <p>Five principles and a weekly rhythm I’ve used to run design teams, from a B2B marketplace to a games studio.</p>
           </CaseIntro>
-          <motion.div {...reveal} className="mb-16 md:mb-20">
-            <Carousel />
-          </motion.div>
-          <motion.dl {...reveal} className="grid grid-cols-3 border-t border-b" style={{ borderColor: LINE }}>
-            {SCALE.map(([v, k], i) => (
-              <div key={k} className={`py-8 ${i ? 'border-l pl-5 md:pl-8' : ''}`} style={{ borderColor: LINE }}>
-                <dt className="sr-only">{k}</dt>
-                <dd className="text-white text-5xl md:text-7xl font-extrabold tracking-[-0.06em] leading-none tabular-nums">{v}</dd>
-                <p className="text-white/50 text-sm md:text-base mt-3">{k}</p>
-              </div>
-            ))}
-          </motion.dl>
+          <motion.img
+            {...reveal}
+            src={`${IMG}/cover.webp`}
+            alt="Design leadership. Building the team behind the product. People, products, practice."
+            className="w-full rounded-[18px] md:rounded-[28px] shadow-[0_40px_80px_-40px_rgba(0,0,0,0.9)]"
+          />
         </section>
 
         <Section i={1} tone="teal" title="Here’s my style." lead="Five things I hold to. Everything else on this page comes from them.">
@@ -635,7 +560,7 @@ export function LeadershipCaseStudy({ onBack, onNext }: CaseStudyComponentProps)
         </Section>
 
         <Section i={3} tone="teal" title="Three moments where it shows." lead="How a priority, a critique and a coaching conversation run on my teams, step by step.">
-          <Practices />
+          <PinnedSteps steps={PRACTICES} accent={ACCENT} label="Three moments" />
         </Section>
 
         <Section i={4} title="Designers in streams, one team behind them." lead="Designers work day to day with a stream and its PM, and come back to one team for the system, research and standard.">
@@ -647,7 +572,7 @@ export function LeadershipCaseStudy({ onBack, onNext }: CaseStudyComponentProps)
         </Section>
 
         <Section i={6} title="Hire on one bar, grow on the same one." lead="Every finalist gets the same open brief and is scored on the same four things: storytelling, rationale, quality and prioritisation. Bi-weekly 1:1s turn the same bar into a growth plan.">
-          <HiringStory />
+          <Hiring />
         </Section>
 
         <Section i={7} tone="teal" title="Where it worked." lead="The same playbook, two very different teams.">
