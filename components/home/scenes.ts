@@ -20,15 +20,6 @@ export function useTrack(ref: RefObject<HTMLElement | null>): MotionValue<number
   });
 }
 
-/** 0 as the track's top edge comes into view, 1 when it reaches the top. */
-export function useArrive(ref: RefObject<HTMLElement | null>): MotionValue<number> {
-  const { scrollY } = useScroll();
-  return useTransform(scrollY, () => {
-    const box = ref.current?.getBoundingClientRect();
-    return box ? clamp01(1 - box.top / window.innerHeight) : 0;
-  });
-}
-
 /** How far scene i of n is in (0 → 1) and out (0 → 1). The first is there
     from the start and the last stays. */
 export function useScene(p: MotionValue<number>, i: number, n: number) {

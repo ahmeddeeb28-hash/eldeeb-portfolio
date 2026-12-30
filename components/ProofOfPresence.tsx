@@ -3,14 +3,16 @@ import { useRef, type RefObject } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { SectionHeader } from './SectionHeader';
 import { useLang } from '../lib/i18n';
+import { JourneySky } from './home/JourneySky';
 import { focusScene, useActive, useScene, useStill, useTrack } from './home/scenes';
 
 /* ── Talks and workshops ─────────────────────────────
    One photo and one thought at a time. The photos come from
    public/images/beyond-the-screen, unedited. Every line is
    Ahmad's own, word for word from his Medium articles, and links to the
-   article it comes from. The background takes its colour from the photo on
-   screen and turns with it. */
+   article it comes from. Behind them the scroll plays one long shot, from
+   the ground on Earth to the moon (JourneySky). `tint` is the colour behind
+   a photo where that film doesn't run: less motion asked for, or no WebGL. */
 
 const ARTICLES = {
   critique: { title: 'Design Critique Fundamentals', href: 'https://medium.com/@ahmedmohammedeldeeb/design-critique-fundamentals-part-1-1fc08a15674' },
@@ -54,7 +56,9 @@ function Photo({ m, className }: { m: Moment; className?: string }) {
 function Words({ m }: { m: Moment }) {
   const a = ARTICLES[m.from];
   return (
-    <figure className="max-w-[34rem]">
+    <figure className="relative isolate max-w-[34rem]">
+      {/* a soft shade, so the words hold over clouds and moonlight */}
+      <span aria-hidden className="pointer-events-none absolute -inset-x-16 -bottom-14 -top-16 -z-10" style={{ background: 'radial-gradient(closest-side, rgba(0,0,0,0.72), rgba(0,0,0,0.55) 55%, transparent)' }} />
       <blockquote className="font-semibold tracking-[-0.035em] text-white" style={{ fontFamily: "'Inter Tight', Inter, system-ui, sans-serif", fontSize: 'clamp(1.6rem, 3.5vw, 3.5rem)', lineHeight: 1.08, textWrap: 'balance' }}>
         “{m.quote}”
       </blockquote>
@@ -63,7 +67,7 @@ function Words({ m }: { m: Moment }) {
           href={a.href}
           target="_blank"
           rel="noopener noreferrer"
-          className="group inline-flex min-h-[44px] items-center gap-1.5 rounded-md text-[15px] text-white/80 outline-none transition-colors hover:text-white focus-visible:ring-2 focus-visible:ring-white"
+          className="group inline-flex min-h-[44px] items-center gap-1.5 rounded-md text-[15px] text-white/90 outline-none transition-colors hover:text-white focus-visible:ring-2 focus-visible:ring-white"
         >
           {a.title}
           <ArrowUpRight aria-hidden className="h-4 w-4 flex-none transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
@@ -132,7 +136,12 @@ export function ProofOfPresence() {
 
   return (
     <motion.section id="proof-of-presence-section-lock" className="relative pt-[112px]" style={{ backgroundColor: tint }}>
-      {header}
+      <div aria-hidden className="absolute inset-0">
+        <div className="sticky top-0 h-[100svh] overflow-hidden">
+          <JourneySky progress={p} stops={N} />
+        </div>
+      </div>
+      <div className="relative">{header}</div>
       <div ref={track} className="relative h-[520svh]">
         <div className="sticky top-0 h-[100svh] overflow-hidden">
           {MOMENTS.map((m, i) => (

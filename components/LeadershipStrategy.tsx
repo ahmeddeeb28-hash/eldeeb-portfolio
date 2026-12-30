@@ -8,6 +8,8 @@ import { useLang } from '../lib/i18n';
 
 /* ────────────────────────────────────────────────────────────────────────
  * LEADERSHIP & STRATEGY
+ * Off the home page for now (Ahmad, 31 Dec 2026). To bring it back, render
+ * it in App.tsx before Testimonials.
  *
  * Images: drop files in public/images/leadership/ and set `image` below,
  * e.g. image: '/images/leadership/01-strategy.webp'. An empty or missing

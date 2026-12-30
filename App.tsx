@@ -1,7 +1,6 @@
 import { Navigation } from './components/Navigation';
 import { PremiumHero } from './components/PremiumHero';
 import { Projects } from './components/Projects';
-import { LeadershipStrategy } from './components/LeadershipStrategy';
 import { BrandsStats } from './components/BrandsStats';
 import { Testimonials } from './components/Testimonials';
 import { ProofOfPresence } from './components/ProofOfPresence';
@@ -242,18 +241,15 @@ export default function App() {
         </div>
         <div className="relative isolate">
           <StackLayer order={1} pin>
-            <LeadershipStrategy />
-          </StackLayer>
-          <StackLayer order={2} pin cover>
             <Testimonials />
           </StackLayer>
-          <StackLayer order={3} pin cover>
+          <StackLayer order={2} pin cover>
             <ProofOfPresence />
           </StackLayer>
-          <StackLayer order={4} pin cover>
+          <StackLayer order={3} pin cover>
             <Articles />
           </StackLayer>
-          <StackLayer order={5} cover>
+          <StackLayer order={4} cover>
             <Footer onOpenAboutPage={openAboutPage} onOpenPodcastPage={openPodcastPage} onOpenConnectPage={openConnectPage} />
           </StackLayer>
         </div>

@@ -1,4 +1,4 @@
-import { AnimatePresence, motion, useInView, useMotionValueEvent, useReducedMotion, useScroll, useSpring, useTransform, type MotionValue } from 'motion/react';
+import { motion, useInView, useMotionValueEvent, useReducedMotion, useScroll, useSpring, useTransform, type MotionValue } from 'motion/react';
 import { useLang } from '../lib/i18n';
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { ArrowUpRight } from 'lucide-react';
@@ -7,6 +7,7 @@ import { FreshPhone, type PhoneState } from './case-studies/fresh/FreshPhone';
 import { DesktopFrame, PreviewView, type ModeId } from './case-studies/sampo/SampoUI';
 import { track } from '../lib/analytics';
 import { IPhone, iphoneW } from './IPhone';
+import { useStill } from './home/scenes';
 
 /* ── Case reel ───────────────────────────────────────
    The Work section as one scroll sequence. Each case is a large card
@@ -15,13 +16,19 @@ import { IPhone, iphoneW } from './IPhone';
    then the next card slides up over it and the one beneath sinks
    back a little. Scrolling back plays everything in reverse.
 
-     Sary     home → Buy Again hub → Add all → in the cart (39 → 3 taps)
-     Report   the funnel narrows to 3,357, then the Discover heatmap
-     Sampo    the mode selector: Careful → High Impact → Balanced → live
-     fresh    Pay → the five second window runs → placed, to tracking
+   Every card tells the case in the same five steps: the problem, why
+   it happened, the challenge, the solution, and why this solution. The
+   screen follows them, from the problem on the old screen to the
+   result on the new one.
 
-   With reduced motion the cards still stack but every screen rests
-   on its final moment. */
+     Sary     the old home → new home → Buy Again hub → 18 items added
+     Report   the drop to 3,357 shoppers → the Discover heatmap
+     Sampo    one switch → three previewed modes → a test → live
+     Vault    advertised plan → 10-second check → real plan → checkout
+     fresh    the spinner → five second window → fix → placed
+
+   With reduced motion, or on a very short screen, the cards are a plain
+   list: all five steps written out, every screen on its final moment. */
 
 type Project = { id: string; title: string; category?: string; hasStudy?: boolean };
 
@@ -51,76 +58,144 @@ const STATS: Record<string, Stat[]> = {
   ],
 };
 
-const COPY: Record<string, { name: string; line: string; tint: string; beats: string[] }> = {
+/* the same five steps for every case, in the case study's own words */
+const STEPS: [string, string][] = [
+  ['Problem', 'المشكلة'],
+  ['Why', 'السبب'],
+  ['Challenge', 'التحدي'],
+  ['Solution', 'الحل'],
+  ['Why this solution', 'لماذا هذا الحل'],
+];
+const COPY: Record<string, { name: string; tint: string; steps: string[] }> = {
   'sary-design-leadership': {
     name: 'How I lead design teams',
-    line: 'One owner per objective, a steady rhythm, one source of truth. I used it at Sary and Lobah.',
     tint: '#0343F8',
-    beats: ['Building the team behind the product', 'Making a priority actionable', 'Turning critique into a decision', 'Coaching through the work'],
+    steps: [
+      'Keeping a growing design team aligned across several product streams.',
+      'Shared goals drift when no one owns them.',
+      'Designers work day to day with a stream and its PM, and still need to be one team.',
+      'One owner per objective, a steady rhythm, one source of truth.',
+      'Small, regular rituals beat big meetings. Everyone knows when work gets seen.',
+    ],
   },
   'sary-repeat-customers': {
-    name: 'Restock in 3 taps, not 39',
-    line: 'A Buy Again hub for grocery stores. Repeat purchases up 28%, order value up 27%.',
+    name: 'Restock in 3\u00a0taps, not\u00a039',
     tint: '#1D368D',
-    beats: ['A store owner opens Sary to restock', 'The Buy Again hub has the usual basket ready', 'Add all: 18 items in the cart in one tap'],
+    steps: [
+      'Stores ordered the same basket every week, and found every item again, one by one.',
+      'The first screen was built for discovery: campaigns and sponsored products, the same for every store.',
+      'Returning stores aren’t browsing. The reorder had to start on the first screen.',
+      'A Buy Again hub with the usual basket ready. One tap adds all 18 items.',
+      'One order turns into a weekly habit. That’s the lever for repeat customers.',
+    ],
   },
   'sary-usability-report': {
     name: 'Where shoppers dropped off, and why',
-    line: 'My quarterly usability report: the catalogue funnel and the heatmaps behind it.',
     tint: '#1E3A8A',
-    beats: ['34,860 shoppers opened the catalogue', 'Every step lost more of them', 'Only 3,357 reached Discover, and the heatmap shows why'],
+    steps: [
+      '34,860 shoppers opened the catalogue. Only 3,357 reached Discover.',
+      'Discover was new, and shoppers barely tapped beyond the categories.',
+      'The funnel showed where shoppers dropped off. It took the heatmaps to show why.',
+      'A quarterly fix list. For Discover: sections built from what shoppers search for and the ads they open.',
+      'The sections come from what shoppers already search for and open.',
+    ],
   },
   'sampo-ai-pricing': {
     name: 'AI pricing merchants can trust',
-    line: 'An AI that sets store prices, with every strategy explained, previewed and reversible.',
     tint: '#4338CA',
-    beats: ['Careful: small, safe nudges', 'High Impact: more reach, less profit', 'Balanced: best profit for moderate risk', 'Tested before anything goes live'],
+    steps: [
+      'The engine was ready. Merchants left it off.',
+      'One forecast and one switch felt like a promise, and a permanent one.',
+      'Merchants wouldn’t hand their prices to an AI they couldn’t see into.',
+      'Every strategy explained, previewed in three modes, tested, and undone in one click.',
+      'A test lets their own store answer, and a trial is safe to start.',
+    ],
   },
   'vault-split': {
     name: 'See your real plan before you buy',
-    line: 'Buy now, pay later that shows the real first payment, and why, on the product page.',
     tint: '#16280F',
-    beats: ['Choose how to pay', 'A 10-second check', 'The real plan, with a reason', 'Same plan at checkout'],
+    steps: [
+      'The product page said SAR 999.75 today. The last step said SAR 2,499.',
+      'The plan is advertised before anyone knows the shopper’s limit.',
+      'Never advertise a plan the shopper might not get.',
+      'A 10-second check next to the price shows the real first payment, the reason, and three ways forward.',
+      'Shoppers decide on the product page, so the real number has to be there.',
+    ],
   },
   'fresh-order-placed': {
     name: 'Five seconds to fix an order',
-    line: 'The spinner after Pay became a window to change the address or items, then tracking.',
     tint: '#0E7A4E',
-    beats: ['Pay, and a five second window opens', 'Fix the address or the items while it runs', 'Placed, and straight on to tracking'],
+    steps: [
+      'After Pay, the screen showed a spinner. That’s when people noticed a wrong address or item.',
+      'Cancel was the only option, so a small mistake became a lost order and a refund.',
+      'Catch a wrong address or item before the kitchen starts.',
+      'A five-second window to fix the address or items, then straight to tracking.',
+      'People are already watching the screen after Pay. Now that attention has something to do.',
+    ],
   },
 };
 
 /* Arabic copy for the cards, same order as COPY and STATS */
-const COPY_AR: Record<string, { name: string; line: string; beats: string[] }> = {
+const COPY_AR: Record<string, { name: string; steps: string[] }> = {
   'sary-design-leadership': {
     name: 'هكذا أقود فرق التصميم',
-    line: 'لكل هدف صاحب واحد، وللعمل إيقاع ثابت، وللقرار مرجع واحد. استخدمتها في ساري وفي Lobah.',
-    beats: ['أبني الفريق قبل المنتج', 'أحوّل الأولوية إلى خطوة لها صاحب', 'أحوّل النقد إلى قرار', 'وأدرّب الفريق داخل العمل نفسه'],
+    steps: [
+      'إبقاء فريق تصميم يكبر على اتجاه واحد عبر عدة مسارات للمنتج.',
+      'الأهداف المشتركة تضيع حين لا يملكها أحد.',
+      'كل مصمم يعمل يوميًا مع مسار ومدير منتجه، ومع ذلك يجب أن يبقوا فريقًا واحدًا.',
+      'لكل هدف صاحب واحد، وللعمل إيقاع ثابت، وللقرار مرجع واحد.',
+      'لقاءات صغيرة ومنتظمة أفضل من اجتماعات كبيرة. والكل يعرف متى يُراجَع العمل.',
+    ],
   },
   'sary-repeat-customers': {
     name: '3 لمسات للتموين بدل 39',
-    line: 'صاحب البقالة يطلب السلة نفسها كل أسبوع، فجعلتها جاهزة له في «اطلب مجددًا». ارتفعت المشتريات المتكررة 28٪ وقيمة الطلب 27٪ بعدها.',
-    beats: ['صاحب محل يفتح ساري ليملأ رفوفه', 'سلّته المعتادة تنتظره جاهزة', '«أضف الكل»: 18 منتجًا في السلة بلمسة واحدة'],
+    steps: [
+      'المتاجر تطلب السلة نفسها كل أسبوع، وتبحث عن كل منتج من جديد.',
+      'الشاشة الأولى صُممت للاكتشاف: حملات ومنتجات ممولة، نفسها لكل متجر.',
+      'المتجر العائد لا يتصفح. يجب أن تبدأ إعادة الطلب من الشاشة الأولى.',
+      'صفحة «اطلب مجددًا» والسلة المعتادة جاهزة. لمسة واحدة تضيف 18 منتجًا.',
+      'الطلب الواحد يصبح عادة أسبوعية، وهذا ما يعيد العملاء.',
+    ],
   },
   'sary-usability-report': {
     name: 'أين توقّف المتسوقون، ولماذا',
-    line: 'تقريري الفصلي عن سهولة الاستخدام: تتبّعت رحلة المتسوق في الكتالوج خطوة بخطوة، وخرائط الحرارة كشفت السبب.',
-    beats: ['34,860 متسوقًا فتحوا الكتالوج', 'ومع كل خطوة كنا نخسر بعضهم', '3,357 فقط وصلوا إلى «اكتشف»، وخريطة الحرارة تقول لماذا'],
+    steps: [
+      '34,860 متسوقًا فتحوا الكتالوج. 3,357 فقط وصلوا إلى «اكتشف».',
+      '«اكتشف» كانت جديدة، ونادرًا ما ضغط المتسوقون على غير الفئات.',
+      'مسار المتسوقين أظهر أين توقفوا، وخرائط الحرارة أظهرت السبب.',
+      'قائمة إصلاحات كل ربع. ولصفحة «اكتشف»: أقسام مبنية على ما يبحث عنه المتسوقون والإعلانات التي يفتحونها.',
+      'الأقسام مأخوذة مما يبحث عنه المتسوقون ويفتحونه فعلًا.',
+    ],
   },
   'sampo-ai-pricing': {
     name: 'تسعير ذكي يثق به التاجر',
-    line: 'ذكاء اصطناعي يقترح أسعار المتجر، والقرار يبقى للتاجر: يرى سبب كل استراتيجية، ويجرّبها قبل أن تعمل، ويتراجع عنها متى شاء.',
-    beats: ['الحذر: خطوات صغيرة وآمنة', 'الأثر الأكبر: وصول أوسع وربح أقل', 'المتوازن: أفضل ربح بمخاطرة محسوبة', 'لا شيء يعمل قبل أن يُختبر'],
+    steps: [
+      'المحرك كان جاهزًا، والتجار تركوه مغلقًا.',
+      'توقع واحد وزر واحد بدَوا كوعد، ووعد دائم.',
+      'التاجر لن يسلّم أسعاره لذكاء اصطناعي لا يفهم ما بداخله.',
+      'كل استراتيجية مشروحة، تُعاين بثلاثة أوضاع، وتُختبر، ويُتراجع عنها بضغطة.',
+      'الاختبار يجعل متجره هو من يجيب، والتجربة آمنة.',
+    ],
   },
   'vault-split': {
     name: 'خطتك الحقيقية، قبل أن تشتري',
-    line: 'اشترِ الآن وادفع لاحقًا، من دون مفاجآت: الدفعة الأولى الحقيقية وسببها أمامك على صفحة المنتج.',
-    beats: ['اختر طريقة الدفع', 'فحص يستغرق 10 ثوانٍ', 'خطتك الحقيقية، ومعها السبب', 'والخطة نفسها عند الدفع'],
+    steps: [
+      'صفحة المنتج قالت 999.75 ريالًا اليوم، والخطوة الأخيرة قالت 2,499.',
+      'تُعرض الخطة قبل أن يعرف أحد حد المتسوق.',
+      'لا تعرض خطة قد لا يحصل عليها المتسوق.',
+      'فحص من 10 ثوانٍ بجانب السعر يُظهر الدفعة الأولى الحقيقية وسببها وثلاثة خيارات.',
+      'المتسوق يقرر على صفحة المنتج، فيجب أن يكون الرقم الحقيقي هناك.',
+    ],
   },
   'fresh-order-placed': {
     name: 'خمس ثوانٍ لتصحيح الطلب',
-    line: 'بدل أن ينتظر العميل دائرة التحميل بعد الدفع، صارت تلك الثواني فرصة لتعديل العنوان أو المنتجات، ثم التتبع مباشرة.',
-    beats: ['تدفع، فتبدأ خمس ثوانٍ', 'عدّل العنوان أو المنتجات خلالها', 'تم الطلب، وإلى التتبع مباشرة'],
+    steps: [
+      'بعد الدفع تظهر دائرة تحميل، وعندها يلاحظ الناس خطأ في العنوان أو المنتجات.',
+      'الإلغاء كان الخيار الوحيد، فيتحول خطأ صغير إلى طلب ضائع ومبلغ مسترد.',
+      'اكتشاف الخطأ قبل أن يبدأ المطبخ.',
+      'خمس ثوانٍ لتعديل العنوان أو المنتجات، ثم إلى التتبع مباشرة.',
+      'الناس ينظرون إلى الشاشة بعد الدفع أصلًا، والآن صار لانتباههم فائدة.',
+    ],
   },
 };
 const STATS_AR: Record<string, { k: string; note?: string; pre?: string; suf?: string }[]> = {
@@ -156,113 +231,161 @@ function useBox<T extends HTMLElement>() {
 }
 
 /* ── the screens ───────────────────────────────────────────────────
-   One hero screen per card, standing in its panel and running off the
-   bottom edge. It drifts up slowly on a spring as the story plays, and
-   its moments crossfade rather than jump, so the panel stays calm. */
+   One device per card. With room, the whole of it stands in the middle of
+   its panel; on a small screen it is larger and runs off the bottom edge.
+   It drifts slowly as the story plays, and its moments crossfade. */
 
-const SOFT = 'transition-opacity duration-[900ms] ease-[cubic-bezier(0.22,1,0.36,1)]';
+const FADE = 'transition-opacity duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]';
 
-function Rise({ p, top = '9%', className = '', children }: { p: MotionValue<number>; top?: string; className?: string; children: ReactNode }) {
+function useDrift(p: MotionValue<number>, by: number) {
   const reduced = useReducedMotion();
-  const raw = useTransform(p, [0, 1], [56, -8]);
-  const y = useSpring(raw, { stiffness: 50, damping: 22, mass: 0.8 });
+  const y = useSpring(useTransform(p, [0, 1], [by, -by]), { stiffness: 50, damping: 22, mass: 0.8 });
+  return reduced ? 0 : y;
+}
+
+function Phone({ p, finish, children }: { p: MotionValue<number>; finish?: 'silver' | 'deep-blue'; children: (screenW: number) => ReactNode }) {
+  const [ref, box] = useBox<HTMLDivElement>();
+  const whole = box.h > 460;
+  const w = whole ? Math.min(box.w * 0.72, iphoneW(box.h * 0.88)) : Math.min(box.w * 0.64, 250);
+  const y = useDrift(p, whole ? 10 : 18);
   return (
-    <motion.div className={`absolute left-1/2 ${className}`} style={{ top, x: '-50%', y: reduced ? 0 : y }}>
-      {children}
-    </motion.div>
+    <div ref={ref} className={`absolute inset-0 flex justify-center ${whole ? 'items-center' : 'items-start pt-7'}`}>
+      {w > 0 && (
+        <motion.div style={{ y }}>
+          <IPhone width={w} finish={finish}>
+            {children}
+          </IPhone>
+        </motion.div>
+      )}
+    </div>
   );
 }
 
-/* a real iPhone that starts near the top and runs a little past the bottom */
-const phoneW = (box: { w: number; h: number }, cap = 0.6) => Math.min(box.w * cap, iphoneW(box.h * 1.02));
+/* layers of one screen, the current one in front */
+function Layer({ on, children, className = '' }: { on: boolean; children: ReactNode; className?: string }) {
+  return <div className={`absolute inset-0 ${FADE} ${className}`} style={{ opacity: on ? 1 : 0 }}>{children}</div>;
+}
+
+/* which version of the product is on screen */
+function When({ before, dark }: { before: boolean; dark?: boolean }) {
+  const { tr } = useLang();
+  return (
+    <span className="absolute start-4 top-4 z-10 rounded-full px-3 py-1.5 text-[13px] font-semibold md:start-6 md:top-6" style={dark ? { background: 'rgba(255,255,255,0.14)', color: '#fff' } : { background: 'rgba(255,255,255,0.8)', color: '#0A3D27' }}>
+      {before ? tr('Before', 'قبل') : tr('After', 'بعد')}
+    </span>
+  );
+}
 
 function SaryStage({ p }: { p: MotionValue<number> }) {
   const v = useStep(p);
-  const [ref, box] = useBox<HTMLDivElement>();
-  const w = phoneW(box);
   return (
-    <div ref={ref} className="absolute inset-0">
-      {w > 0 && (
-        <Rise p={p}>
-          <IPhone width={w} finish="deep-blue">{(sw) => (
-          <SaryPhone
-            device
-            state={v < 0.22 ? 'home' : 'hub'}
-            width={sw}
-            pressed={v >= 0.5 && v < 0.58}
-            flying={v >= 0.58 && v < 0.7}
-            added={v >= 0.7}
-            badge={v >= 0.7 ? 21 : undefined}
-            cartBar={v >= 0.7}
-          />
-          )}</IPhone>
-        </Rise>
-      )}
-    </div>
+    <>
+      <When before={v < 0.4} dark />
+      <Phone p={p} finish="deep-blue">
+        {(sw) => (
+          <>
+            <SaryPhone device state={v < 0.6 ? 'home' : 'hub'} width={sw} pressed={v >= 0.68 && v < 0.72} flying={v >= 0.72 && v < 0.78} added={v >= 0.78} badge={v >= 0.78 ? 21 : undefined} cartBar={v >= 0.78} />
+            <Layer on={v < 0.4} className="bg-white">
+              {/* the old app's own home screen, cropped past its rounded corners */}
+              <img src="/images/case-studies/sary/compare/before-home.webp" alt="" draggable={false} className="absolute left-0 w-full scale-[1.035]" style={{ top: sw * 0.055 }} />
+              {/* its own status bar would sit under the phone's island */}
+              <div className="absolute inset-x-0 top-0 flex items-end justify-between bg-white font-semibold text-[#0F1B3D]" style={{ height: sw * 0.145, padding: `0 ${sw * 0.09}px ${sw * 0.045}px`, fontSize: sw * 0.042 }}>
+                <span>9:41</span>
+                <span style={{ width: sw * 0.06, height: sw * 0.028, borderRadius: sw * 0.008, border: '1.5px solid rgba(15,27,61,0.7)' }} />
+              </div>
+            </Layer>
+          </>
+        )}
+      </Phone>
+    </>
   );
 }
 
 function ReportStage({ p }: { p: MotionValue<number> }) {
-  const [ref, box] = useBox<HTMLDivElement>();
-  const w = phoneW(box);
+  const v = useStep(p);
+  const { tr } = useLang();
+  const funnel = v < 0.2;
   return (
-    <div ref={ref} className="absolute inset-0">
-      {w > 0 && (
-        <Rise p={p}>
+    <>
+      <Layer on={funnel} className="grid content-center gap-7 p-[10%] text-[#0F1B3D]">
+        {[
+          ['34,860', tr('opened the catalogue', 'فتحوا الكتالوج'), 1, 'rgba(30,58,138,0.25)'],
+          ['3,357', tr('reached Discover', 'وصلوا إلى «اكتشف»'), 0.0963, '#1E3A8A'],
+        ].map(([n, k, w, c]) => (
+          <div key={n as string}>
+            <p className="font-bold tracking-[-0.04em] tabular-nums" style={{ fontSize: 'clamp(30px,3.6vw,56px)', lineHeight: 1 }}>{n}</p>
+            <p className="mt-1.5 text-[14px] text-[#3D4A66] md:text-base">{k}</p>
+            <div className="mt-3 h-4 rounded-full md:h-6" style={{ width: `${(w as number) * 100}%`, background: c as string }} />
+          </div>
+        ))}
+      </Layer>
+      <Layer on={!funnel}>
+        <Phone p={p}>
           {/* the heatmap screenshot is cropped to its content, so the
               status bar sits above it */}
-          <IPhone width={w}>
-            {(sw) => (
-              <div className="flex h-full flex-col">
-                <div className="flex flex-none items-center justify-between font-semibold text-[#0F1B3D]" style={{ height: sw * 0.13, padding: `0 ${sw * 0.09}px`, fontSize: sw * 0.042 }}>
-                  <span>9:41</span>
-                  <span style={{ width: sw * 0.06, height: sw * 0.028, borderRadius: sw * 0.008, border: '1.5px solid rgba(15,27,61,0.7)' }} />
-                </div>
-                <img src="/images/case-studies/sary-report/heat-2-screen.webp" alt="" aria-hidden className="min-h-0 w-full flex-1 object-cover object-top" />
+          {(sw) => (
+            <div className="flex h-full flex-col">
+              <div className="flex flex-none items-center justify-between font-semibold text-[#0F1B3D]" style={{ height: sw * 0.13, padding: `0 ${sw * 0.09}px`, fontSize: sw * 0.042 }}>
+                <span>9:41</span>
+                <span style={{ width: sw * 0.06, height: sw * 0.028, borderRadius: sw * 0.008, border: '1.5px solid rgba(15,27,61,0.7)' }} />
               </div>
-            )}
-          </IPhone>
-        </Rise>
-      )}
-    </div>
+              <img src="/images/case-studies/sary-report/heat-2-screen.webp" alt="" aria-hidden className="min-h-0 w-full flex-1 object-cover object-top" />
+            </div>
+          )}
+        </Phone>
+      </Layer>
+    </>
   );
 }
 
 function SampoStage({ p }: { p: MotionValue<number> }) {
   const v = useStep(p);
-  const sel = pick<ModeId>(v, [0.3, 0.52], ['careful', 'high', 'balanced']);
-  const stage = pick(v, [0.72, 0.86], ['preview', 'confirm', 'live'] as const);
+  const sel = pick<ModeId>(v, [0.5, 0.6], ['careful', 'high', 'balanced']);
+  const stage = pick(v, [0.7, 0.82], ['preview', 'confirm', 'live'] as const);
+  const [ref, box] = useBox<HTMLDivElement>();
+  const whole = box.h > 460;
+  const w = whole ? Math.min(box.w * 0.92, box.h * 1.14) : Math.max(box.w * 1.35, 480);
+  const y = useDrift(p, 10);
   return (
-    <div className="absolute inset-0">
-      {/* the dashboard runs off the right and bottom edges, larger than
-          the panel, so it reads as a view into the product, not a slide */}
-      <Rise p={p} top="11%" className="w-[128%] min-w-[640px] max-w-[980px] !left-[8%]">
-        <div style={{ transform: 'translateX(50%)' }}>
-          <div className="rounded-xl overflow-hidden shadow-[0_40px_80px_-30px_rgba(0,0,0,0.8)]">
+    <>
+      <When before={v < 0.4} dark />
+      <div ref={ref} className={`absolute inset-0 flex ${whole ? 'items-center justify-center' : 'items-start justify-start ps-4 pt-16'}`}>
+        {w > 0 && box.h > 0 && (
+          <motion.div className="relative flex-none overflow-hidden rounded-xl bg-white shadow-[0_40px_80px_-30px_rgba(0,0,0,0.8)]" style={{ width: w, y }}>
             <DesktopFrame canvasH={830} url="app.sampo.ai/strategies/returning-visitor">
               <PreviewView selected={sel} stage={stage} interactive={false} />
             </DesktopFrame>
-          </div>
-        </div>
-      </Rise>
-    </div>
+            <Layer on={v < 0.4} className="bg-white">
+              <img src="/images/case-studies/sampo/iteration-toggle.webp" alt="" draggable={false} className="w-full" />
+            </Layer>
+          </motion.div>
+        )}
+      </div>
+    </>
   );
 }
 
 function FreshStage({ p }: { p: MotionValue<number> }) {
   const v = useStep(p);
-  const [ref, box] = useBox<HTMLDivElement>();
-  const w = phoneW(box);
-  const pay = clamp01(v / 0.38);
-  const state: PhoneState = v < 0.38 ? 'placing' : v < 0.45 ? 'sent' : v < 0.7 ? 'edit-address' : v < 0.78 ? 'burst' : 'placed';
+  const state: PhoneState = v < 0.62 ? 'placing' : v < 0.8 ? 'edit-address' : v < 0.86 ? 'burst' : 'placed';
   return (
-    <div ref={ref} className="absolute inset-0">
-      {w > 0 && (
-        <Rise p={p}>
-          <IPhone width={w}>{(sw) => <FreshPhone device state={state} progress={v < 0.38 ? pay : v < 0.7 ? 0.38 : 1} width={sw} />}</IPhone>
-        </Rise>
-      )}
-    </div>
+    <>
+      <When before={v < 0.4} />
+      <Phone p={p}>
+        {(sw) => (
+          <>
+            <FreshPhone device state={state} progress={v < 0.62 ? clamp01((v - 0.4) / 0.22) * 0.6 : v < 0.8 ? 0.6 : 1} width={sw} />
+            <Layer on={v < 0.4} className="bg-white text-[#0A3D27]">
+              <div className="flex h-full flex-col items-center justify-center text-center" style={{ fontSize: sw * 0.056 }}>
+                <span className="animate-spin rounded-full motion-reduce:animate-none" style={{ width: sw * 0.17, height: sw * 0.17, border: `${sw * 0.014}px solid #DCEBE3`, borderTopColor: '#0E7A4E' }} />
+                <p className="font-semibold" style={{ marginTop: sw * 0.08 }}>Placing your order</p>
+                <p className="absolute font-semibold text-[#B3261E]" style={{ bottom: sw * 0.16, fontSize: sw * 0.045 }}>Cancel order</p>
+              </div>
+            </Layer>
+          </>
+        )}
+      </Phone>
+    </>
   );
 }
 
@@ -278,16 +401,14 @@ const STREAMS: [string, string][] = [
 ];
 function TeamStage({ p }: { p: MotionValue<number> }) {
   const v = useStep(p);
-  const beat = Math.min(3, Math.floor(clamp01(v) * 4 * 0.999));
-  const reduced = useReducedMotion();
-  const raw = useTransform(p, [0, 1], [24, -6]);
-  const y = useSpring(raw, { stiffness: 50, damping: 22, mass: 0.8 });
+  const beat = pick(v, [0.4, 0.6, 0.8], [0, 1, 2, 3]);
+  const y = useDrift(p, 10);
   const show = (k: number): CSSProperties => ({ opacity: beat >= k ? 1 : 0, transform: `translateY(${beat >= k ? 0 : 10}px)`, transition: 'opacity .7s cubic-bezier(.22,1,.36,1), transform .7s cubic-bezier(.22,1,.36,1)' });
   const font = 'Inter, system-ui, sans-serif';
   const dx = (i: number) => 66 + i * 66.9;
   return (
     <div className="absolute inset-0 grid place-items-center p-[5%]">
-      <motion.svg viewBox="0 0 600 600" className="h-full w-full max-w-[680px]" style={{ y: reduced ? 0 : y, fontFamily: font }}>
+      <motion.svg viewBox="0 0 600 600" className="h-full w-full max-w-[680px]" style={{ y, fontFamily: font }}>
         <text x="20" y="34" fontSize="22" fontWeight="650" fill={L.ink} letterSpacing="-0.4">How my team ran at Sary</text>
         <text x="20" y="60" fontSize="15" fill={L.sub}>Three streams, one design team behind them</text>
 
@@ -350,33 +471,31 @@ function TeamStage({ p }: { p: MotionValue<number> }) {
   );
 }
 
-/* Vault Split: one phone, the Nafath check giving way to the real plan */
-const VAULT_BACK = '/images/case-studies/vault/check.webp';
-const VAULT_FRONT = '/images/case-studies/vault/plan-reason.webp';
+/* Vault Split: the plan as advertised, the check, the real plan, checkout */
+const VAULT = '/images/case-studies/vault';
 function VaultStage({ p }: { p: MotionValue<number> }) {
   const v = useStep(p);
-  const [ref, box] = useBox<HTMLDivElement>();
-  const w = phoneW(box);
-  const plan = v >= 0.35;
+  const at = pick(v, [0.6, 0.69, 0.8], [0, 1, 2, 3]);
+  const shot = (name: string, more = '') => <img src={`${VAULT}/${name}.webp`} alt="" draggable={false} className={`block w-full ${more}`} />;
   return (
-    <div ref={ref} className="absolute inset-0">
-      {w > 0 && (
-        <Rise p={p}>
-          <IPhone width={w}>
-            {(sw) => (
-              <>
-                {/* the plan screenshot starts below the status bar */}
-                <div className="absolute inset-0 flex flex-col bg-white">
-                  <div className="flex-none" style={{ height: sw * 0.13 }} />
-                  <img src={VAULT_FRONT} alt="" draggable={false} className="block w-full" style={{ clipPath: `inset(0 round ${sw * 0.1}px ${sw * 0.1}px 0 0)` }} />
-                </div>
-                <img src={VAULT_BACK} alt="" draggable={false} className={`absolute inset-0 h-full w-full object-cover object-top ${SOFT}`} style={{ opacity: plan ? 0 : 1 }} />
-              </>
-            )}
-          </IPhone>
-        </Rise>
+    <Phone p={p}>
+      {(sw) => (
+        <>
+          {/* these two screenshots start below the status bar */}
+          <Layer on={at === 0} className="overflow-hidden bg-white">
+            <div style={{ height: sw * 0.13 }} />
+            <div className="overflow-hidden">{shot('cmp-promise-vault', 'scale-[1.03]')}</div>
+            <div className="absolute inset-x-0 top-0 bg-white" style={{ height: sw * 0.15 }} />
+          </Layer>
+          <Layer on={at === 2} className="bg-white">
+            <div style={{ height: sw * 0.13 }} />
+            {shot('plan-reason')}
+          </Layer>
+          <Layer on={at === 1}>{shot('check', 'h-full object-cover object-top')}</Layer>
+          <Layer on={at === 3} className="bg-white">{shot('checkout', 'h-full object-cover object-top')}</Layer>
+        </>
       )}
-    </div>
+    </Phone>
   );
 }
 
@@ -523,10 +642,10 @@ function Tag({ th, children }: { th: Theme; children: ReactNode }) {
   );
 }
 
-/* the numbers count up with the card's story */
+/* the numbers count up as the card arrives */
 function Stats({ p, stats, th, size = 'clamp(56px,6vw,104px)' }: { p: MotionValue<number>; stats: Stat[]; th: Theme; size?: string }) {
   const v = useStep(p);
-  const t = clamp01(v / 0.45);
+  const t = clamp01(v / 0.12);
   const eased = 1 - Math.pow(1 - t, 3);
   const show = (s: Stat) => {
     const n = s.v * eased;
@@ -545,7 +664,7 @@ function Stats({ p, stats, th, size = 'clamp(56px,6vw,104px)' }: { p: MotionValu
           {lead.note && <span className="opacity-70"> · {lead.note}</span>}
         </p>
       </div>
-      {rest.length > 0 && <dl className="grid gap-3 pb-1 ps-6 xl:ps-8" style={{ borderInlineStart: `1px solid ${th.tile.border}` }}>
+      {rest.length > 0 && <dl className="grid gap-3 pb-1 ps-6 xl:ps-8 max-xl:hidden" style={{ borderInlineStart: `1px solid ${th.tile.border}` }}>
         {rest.map((s2) => (
           <div key={s2.k} className="flex items-baseline gap-2.5 whitespace-nowrap">
             <dt className="sr-only">{s2.k}</dt>
@@ -565,23 +684,44 @@ function Stats({ p, stats, th, size = 'clamp(56px,6vw,104px)' }: { p: MotionValu
 /* ── one card ──────────────────────────────────────────────────────── */
 
 const STICK = 88; // under the floating nav
-const GAP_VH = 0.9; // scroll spent on each card's story, in viewport heights
+const GAP_VH = 1.4; // scroll spent on each card's story, in viewport heights
 
-function Beat({ p, beats, th }: { p: MotionValue<number>; beats: string[]; th: Theme }) {
+/* the case in five steps. On screen one at a time, all of them always
+   there for screen readers. `still` writes all five out. */
+function Steps({ p, steps, th, still }: { p: MotionValue<number>; steps: string[]; th: Theme; still: boolean }) {
   const v = useStep(p);
-  const i = Math.min(beats.length - 1, Math.floor(clamp01(v) * beats.length * 0.999));
+  const { tr } = useLang();
+  const now = Math.min(STEPS.length - 1, Math.floor(clamp01(v) * STEPS.length * 0.999));
   return (
-    <div className="min-h-[2.6em] max-w-xl">
-      <AnimatePresence mode="wait" initial={false}>
-        <motion.p key={i} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.25 }} className="text-sm md:text-base font-medium leading-snug" style={{ color: th.sub }}>
-          {beats[i]}
-        </motion.p>
-      </AnimatePresence>
-      <div className="flex gap-1.5 mt-2.5">
-        {beats.map((b, k) => (
-          <span key={b} className="h-1 flex-1 rounded-full transition-colors duration-300" style={{ background: k <= i ? th.beatOn : th.beatOff }} />
+    <div className="max-w-[36rem]">
+      {!still && (
+        <div aria-hidden className="mb-3 flex gap-1.5 lg:mb-[clamp(10px,2.2svh,20px)] lg:gap-2.5">
+          {STEPS.map((s, k) => (
+            <span key={s[0]} className="flex-1 lg:flex-auto">
+              <span className="block h-1 rounded-full transition-colors duration-300" style={{ background: k <= now ? th.beatOn : th.beatOff }} />
+              <span className="mt-2 hidden whitespace-nowrap text-[13px] font-semibold transition-opacity duration-300 lg:block" style={{ color: th.ink, opacity: k === now ? 1 : 0.72 }}>
+                {tr(...s)}
+              </span>
+            </span>
+          ))}
+        </div>
+      )}
+      <ol className={still ? 'grid gap-3.5 lg:mb-5' : 'grid'}>
+        {steps.map((t, k) => (
+          <li
+            key={t}
+            className={still ? '' : 'col-start-1 row-start-1 transition-[opacity,transform] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]'}
+            style={still ? undefined : { opacity: k === now ? 1 : 0, transform: `translateY(${k === now ? 0 : k < now ? -10 : 10}px)` }}
+          >
+            <span className={`block text-[14px] font-semibold ${still ? '' : 'lg:sr-only'}`} style={{ color: th.ink }}>
+              {tr(...STEPS[k])}
+            </span>
+            <span className={`mt-0.5 block text-pretty leading-snug ${still ? 'text-[15px] md:text-base' : 'text-base md:text-[clamp(17px,2.4svh,21px)] md:leading-[1.35] max-lg:[@media(max-height:740px)]:text-[15px]'}`} style={{ color: still ? th.sub : th.ink }}>
+              {t}
+            </span>
+          </li>
         ))}
-      </div>
+      </ol>
     </div>
   );
 }
@@ -593,6 +733,7 @@ function Card({
   enter,
   story,
   cover,
+  still,
   onOpen,
 }: {
   project: Project;
@@ -601,9 +742,9 @@ function Card({
   enter: MotionValue<number>;
   story: MotionValue<number>;
   cover: MotionValue<number>;
+  still: boolean;
   onOpen?: () => void;
 }) {
-  const reduced = useReducedMotion();
   const right = i % 2 === 1;
   const { isAr, tr } = useLang();
   const copy = isAr && COPY_AR[project.id] ? { ...COPY[project.id], ...COPY_AR[project.id] } : COPY[project.id];
@@ -627,16 +768,16 @@ function Card({
   return (
     <motion.div
       ref={ref}
-      className="sticky w-full"
-      style={{ top: STICK + i * 12, height: `min(880px, calc(100svh - ${STICK + 16 + (n - 1) * 12}px))`, zIndex: i + 1, marginBottom: i < n - 1 ? `${GAP_VH * 100}svh` : 0 }}
+      className={still ? 'mb-6 w-full' : 'sticky w-full'}
+      style={still ? undefined : { top: STICK + i * 12, height: `min(880px, calc(100svh - ${STICK + 16 + (n - 1) * 12}px))`, zIndex: i + 1, marginBottom: i < n - 1 ? `${GAP_VH * 100}svh` : 0 }}
     >
       <motion.div
         onClick={onOpen}
-        className={`relative h-full w-full overflow-hidden rounded-[30px] md:rounded-[40px] grid grid-rows-[auto_minmax(0,1fr)] lg:grid-rows-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.12fr)] gap-2 md:gap-4 p-2.5 md:p-4 lg:p-5 ${onOpen ? 'cursor-pointer' : ''}`}
+        className={`relative h-full w-full overflow-hidden rounded-[30px] md:rounded-[40px] grid ${still ? 'grid-rows-[auto_360px] lg:grid-rows-[minmax(680px,auto)]' : 'grid-rows-[auto_minmax(0,1fr)] lg:grid-rows-1'} lg:grid-cols-[minmax(0,1fr)_minmax(0,1.12fr)] gap-2 md:gap-4 p-2.5 md:p-4 lg:p-5 ${onOpen ? 'cursor-pointer' : ''}`}
         style={{
-          x: reduced ? 0 : x,
-          rotate: reduced ? 0 : rot,
-          scale: reduced ? 1 : scale,
+          x: still ? 0 : x,
+          rotate: still ? 0 : rot,
+          scale: still ? 1 : scale,
           transformOrigin: right ? '100% 0%' : '0% 0%',
           background: th.bg,
           border: `1px solid ${th.border}`,
@@ -644,27 +785,24 @@ function Card({
         }}
       >
         {/* the words, on paper */}
-        <div className="relative z-10 flex flex-col justify-between gap-5 p-4 md:p-6 lg:p-8 rtl:[--dir:-1]">
+        <div className="relative z-10 flex flex-col justify-between gap-4 p-4 md:p-6 lg:px-8 lg:py-[clamp(14px,3.4svh,32px)] rtl:[--dir:-1]">
           <div>
-            <div className="mb-5 md:mb-7">
+            <div className="mb-4 md:mb-[clamp(12px,2.6svh,24px)] max-lg:[@media(max-height:740px)]:hidden">
               <Tag th={th}>{isAr ? cv.tagAr : cv.tag}</Tag>
             </div>
-            <h3 className="leading-[1.02] max-w-[14ch]" style={{ fontSize: 'clamp(32px, 3.6vw, 62px)', color: th.ink }}>
+            <h3 className="leading-[1.02] max-w-[15ch] text-balance text-[clamp(26px,3.6vw+16px,46px)] lg:text-[clamp(32px,min(3.6vw,6svh),62px)]" style={{ color: th.ink }}>
               {copy.name}
             </h3>
-            <p className="text-base md:text-[19px] leading-snug mt-4 md:mt-6 max-w-[34rem]" style={{ color: th.sub }}>
-              {copy.line}
-            </p>
+            <div className="mt-4 lg:mt-[clamp(14px,4svh,38px)]">
+              <Steps p={story} steps={copy.steps} th={th} still={still} />
+            </div>
           </div>
-          <div className="grid gap-6">
+          <div className="grid gap-[clamp(14px,2.6svh,24px)]">
             {stats && (
               <div className="hidden lg:block">
-                <Stats p={story} stats={stats} th={th} size="clamp(44px,4.4vw,76px)" />
+                <Stats p={story} stats={stats} th={th} size="clamp(40px,min(4.4vw,8svh),76px)" />
               </div>
             )}
-            <div className="hidden lg:block">
-              <Beat p={story} beats={copy.beats} th={th} />
-            </div>
             {onOpen && (
               <button
                 type="button"
@@ -672,7 +810,7 @@ function Card({
                   e.stopPropagation();
                   onOpen();
                 }}
-                className="group flex-none w-fit inline-flex items-center gap-2 rounded-full text-[15px] md:text-base font-semibold ps-6 pe-5 py-3 md:py-3.5 transition-transform hover:scale-[1.03] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+                className="group flex-none w-fit inline-flex items-center gap-2 rounded-full text-[15px] md:text-base font-semibold ps-6 pe-5 py-3 md:py-[clamp(10px,1.6svh,14px)] transition-transform hover:scale-[1.03] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
                 style={{ background: th.btn.bg, color: th.btn.ink, outlineColor: th.btn.bg }}
               >
                 {tr('View case', 'عرض الدراسة')}
@@ -686,7 +824,7 @@ function Card({
           {Stage && <Stage p={story} />}
         </div>
         {/* sinks back as the next card covers it */}
-        <motion.span aria-hidden className="pointer-events-none absolute inset-0 z-20 bg-black" style={{ opacity: reduced ? 0 : dim }} />
+        <motion.span aria-hidden className="pointer-events-none absolute inset-0 z-20 bg-black" style={{ opacity: still ? 0 : dim }} />
       </motion.div>
     </motion.div>
   );
@@ -695,7 +833,7 @@ function Card({
 export function CaseReel({ projects, onOpen }: { projects: (Project & { category?: string })[]; onOpen?: (id: string) => void }) {
   const list = projects.filter((p) => STAGE[p.id]);
   const n = list.length;
-  const reduced = useReducedMotion();
+  const still = useStill();
   const ref = useRef<HTMLDivElement>(null);
   // where the reel starts on the page, and the card rhythm, in px
   const geo = useRef({ top: 0, vh: 800, step: 800 + 720 });
@@ -723,11 +861,11 @@ export function CaseReel({ projects, onOpen }: { projects: (Project & { category
   const rel = useTransform(scrollY, (y) => y - (geo.current.top - STICK));
   const enters = list.map((_, i) =>
     // eslint-disable-next-line react-hooks/rules-of-hooks
-    useTransform(rel, (r) => (reduced ? 1 : clamp01((r - (i * geo.current.step - geo.current.vh * 0.85)) / (geo.current.vh * 0.85)))),
+    useTransform(rel, (r) => (still ? 1 : clamp01((r - (i * geo.current.step - geo.current.vh * 0.85)) / (geo.current.vh * 0.85)))),
   );
   const stories = list.map((_, i) =>
     // eslint-disable-next-line react-hooks/rules-of-hooks
-    useTransform(rel, (r) => (reduced ? 1 : clamp01((r - (i * geo.current.step - geo.current.vh * 0.2)) / (geo.current.vh * GAP_VH * 0.95)))),
+    useTransform(rel, (r) => (still ? 1 : clamp01((r - (i * geo.current.step - geo.current.vh * 0.2)) / (geo.current.vh * GAP_VH * 0.95)))),
   );
   const covers = list.map((_, i) =>
     // eslint-disable-next-line react-hooks/rules-of-hooks
@@ -737,10 +875,10 @@ export function CaseReel({ projects, onOpen }: { projects: (Project & { category
   return (
     <div ref={ref} className="relative mx-auto max-w-[1440px] px-3 md:px-6 pb-24">
       {list.map((p, i) => (
-        <Card key={p.id} project={p} i={i} n={n} enter={enters[i]} story={stories[i]} cover={covers[i]} onOpen={onOpen && p.hasStudy ? () => onOpen(p.id) : undefined} />
+        <Card key={p.id} project={p} i={i} n={n} enter={enters[i]} story={stories[i]} cover={covers[i]} still={still} onOpen={onOpen && p.hasStudy ? () => onOpen(p.id) : undefined} />
       ))}
       {/* a margin on the last card would cut its pin short, so it gets room here */}
-      <div aria-hidden style={{ height: `${GAP_VH * 100}svh` }} />
+      {!still && <div aria-hidden style={{ height: `${GAP_VH * 100}svh` }} />}
     </div>
   );
 }
