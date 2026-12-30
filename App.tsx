@@ -9,6 +9,7 @@ import { Articles } from './components/Articles';
 import { Footer } from './components/Footer';
 import { CASE_STUDY_REGISTRY, HIDDEN_PROJECTS } from './components/case-studies/registry';
 import { AnimatePresence } from 'motion/react';
+import { HeroMessages } from './components/home/HeroMessages';
 import { StackLayer } from './components/home/Stack';
 import { canSlide, changePage, whenLoaded } from './components/home/pageTransition';
 import { startHomeScroll } from './lib/homeScroll';
@@ -226,13 +227,16 @@ export default function App() {
         {/* the sections stack: each pins and the next slides over it. The
             work pins its own cards, so it scrolls straight through. */}
         <div className="relative isolate">
-          <StackLayer order={1} pin hold={0.5}>
+          <StackLayer order={1} pin hold={0.4}>
             <PremiumHero />
           </StackLayer>
-          <StackLayer order={2} cover>
+          <StackLayer order={2} pin cover>
+            <HeroMessages />
+          </StackLayer>
+          <StackLayer order={3} pin cover>
             <BrandsStats />
           </StackLayer>
-          <StackLayer order={3}>
+          <StackLayer order={4}>
             <Projects onProjectClick={openProject} paused={overlayOpen} />
           </StackLayer>
         </div>
@@ -244,7 +248,7 @@ export default function App() {
             <Testimonials />
           </StackLayer>
           <StackLayer order={3} pin cover>
-            <ProofOfPresence onOpenPodcastPage={openPodcastPage} />
+            <ProofOfPresence />
           </StackLayer>
           <StackLayer order={4} pin cover>
             <Articles />

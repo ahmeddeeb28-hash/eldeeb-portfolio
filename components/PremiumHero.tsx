@@ -4,7 +4,7 @@ import { useLang } from '../lib/i18n';
 
 /* the line's point, in one colour: it underlines itself on load, fills in
    word by word as you start to scroll or when you point at it, and leads to
-   the work. Then the brands I designed for slide over: promise, then proof. */
+   the work. Then the header's other messages slide over (HeroMessages). */
 const BUY = '#6B6B6B';
 
 /* one word of the point, going from its grey to white in its turn */
