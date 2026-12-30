@@ -13,10 +13,13 @@ import type { CaseStudyComponentProps } from './_shared/types';
 const load = <K extends string>(
   importer: () => Promise<Record<K, React.ComponentType<CaseStudyComponentProps>>>,
   name: K,
-) => lazy(() => importer().then((m) => ({ default: m[name] })));
+) => {
+  const page = lazy(() => importer().then((m) => ({ default: m[name] })));
+  return Object.assign(page, { preload: () => importer() as Promise<unknown> });
+};
 export const CASE_STUDY_REGISTRY: Record<
   string,
-  React.ComponentType<CaseStudyComponentProps>
+  React.ComponentType<CaseStudyComponentProps> & { preload: () => Promise<unknown> }
 > = {
   'sary-repeat-customers': load(() => import('./SaryCaseStudy'), 'SaryCaseStudy'),
   'fresh-order-placed': load(() => import('./FreshOrderPlacedCaseStudy'), 'FreshOrderPlacedCaseStudy'),

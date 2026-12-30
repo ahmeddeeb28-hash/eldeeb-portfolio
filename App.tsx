@@ -9,20 +9,25 @@ import { Articles } from './components/Articles';
 import { Footer } from './components/Footer';
 import { CASE_STUDY_REGISTRY, HIDDEN_PROJECTS } from './components/case-studies/registry';
 import { AnimatePresence } from 'motion/react';
-import { useRef, useState, useEffect, lazy, Suspense } from 'react';
+import { StackLayer } from './components/home/Stack';
+import { canSlide, changePage, whenLoaded } from './components/home/pageTransition';
+import { startHomeScroll } from './lib/homeScroll';
+import { Fragment, useRef, useState, useEffect, lazy, Suspense } from 'react';
 import { scrollToSection, scrollToTop } from './lib/scrollToSection';
 import { track, trackPage } from './lib/analytics';
 import { applyMeta } from './lib/seo';
 import { ConsentBanner } from './components/ConsentBanner';
-import { PageRuler } from './components/home/PageRuler';
-import { changePage, revealPage } from './components/home/pageTransition';
-import { startHomeScroll } from './lib/homeScroll';
 
 /* The About page is the heaviest view on the site and only opens
    on demand, so it ships as its own chunk. */
-const AboutPage = lazy(() => import('./components/AboutPage').then((m) => ({ default: m.AboutPage })));
-const PodcastPage = lazy(() => import('./components/PodcastPage').then((m) => ({ default: m.PodcastPage })));
-const ConnectPage = lazy(() => import('./components/ConnectPage').then((m) => ({ default: m.ConnectPage })));
+const loadPage = {
+  about: () => import('./components/AboutPage'),
+  podcast: () => import('./components/PodcastPage'),
+  connect: () => import('./components/ConnectPage'),
+};
+const AboutPage = lazy(() => loadPage.about().then((m) => ({ default: m.AboutPage })));
+const PodcastPage = lazy(() => loadPage.podcast().then((m) => ({ default: m.PodcastPage })));
+const ConnectPage = lazy(() => loadPage.connect().then((m) => ({ default: m.ConnectPage })));
 
 /* ── Routing ──────────────────────────────────────────
    The overlays used to be pure state, and every pushState call
@@ -103,10 +108,12 @@ export default function App() {
      URL instead of blindly closing whatever is open, so forward
      works as well as back. */
   useEffect(() => {
-    const handlePopState = () => {
+    const handlePopState = (e: PopStateEvent) => {
       pushedEntries.current = Math.max(0, pushedEntries.current - 1);
-      setRoute(parseRoute(window.location.pathname));
-      revealPage();
+      const next = parseRoute(window.location.pathname);
+      // a swipe back already moved the page, so don't move it twice
+      if (e.hasUAVisualTransition) setRoute(next);
+      else changePage(next.view === 'home' ? 'back' : 'forward', () => setRoute(next));
     };
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
@@ -116,19 +123,26 @@ export default function App() {
      screen; case studies and pages run their own (see CaseShell). */
   useEffect(() => (overlayOpen ? undefined : startHomeScroll()), [overlayOpen]);
 
-  const navigate = (next: Route) =>
-    changePage(() => {
+  /* a second click while a page is still loading must not open it twice */
+  const opening = useRef(false);
+  const navigate = async (next: Route) => {
+    if (opening.current) return;
+    opening.current = true;
+    await whenLoaded(next.view === 'case' ? CASE_STUDY_REGISTRY[next.id].preload() : next.view === 'home' ? undefined : loadPage[next.view]());
+    opening.current = false;
+    changePage('forward', () => {
       window.history.pushState({ view: next.view }, '', routeToPath(next));
       pushedEntries.current += 1;
       setRoute(next);
     });
+  };
 
   const goHome = () => {
     if (pushedEntries.current > 0) {
       window.history.back();
       return;
     }
-    changePage(() => {
+    changePage('back', () => {
       window.history.replaceState({ view: 'home' }, '', '/');
       setRoute({ view: 'home' });
     });
@@ -171,6 +185,10 @@ export default function App() {
     navigate({ view: 'case', id: nextKey });
   };
 
+  /* the slide replaces the pages' own fade where the browser has it */
+  const slides = canSlide();
+  const Pages = slides ? Fragment : AnimatePresence;
+
   return (
     <div ref={containerRef} className="relative min-h-screen bg-black selection:bg-[#4AF2E5] selection:text-[#0A0A0A]" style={{ position: 'relative', overflowX: 'clip' }}>
       {/* A case study sits outside AnimatePresence on purpose. It owns
@@ -188,11 +206,11 @@ export default function App() {
           />
         )}
 
-        <AnimatePresence>
+        <Pages>
           {aboutPageOpen && <AboutPage key="about-page" onBack={closeAboutPage} onNavigate={leaveAboutTo} onPage={openPage} />}
           {podcastPageOpen && <PodcastPage key="podcast-page" onBack={goHome} onNavigate={leaveAboutTo} onPage={openPage} />}
           {connectPageOpen && <ConnectPage key="connect-page" onBack={goHome} onNavigate={leaveAboutTo} onPage={openPage} />}
-        </AnimatePresence>
+        </Pages>
       </Suspense>
 
 
@@ -200,20 +218,41 @@ export default function App() {
           and then goes invisible, so the browser stops painting it, and
           the Projects card animations pause. */}
       <main
-        className={`relative z-10 transition-[opacity,visibility] duration-500 ${
+        className={`relative z-10 ${slides ? '' : 'transition-[opacity,visibility] duration-500'} ${
           overlayOpen ? 'opacity-0 invisible pointer-events-none' : 'opacity-100 visible'
         }`}
       >
         <Navigation onOpenAboutPage={openAboutPage} onOpenPodcastPage={openPodcastPage} onOpenConnectPage={openConnectPage} />
-        <PremiumHero />
-        <BrandsStats />
-        <Projects onProjectClick={openProject} paused={overlayOpen} />
-        <LeadershipStrategy />
-        <Testimonials />
-        <ProofOfPresence onOpenPodcastPage={openPodcastPage} />
-        <Articles />
-        <Footer onOpenAboutPage={openAboutPage} onOpenPodcastPage={openPodcastPage} onOpenConnectPage={openConnectPage} />
-        <PageRuler />
+        {/* the sections stack: each pins and the next slides over it. The
+            work pins its own cards, so it scrolls straight through. */}
+        <div className="relative isolate">
+          <StackLayer order={1} pin hold={0.5}>
+            <PremiumHero />
+          </StackLayer>
+          <StackLayer order={2} cover>
+            <BrandsStats />
+          </StackLayer>
+          <StackLayer order={3}>
+            <Projects onProjectClick={openProject} paused={overlayOpen} />
+          </StackLayer>
+        </div>
+        <div className="relative isolate">
+          <StackLayer order={1} pin>
+            <LeadershipStrategy />
+          </StackLayer>
+          <StackLayer order={2} pin cover>
+            <Testimonials />
+          </StackLayer>
+          <StackLayer order={3} pin cover>
+            <ProofOfPresence onOpenPodcastPage={openPodcastPage} />
+          </StackLayer>
+          <StackLayer order={4} pin cover>
+            <Articles />
+          </StackLayer>
+          <StackLayer order={5} cover>
+            <Footer onOpenAboutPage={openAboutPage} onOpenPodcastPage={openPodcastPage} onOpenConnectPage={openConnectPage} />
+          </StackLayer>
+        </div>
       </main>
       <ConsentBanner />
     </div>

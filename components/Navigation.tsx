@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useState } from 'react';
-import { useScroll } from 'motion/react';
+import { useCallback, useState } from 'react';
+import { useMotionValueEvent, useScroll } from 'motion/react';
 import { FloatingNav } from './FloatingNav';
 import { ARABIC_ENABLED, useLang } from '../lib/i18n';
-import { SECTION_IDS, scrollToSection, scrollToTop } from '../lib/scrollToSection';
+import { SECTION_IDS, scrollToSection, scrollToTop, sectionTop } from '../lib/scrollToSection';
 
 /* ── Landing-page navigation ─────────────────────────
    The floating pill (FloatingNav) wired to the window: progress
@@ -16,7 +16,7 @@ interface NavigationProps {
 }
 
 export function Navigation({ onOpenAboutPage, onOpenPodcastPage, onOpenConnectPage }: NavigationProps) {
-  const { scrollYProgress } = useScroll();
+  const { scrollY, scrollYProgress } = useScroll();
   const [activeId, setActiveId] = useState<string | null>(null);
 
   const { tr } = useLang();
@@ -32,22 +32,16 @@ export function Navigation({ onOpenAboutPage, onOpenPodcastPage, onOpenConnectPa
   ];
 
   // Highlight the section in view inside the menu
-  useEffect(() => {
-    const nodes = sections
-      .map((i) => i.targetId && document.getElementById(i.targetId))
-      .filter((n): n is HTMLElement => Boolean(n));
-    if (!nodes.length) return;
-    const io = new IntersectionObserver(
-      (entries) => {
-        const hit = entries.filter((e) => e.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
-        if (hit) setActiveId(hit.target.id);
-      },
-      { rootMargin: '-40% 0px -50% 0px', threshold: [0, 0.25, 0.5, 0.75, 1] },
-    );
-    nodes.forEach((n) => io.observe(n));
-    return () => io.disconnect();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  const markActive = () => {
+    const line = window.scrollY + window.innerHeight * 0.45;
+    let at: string | null = null;
+    sections.forEach((s) => {
+      const top = s.targetId ? sectionTop(s.targetId) : null;
+      if (s.targetId && top !== null && top <= line) at = s.targetId;
+    });
+    setActiveId(at);
+  };
+  useMotionValueEvent(scrollY, 'change', markActive);
 
   // Lock the page behind the open menu without moving it
   const lockScroll = useCallback(() => {
