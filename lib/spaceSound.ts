@@ -1,5 +1,5 @@
 /* ── The page's score ────────────────────────────────
-   Plays one recorded track (TRACK), looped, and shapes it with the
+   Plays a recorded track (TRACK), looped, and shapes it with the
    scrolling. How fast the page is being scrolled is its "pace": at rest the
    track sits far away, soft and muffled; as the pace rises it comes forward,
    brighter and louder, and it settles again when the scrolling stops. A few
@@ -9,10 +9,17 @@
 
 type Listener = (on: boolean) => void;
 
-export const TRACK = '/audio/space-score.mp3';
+/* Two tracks blended: the calm one is always there, the rising one comes in
+   over it as the scrolling picks up and leaves again when it stops. The
+   second is optional; with only the first the page still has its score. */
+export const TRACK = '/audio/space-calm.mp3';
+export const TRACK_RISE = '/audio/space-rise.mp3';
 
 let ctx: AudioContext | null = null;
 let el: HTMLAudioElement | null = null;
+let el2: HTMLAudioElement | null = null;
+let rise: GainNode | null = null;
+let hasRise = false;
 let master: GainNode, wet: GainNode, tone: BiquadFilterNode, body: GainNode, analyser: AnalyserNode;
 let noise: AudioBuffer;
 let on = false;
@@ -65,6 +72,17 @@ function build() {
   c.createMediaElementSource(el).connect(tone).connect(body);
   body.connect(master);
   body.connect(wet);
+
+  if (hasRise) {
+    el2 = new Audio(TRACK_RISE);
+    el2.loop = true;
+    el2.preload = 'auto';
+    rise = c.createGain();
+    rise.gain.value = 0;
+    c.createMediaElementSource(el2).connect(rise);
+    rise.connect(master);
+    rise.connect(wet);
+  }
 }
 
 /* runs a few times a second: follows the scrolling */
@@ -76,6 +94,8 @@ function tick() {
   tone.frequency.setTargetAtTime(1100 + pace * pace * 15000, now, 0.3);
   body.gain.setTargetAtTime(0.55 + pace * 0.45, now, 0.4);
   wet.gain.setTargetAtTime(0.5 - pace * 0.35, now, 0.5);
+  /* the rising track swells in slowly and lingers a while after the scrolling stops */
+  rise?.gain.setTargetAtTime(Math.min(0.85, pace * 1.3), now, pace > 0.12 ? 0.9 : 2.6);
 }
 
 function onScroll() {
@@ -96,10 +116,12 @@ function onHide() {
   if (!ctx || !on) return;
   if (document.hidden) {
     el?.pause();
+    el2?.pause();
     void ctx.suspend();
   } else {
     void ctx.resume();
     void el?.play();
+    void el2?.play();
   }
 }
 
@@ -111,9 +133,14 @@ export const spaceSound = {
   },
   /* is there a track to play? Asked once. */
   available() {
-    has ??= fetch(TRACK, { method: 'HEAD' })
-      .then((r) => r.ok && (r.headers.get('content-type') ?? '').startsWith('audio'))
-      .catch(() => false);
+    const there = (u: string) =>
+      fetch(u, { method: 'HEAD' })
+        .then((r) => r.ok && (r.headers.get('content-type') ?? '').startsWith('audio'))
+        .catch(() => false);
+    has ??= Promise.all([there(TRACK), there(TRACK_RISE)]).then(([a, b]) => {
+      hasRise = b;
+      return a;
+    });
     return has;
   },
   async start() {
@@ -122,6 +149,7 @@ export const spaceSound = {
     await ctx!.resume();
     try {
       await el!.play();
+      void el2?.play().catch(() => {});
     } catch {
       return;
     }
@@ -145,6 +173,7 @@ export const spaceSound = {
     window.setTimeout(() => {
       if (on) return;
       el?.pause();
+      el2?.pause();
       void c.suspend();
     }, 900);
     listeners.forEach((f) => f(false));
