@@ -106,18 +106,19 @@ function Seg({ i, pos, accent }: { i: number; pos: MotionValue<number>; accent: 
 function Step({ i, n, pos, on, step, paused }: { i: number; n: number; pos: MotionValue<number>; on: boolean; step: StoryStep; paused: boolean }) {
   const first = i === 0;
   const last = i === n - 1;
-  // each step owns its own slice of the scroll, so two never show at once
-  const at = [i, i + 0.1, i + 0.82, i + 0.92];
+  // each step owns its own slice of the scroll, so two never show at once,
+  // and the change is short, so stopping between two rarely leaves an empty screen
+  const at = [i, i + 0.04, i + 0.92, i + 0.99];
   const opacity = useTransform(pos, at, [first ? 1 : 0, 1, 1, last ? 1 : 0]);
   const y = useTransform(pos, at, [first ? 0 : 60, 0, 0, last ? 0 : -60]);
-  const restO = useTransform(pos, [i + 0.12, i + 0.26], [first ? 1 : 0, 1]);
-  const restY = useTransform(pos, [i + 0.12, i + 0.26], [first ? 0 : 24, 0]);
+  const restO = useTransform(pos, [i + 0.02, i + 0.11], [first ? 1 : 0, 1]);
+  const restY = useTransform(pos, [i + 0.02, i + 0.11], [first ? 0 : 24, 0]);
   const words = step.t.split(' ');
   return (
     <motion.div className="absolute inset-0 flex flex-col items-center text-center" style={{ opacity, y, pointerEvents: on ? 'auto' : 'none' }}>
       <h3 className="mb-7 max-w-[24ch] text-4xl font-semibold leading-[1.05] tracking-[-0.035em] text-white xl:text-[52px]" aria-label={step.t}>
         {words.map((w, j) => (
-          <ScrubWord key={j} pos={pos} at={i + 0.03 + (j / words.length) * 0.14} first={first}>
+          <ScrubWord key={j} pos={pos} at={i + 0.03 + (j / words.length) * 0.1} first={first}>
             {w}
           </ScrubWord>
         ))}
