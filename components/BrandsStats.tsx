@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { motion, useMotionValueEvent, useTransform, type MotionValue } from 'motion/react';
+import { motion, useMotionValueEvent, useReducedMotion, useSpring, useTransform, type MotionValue } from 'motion/react';
 import { useLang } from '../lib/i18n';
 import { SectionHeader } from './SectionHeader';
 import { Grain } from './home/Grain';
+import { PlanetCanvas } from './home/PlanetCanvas';
 import { clamp01, useStill, useTrack } from './home/scenes';
 
 /* ──────────────────────────────────────────────────────────────
@@ -115,6 +116,28 @@ export function BrandsStats() {
   const active = hover ?? picked ?? INDUSTRIES[turn]?.id ?? null;
 
   const strip = useRef<HTMLDivElement>(null);
+  const reduced = useReducedMotion();
+  const [live, setLive] = useState(false);
+
+  // where each planet's middle falls along the orbit, 0 to 1
+  const [centres, setCentres] = useState<number[]>([]);
+  useEffect(() => {
+    const el = strip.current;
+    if (!el) return;
+    const measure = () => setCentres([...el.querySelectorAll<HTMLElement>('[data-industry]')].map((b) => (b.offsetLeft + b.offsetWidth / 2) / el.offsetWidth));
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    document.fonts?.ready.then(measure);
+    return () => ro.disconnect();
+  }, []);
+  const glint = useSpring(0, { stiffness: 60, damping: 16 });
+  const glintFrom = useTransform(glint, (v) => v - 13);
+  const glintTo = useTransform(glint, (v) => v + 13);
+  useEffect(() => {
+    const k = INDUSTRIES.findIndex((x) => x.id === active);
+    if (k >= 0 && centres[k] !== undefined) glint.set(centres[k] * 100);
+  }, [active, centres, glint]);
   const shown = active ?? INDUSTRIES[turn < 0 && p.get() > LAST ? INDUSTRIES.length - 1 : 0].id;
   useEffect(() => {
     const el = strip.current;
@@ -143,52 +166,63 @@ export function BrandsStats() {
           <Grain />
         </motion.div>
 
-        <SectionHeader title={tr('Brands I’ve', 'علامات تجارية')} flourish={<span className="text-white/60">{tr('designed for.', 'صمّمت لها.')}</span>} marginBottom={'clamp(4px, 1.6svh, 20px)'} style={{ width: '100%', position: 'relative' }} />
+        <SectionHeader title={tr('Brands I’ve', 'علامات تجارية')} flourish={<span className="text-white/60">{tr('designed for.', 'صمّمت لها.')}</span>} marginBottom={'clamp(8px, 2.8svh, 34px)'} style={{ width: '100%', position: 'relative' }} />
 
         {/* the industries: planets on one orbit above the wall. On smaller
             screens it is a strip that keeps the current one in the middle. */}
-        <motion.div
-          ref={strip}
-          role="group"
-          aria-label={tr('Show brands by industry', 'اعرض العلامات حسب المجال')}
-          className="relative mx-auto mb-[clamp(10px,3.2svh,40px)] lg:mb-[clamp(40px,7.4svh,84px)] flex w-full max-w-[1360px] overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden max-lg:px-[50%] max-lg:pt-3 max-lg:[mask-image:linear-gradient(90deg,transparent,#000_16%,#000_84%,transparent)] lg:overflow-visible lg:px-8"
-          style={still ? undefined : { opacity: line }}
-        >
-          <svg aria-hidden viewBox="0 0 100 20" preserveAspectRatio="none" className="pointer-events-none absolute inset-x-0 top-[calc(var(--h)/2)] hidden h-[26px] w-full [--h:clamp(64px,11svh,108px)] lg:block">
-            <path d="M0 20Q50 -20 100 20" fill="none" stroke="rgba(255,255,255,0.16)" vectorEffect="non-scaling-stroke" />
+        <motion.div className="relative mx-auto mb-[clamp(14px,3.6svh,44px)] w-full max-w-[1560px] [--h:clamp(68px,11.5svh,116px)] max-lg:[mask-image:linear-gradient(90deg,transparent,#000_16%,#000_84%,transparent)] lg:mb-[clamp(46px,8.4svh,96px)]" style={still ? undefined : { opacity: line }}>
+          <svg aria-hidden viewBox="0 0 100 26" preserveAspectRatio="none" className="pointer-events-none absolute inset-x-0 top-[calc(var(--h)/2)] hidden h-[26px] w-full overflow-visible lg:block">
+            <defs>
+              {/* a glint of gold that travels the orbit to the current planet */}
+              <motion.linearGradient id="orbit-glint" gradientUnits="userSpaceOnUse" y1="0" y2="0" x1={glintFrom} x2={glintTo}>
+                <stop offset="0" stopColor="#F2BE6E" stopOpacity="0" />
+                <stop offset=".5" stopColor="#F2BE6E" stopOpacity=".95" />
+                <stop offset="1" stopColor="#F2BE6E" stopOpacity="0" />
+              </motion.linearGradient>
+            </defs>
+            <path d="M0 26Q50 -26 100 26" fill="none" stroke="rgba(255,255,255,0.15)" vectorEffect="non-scaling-stroke" />
+            <path d="M0 26Q50 -26 100 26" fill="none" stroke="url(#orbit-glint)" strokeWidth="1.5" vectorEffect="non-scaling-stroke" className="transition-opacity duration-700" style={{ opacity: active ? 1 : 0 }} />
           </svg>
-          {INDUSTRIES.map((x, k) => {
-            const on = x.id === active;
-            const u = (k + 0.5) / INDUSTRIES.length;
-            return (
-              <button
-                key={x.id}
-                type="button"
-                data-industry={x.id}
-                aria-pressed={on}
-                onClick={() => setPicked(picked === x.id ? null : x.id)}
-                onPointerEnter={(e) => e.pointerType === 'mouse' && setHover(x.id)}
-                onPointerLeave={() => setHover(null)}
-                className="group relative flex w-[152px] flex-none flex-col items-center rounded-2xl pb-2 outline-none [--h:clamp(64px,11svh,108px)] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white lg:w-auto lg:flex-1 lg:basis-0 lg:translate-y-[var(--arc)]"
-                style={{ '--arc': `${(26 * (1 - 4 * u * (1 - u))).toFixed(1)}px` } as CSSProperties}
-              >
-                <span className="relative block h-[var(--h)] w-full">
-                  <img
-                    src={`/images/planets/${x.id}.webp`}
-                    alt=""
-                    width={300}
-                    height={300}
-                    draggable={false}
-                    className="absolute left-1/2 top-1/2 -ml-[calc(var(--h)*0.8)] -mt-[calc(var(--h)*0.8)] h-[calc(var(--h)*1.6)] w-[calc(var(--h)*1.6)] max-w-none transition-[transform,opacity,filter] duration-[900ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
-                    style={{ transform: `scale(${on ? 0.94 : 0.46})`, opacity: on || !active ? 1 : 0.5 }}
-                  />
-                </span>
-                <span className={`whitespace-nowrap text-[17px] font-semibold tracking-[-0.015em] transition-colors duration-500 lg:text-[clamp(15px,1.28vw,22px)] ${on ? 'text-[#F4C988] [text-shadow:0_0_0.9em_rgba(242,190,110,0.7)]' : active ? 'text-white/55 group-hover:text-white' : 'text-white/75 group-hover:text-white'}`} style={{ fontFamily: "'Inter Tight', Inter, system-ui, sans-serif" }}>
-                  {tr(...x.label)}
-                </span>
-              </button>
-            );
-          })}
+          <div
+            ref={strip}
+            role="group"
+            aria-label={tr('Show brands by industry', 'اعرض العلامات حسب المجال')}
+            className="relative flex w-full overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden max-lg:px-[50%] lg:overflow-visible lg:px-[clamp(8px,1.6vw,40px)]"
+          >
+            {INDUSTRIES.map((x, k) => {
+              const on = x.id === active;
+              const u = centres[k] ?? (k + 0.5) / INDUSTRIES.length;
+              return (
+                <button
+                  key={x.id}
+                  type="button"
+                  data-industry={x.id}
+                  aria-pressed={on}
+                  onClick={() => setPicked(picked === x.id ? null : x.id)}
+                  onPointerEnter={(e) => e.pointerType === 'mouse' && setHover(x.id)}
+                  onPointerLeave={() => setHover(null)}
+                  className="group relative flex w-[168px] flex-none cursor-pointer touch-manipulation flex-col items-center rounded-2xl pb-2 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white lg:w-auto lg:flex-auto lg:translate-y-[var(--arc)] lg:px-2"
+                  style={{ '--arc': `${(26 * (1 - 2 * u) ** 2).toFixed(1)}px` } as CSSProperties}
+                >
+                  <span data-slot className="relative block h-[var(--h)] w-full">
+                    <img
+                      src={`/images/planets/${x.id}.webp`}
+                      alt=""
+                      width={300}
+                      height={300}
+                      draggable={false}
+                      className="absolute left-1/2 top-1/2 -ml-[calc(var(--h)*0.8)] -mt-[calc(var(--h)*0.8)] h-[calc(var(--h)*1.6)] w-[calc(var(--h)*1.6)] max-w-none transition-[transform,filter] duration-[900ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+                      style={{ transform: `scale(${on ? 0.94 : 0.46})`, filter: on || !active ? 'none' : 'brightness(0.6)', visibility: live ? 'hidden' : 'visible' }}
+                    />
+                  </span>
+                  <span className={`mt-2 whitespace-nowrap text-[17px] font-semibold tracking-[-0.01em] transition-colors duration-500 lg:mt-3 lg:text-[clamp(14px,1.13vw,20px)] ${on ? 'text-[#F4C988] [text-shadow:0_0_0.9em_rgba(242,190,110,0.7)]' : active ? 'text-white/60 group-hover:text-white' : 'text-white/75 group-hover:text-white'}`} style={{ fontFamily: "'Inter Tight', Inter, system-ui, sans-serif" }}>
+                    {tr(...x.label)}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          {!reduced && <PlanetCanvas strip={strip} active={active} onReady={setLive} />}
         </motion.div>
 
         <div dir="ltr" className="relative flex flex-col gap-y-[clamp(14px,4.6svh,60px)]">

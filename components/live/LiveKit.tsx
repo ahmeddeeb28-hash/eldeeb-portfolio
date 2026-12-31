@@ -52,6 +52,7 @@ export function Stage({ bg, children }: { bg: string; children: (k: number) => R
     /* fit the height when the box is taller than 4:3 (phones), so the
        phone fills the card and the empty sides are cropped */
     const set = () => {
+      if (!el.clientWidth) return; // hidden for now: keep the last size
       const k = Math.max(el.clientWidth / W, el.clientHeight / H);
       setS(k);
       setOff((el.clientWidth - W * k) / 2);
@@ -62,7 +63,7 @@ export function Stage({ bg, children }: { bg: string; children: (k: number) => R
     return () => ro.disconnect();
   }, []);
   return (
-    <div ref={ref} className="absolute inset-0 overflow-hidden" style={{ ...stageStyle(bare ? 'transparent' : bg), fontFamily: FONT }}>
+    <div ref={ref} className={`absolute inset-0 ${bare ? '' : 'overflow-hidden'}`} style={{ ...stageStyle(bare ? 'transparent' : bg), fontFamily: FONT }}>
       {s > 0 && (
         <div className="absolute top-0" style={{ left: off, width: W, height: H, transform: `scale(${s})`, transformOrigin: '0 0' }}>
           <div
@@ -73,7 +74,7 @@ export function Stage({ bg, children }: { bg: string; children: (k: number) => R
               width: PW,
               height: PH,
               borderRadius: '14% / 6.5%',
-              boxShadow: '0 0 0 9px #0A0C0F, 0 0 0 10px #5E6167, 0 60px 100px -40px rgba(0,0,0,0.6)',
+              boxShadow: `0 0 0 9px #0A0C0F, 0 0 0 10px #5E6167${bare ? '' : ', 0 60px 100px -40px rgba(0,0,0,0.6)'}`,
             }}
           >
             <div className="absolute left-0 top-0" style={{ width: SW, height: SH, transform: `scale(${PK})`, transformOrigin: '0 0' }}>

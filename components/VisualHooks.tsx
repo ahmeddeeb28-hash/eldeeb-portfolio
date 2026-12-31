@@ -1,4 +1,4 @@
-import { AnimatePresence, motion, useInView, useMotionValueEvent, useReducedMotion, useScroll, useTransform } from 'motion/react';
+import { AnimatePresence, motion, useInView, useMotionValueEvent, useReducedMotion, useScroll, useTransform, type MotionValue } from 'motion/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowDown, ArrowLeft, ArrowRight, Leaf, Maximize2, Pause, Play, RotateCcw, X } from 'lucide-react';
@@ -294,15 +294,17 @@ const WIDGETS: Record<string, Widget> = {
 const EASE = [0.22, 1, 0.36, 1] as const;
 
 /* ── project logos ─────────────────────────────────── */
-function Logo({ project, size = 32, round }: { project: Project; size?: number; round?: boolean }) {
+function Logo({ project, size = 32, round, sphere }: { project: Project; size?: number; round?: boolean; sphere?: boolean }) {
+  /* on the road the disc behind the mark is shaded like a small planet */
+  const ball = (light: string, base: string, dark: string) => (sphere ? `radial-gradient(circle at 34% 24%, ${light}, ${base} 46%, ${dark})` : base);
   if (project === 'fresh')
     return (
-      <span className="grid shrink-0 place-items-center rounded-full" style={{ width: size, height: size, background: '#0F7D53' }} aria-hidden>
+      <span className="grid shrink-0 place-items-center rounded-full" style={{ width: size, height: size, background: ball('#2FA877', '#0F7D53', '#06392A') }} aria-hidden>
         <Leaf size={size * 0.5} color="#fff" fill="#fff" strokeWidth={1.5} />
       </span>
     );
   return (
-    <span className="grid shrink-0 place-items-center" style={{ width: size, height: size, borderRadius: round ? '50%' : size * 0.28, background: '#00CCBC' }} aria-hidden>
+    <span className="grid shrink-0 place-items-center" style={{ width: size, height: size, borderRadius: round ? '50%' : size * 0.28, background: ball('#4FE6DA', '#00CCBC', '#00635C') }} aria-hidden>
       <img src={C + 'sary-word.webp'} alt="" style={{ width: size * 0.72 }} />
     </span>
   );
@@ -970,24 +972,137 @@ function Viewer({ index, onClose, onGo }: { index: number; onClose: () => void; 
 }
 
 /* ── section ───────────────────────────────────────── */
-/* ── the route ─────────────────────────────────────────
-   The shots sit on one pinned stage. Scrolling drives a marker along a
-   road with a stop per shot, the way a driver moves through the stops in
-   Sary, and each stop swaps the shot in like an app pushes a screen. The
-   stage takes the shot's own colour, so the phone sits on its canvas. */
+/* ── the journey ───────────────────────────────────────
+   The shots sit on one pinned stage: night sky, and a planet in the app's
+   own colour. Scrolling drives a marker along a road with a stop per shot,
+   and flies each phone in from behind the planet, turns it to face you,
+   then carries it past the camera as the next one arrives. */
 const ROAD_H = 56;
 const roadY = (t: number) => ROAD_H / 2 + Math.sin(t * Math.PI * 3) * 11;
 const roadD = (w: number) => Array.from({ length: 81 }, (_, k) => `${k ? 'L' : 'M'}${((k / 80) * w).toFixed(1)},${roadY(k / 80).toFixed(2)}`).join(' ');
-const isDark = (hex: string) => {
-  const n = parseInt(hex.slice(1), 16);
-  return ((n >> 16) * 299 + ((n >> 8) & 255) * 587 + (n & 255) * 114) / 1000 < 140;
+const GOLD = '#F2BE6E';
+
+/* screens of the same app that hang behind the main phone */
+const BEHIND: Record<string, string[]> = {
+  'lp-route': [C + 'arrived', C + 'customer'],
+  'fresh-basket': [F + 'hm-grocery', F + 'hm-food'],
+  'lp-late': [C + 'arrived', C + 'customer'],
+  'fresh-homes': [F + 'p-dine', F + 'p-grocery'],
 };
+
+/* fixed star positions, so they never jump between renders */
+const SKY = Array.from({ length: 90 }, (_, k) => {
+  const r = (m: number) => ((Math.sin((k + 1) * m) * 43758.5453) % 1 + 1) % 1;
+  return `${(r(12.9898) * 100).toFixed(2)}vw ${(r(78.233) * 100).toFixed(2)}vh 0 ${(r(39.425) * 0.7).toFixed(2)}px rgba(255,255,255,${(0.25 + r(93.989) * 0.6).toFixed(2)})`;
+}).join(',');
+
+/* a phone's body: slabs stacked behind the glass, so it has a real edge
+   when it turns */
+function Slab() {
+  return (
+    <>
+      {[-20, -13, -6].map((z, k) => (
+        <span key={z} aria-hidden className="absolute inset-[-1.1%]" style={{ borderRadius: '14% / 6.5%', background: k === 0 ? '#17191d' : '#3b3e45', transform: `translateZ(${z}px)` }} />
+      ))}
+    </>
+  );
+}
+
+/* one shot on the stage. `t` runs 0 to 1 while it is the current stop. */
+function Flight({ shot, i, last, v, n, on, playing, onOpen, label }: { shot: Shot; i: number; last: boolean; v: MotionValue<number>; n: number; on: boolean; playing: boolean; onOpen: () => void; label: string }) {
+  const reduce = useReducedMotion();
+  const t = useTransform(v, (x) => (last ? Math.min(x * n - i, 0.78) : x * n - i));
+  const K = [-0.3, 0.16, 0.42, 0.78, 1.22];
+  const wall = shot.layout === 'wall';
+  const scale = useTransform(t, K, wall ? [0.4, 1.08, 1, 1, 1.9] : [0.3, 1.07, 1, 1, 2.1]);
+  const rotateY = useTransform(t, K, wall ? [-60, -26, -18, -10, 24] : [-78, -30, -12, 9, 46]);
+  const rotateX = useTransform(t, K, wall ? [24, 14, 10, 6, 0] : [16, 9, 3, 0, -8]);
+  const rotateZ = useTransform(t, K, wall ? [6, 4, 3, 1, 0] : [14, 5, 1.5, -1, -7]);
+  const x = useTransform(t, K, ['16%', '0%', '0%', '0%', '64%']);
+  const y = useTransform(t, K, ['30%', '3%', '0%', '0%', '12%']);
+  const opacity = useTransform(t, [-0.05, 0.08, 0.82, 0.98], [0, 1, 1, 0]);
+  /* out of the scene means out of the page's work too */
+  const display = useTransform(t, (k) => (k > -0.05 && k < 0.98 ? 'grid' : 'none'));
+  /* light sliding across the glass as the phone turns */
+  const sheen = useTransform(t, [-0.1, 0.9], ['-130%', '130%']);
+  const nearX = useTransform(t, [-0.1, 0.3, 1], ['0%', '-74%', '-88%']);
+  const farX = useTransform(t, [-0.1, 0.3, 1], ['0%', '80%', '98%']);
+  /* the phones behind leave first, so nothing crosses the title */
+  const aside = useTransform(t, [0.02, 0.2, 0.76, 0.9], [0, 1, 1, 0]);
+  const [step, setStep] = useState(0);
+  useMotionValueEvent(t, 'change', (k) => {
+    if (wall) setStep(Math.min(5, Math.max(0, Math.floor(((k - 0.12) / 0.7) * 6))));
+  });
+  return (
+    <motion.div
+      className="pointer-events-none absolute inset-0 place-items-center"
+      style={reduce ? { display: on ? 'grid' : 'none' } : { opacity, display }}
+      aria-hidden={!on}
+    >
+      <motion.div className="relative will-change-transform" style={{ transformStyle: 'preserve-3d', transformPerspective: 1500, ...(reduce ? {} : { x, y, scale, rotateX, rotateY, rotateZ }) }}>
+        {!wall &&
+          BEHIND[shot.id]?.map((src, k) => (
+            <motion.div key={src} aria-hidden className="absolute inset-0 hidden lg:block" style={reduce ? { x: k ? '88%' : '-80%', scale: 0.68 } : { opacity: aside, x: k ? farX : nearX, z: k ? -190 : -130, scale: 0.8, rotateY: k ? -16 : 16 }}>
+              <div className="overflow-hidden bg-[#05070a]" style={{ aspectRatio: '440 / 956', borderRadius: '14% / 6.5%', boxShadow: '0 0 0 5px #0A0C0F, 0 0 0 6px #3b3e45' }}>
+                <img src={src + '.webp'} alt="" loading="lazy" decoding="async" className="block h-full w-full object-cover object-top opacity-40" />
+              </div>
+            </motion.div>
+          ))}
+        <button
+          type="button"
+          tabIndex={on ? 0 : -1}
+          onClick={onOpen}
+          aria-label={label}
+          className={`relative block text-start ${on ? 'pointer-events-auto' : ''} ${wall ? 'aspect-[1/1.5] w-[min(82vw,calc(var(--ph)*0.64))] md:aspect-[1/0.72] md:w-[min(52vw,calc(var(--ph)*1.22))] lg:-translate-x-[3.5vw]' : 'h-[var(--ph)] w-[calc(var(--ph)*0.46025)]'}`}
+          style={{ transformStyle: 'preserve-3d' }}
+        >
+          {wall ? (
+            <span className="absolute inset-0 grid grid-cols-2 content-center gap-[2.6%] md:grid-cols-3" style={{ transformStyle: 'preserve-3d' }}>
+              {shot.screens.map((src, k) => (
+                <span
+                  key={src}
+                  className="relative block overflow-hidden rounded-[9%] bg-[#05070a] transition-transform duration-700 ease-[cubic-bezier(.22,1,.36,1)]"
+                  style={{ aspectRatio: '320 / 330', transform: k === step ? 'translateZ(70px)' : 'translateZ(0)' }}
+                >
+                  <img src={src + '.webp'} alt="" loading="lazy" decoding="async" draggable={false} className="block w-full select-none transition-opacity duration-700" style={{ marginTop: '-21.7%', opacity: k === step ? 1 : 0.5 }} />
+                </span>
+              ))}
+            </span>
+          ) : (
+            <>
+              <Slab />
+              {/* the live scenes draw their phone in the middle of a 1200 x 900 box */}
+              {shot.live ? (
+                <span className="absolute left-1/2 top-1/2 block -translate-x-1/2 -translate-y-1/2" style={{ height: 'calc(var(--ph) * 1.0638)', width: 'calc(var(--ph) * 1.4184)' }}>
+                  <BareStage.Provider value={true}>
+                    {shot.live === 'route' ? <LiveRoute playing={playing} still={!!reduce} /> : shot.live === 'homes' ? <LiveHomes playing={playing} still={!!reduce} /> : <LiveBasket playing={playing} still={!!reduce} />}
+                  </BareStage.Provider>
+                </span>
+              ) : (
+                <Phone ring={7}>
+                  <Screen src={shot.screens[0]} />
+                </Phone>
+              )}
+              {!reduce && (
+                <span aria-hidden className="absolute inset-0 overflow-hidden" style={{ borderRadius: '14% / 6.5%' }}>
+                  <motion.span className="absolute -inset-y-[10%] inset-x-0" style={{ x: sheen, skewX: -14, background: 'linear-gradient(90deg, transparent 20%, rgba(255,255,255,0.05) 38%, rgba(255,255,255,0.3) 50%, rgba(255,255,255,0.05) 62%, transparent 80%)' }} />
+                </span>
+              )}
+            </>
+          )}
+        </button>
+      </motion.div>
+    </motion.div>
+  );
+}
 
 function ShotStage({ list, paused, onOpen }: { list: Shot[]; paused: boolean; onOpen: (s: Shot) => void }) {
   const { tr } = useLang();
   const reduce = useReducedMotion();
   const wrap = useRef<HTMLDivElement>(null);
   const inView = useInView(wrap, { margin: '-15% 0px -15% 0px' });
+  const near = useInView(wrap, { margin: '60% 0px 60% 0px', once: true });
+  const scrolling = usePageScrolling();
   const n = list.length;
   const { scrollYProgress } = useScroll({ target: wrap, offset: ['start start', 'end end'] });
   /* where the marker is on the road: it reaches stop i as shot i takes the stage */
@@ -996,14 +1111,16 @@ function ShotStage({ list, paused, onOpen }: { list: Shot[]; paused: boolean; on
   const top = useTransform(along, (p) => roadY(p));
   const [at, setAt] = useState(0);
   const [dir, setDir] = useState(1);
-  /* how far through the current stop the scroll is, 0 to 1: drives the
-     phone's lift and the notes on either side */
-  const seg = useTransform(scrollYProgress, (v) => {
+  /* shots stay mounted once they have been close, so scrolling never waits */
+  const [reach, setReach] = useState(1);
+  /* the sky drifts, and rushes past between two stops */
+  const rush = useTransform(scrollYProgress, (v) => {
     const f = v * n;
-    return Math.min(1, Math.max(0, f - Math.min(n - 1, Math.floor(f))));
+    const k = Math.round(f);
+    const d = k > 0 && k < n ? Math.max(0, 1 - Math.abs(f - k) / 0.32) : 0;
+    return 1.08 + v * 0.25 + d * d * (3 - 2 * d) * 0.3;
   });
-  const lift = useTransform(seg, [0, 0.4, 0.75, 1], [0.92, 1.06, 1.06, 1]);
-  const rise = useTransform(seg, [0, 0.4, 1], [40, 10, -10]);
+  const turn = useTransform(scrollYProgress, [0, 1], [-20, 110]);
   /* the ruler on the right edge runs with the scroll, like the focus
      marks on a film camera */
   const rulerY = useTransform(scrollYProgress, (v) => -v * 14 * 12 * n);
@@ -1029,14 +1146,11 @@ function ShotStage({ list, paused, onOpen }: { list: Shot[]; paused: boolean; on
     if (k !== at) {
       setDir(k > at ? 1 : -1);
       setAt(k);
+      setReach((r) => Math.max(r, k + 1));
     }
   });
   useEffect(() => setAt((k) => Math.min(k, n - 1)), [n]);
   const shot = list[Math.min(at, n - 1)];
-  /* the stage wears the app's own brand colour, dark like a film still */
-  const stageBg = BRAND[shot.project].surface;
-  const dark = isDark(stageBg);
-  const ink = dark ? '#fff' : '#0D0C22';
   const brand = BRAND[shot.project];
   const meta = PROJECTS[shot.project];
   const go = (i: number) => {
@@ -1047,167 +1161,169 @@ function ShotStage({ list, paused, onOpen }: { list: Shot[]; paused: boolean; on
   };
   const push = reduce ? 0 : 1;
   return (
-    <div ref={wrap} className="relative" style={{ height: `calc(${n} * 80svh + 20svh)` }}>
-      <div className="sticky top-0 flex h-[100svh] flex-col px-3 pb-3 pt-[76px] md:px-6 md:pb-5 md:pt-[84px]" style={{ fontFamily: 'Inter, system-ui, sans-serif' }}>
-        <motion.div
-          className="relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-[28px] md:rounded-[36px]"
-          animate={{ backgroundColor: stageBg, color: ink }}
-          transition={{ duration: reduce ? 0 : 0.6, ease: EASE }}
-        >
-          <div className="grid min-h-0 flex-1 grid-rows-[auto_minmax(0,1fr)] gap-4 p-5 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:grid-rows-1 md:gap-8 md:px-10 md:py-6 lg:px-14 lg:py-6">
-            {/* the words */}
-            <div className="relative flex min-w-0 flex-col justify-center">
-              <div className="mb-3 flex items-center gap-3 text-[13px] tabular-nums md:mb-6" style={{ opacity: 0.7 }}>
-                <span>{String(at + 1).padStart(2, '0')}</span>
-                <span className="h-px w-8" style={{ background: 'currentColor', opacity: 0.5 }} />
-                <span>{String(n).padStart(2, '0')}</span>
-              </div>
-              <AnimatePresence mode="popLayout" initial={false} custom={dir}>
-                <motion.div
-                  key={shot.id}
-                  custom={dir}
-                  initial={{ opacity: 0, y: 28 * dir * push }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -20 * dir * push }}
-                  transition={{ duration: 0.5, ease: EASE }}
-                >
-                  <div className="mb-3 flex items-center gap-2.5 md:mb-4">
-                    <Logo project={shot.project} size={28} round />
-                    <span className="text-[15px] font-semibold">{shot.project}</span>
-                    <span className="text-[14px]" style={{ opacity: 0.6 }}>{tr(meta.kind[0], meta.kind[1])}</span>
-                  </div>
-                  <h3 className="max-w-[16ch] text-[26px] font-semibold leading-[1.08] tracking-[-0.03em] md:text-[40px] lg:text-[48px]">{tr(shot.title[0], shot.title[1])}</h3>
-                  <button
-                    type="button"
-                    onClick={() => onOpen(shot)}
-                    className="mt-5 hidden h-11 items-center gap-2 rounded-full px-5 text-[14px] font-semibold transition-transform hover:scale-105 md:mt-8 md:inline-flex"
-                    style={dark ? { background: brand.accent, color: brand.onAccent } : { background: brand.surface, color: '#fff' }}
-                  >
-                    <Play size={13} fill="currentColor" />
-                    {tr('View shot', 'شاهد اللقطة')}
-                  </button>
-                </motion.div>
-              </AnimatePresence>
-            </div>
-
-            {/* the shot: pushed in like the next screen of an app */}
-            <div className="relative grid min-h-0 place-items-center" style={{ containerType: 'size' }}>
-              <AnimatePresence initial={false} custom={dir}>
-                <motion.button
-                  type="button"
-                  key={shot.id}
-                  onClick={() => onOpen(shot)}
-                  aria-label={`${tr('View shot', 'شاهد اللقطة')}: ${shot.project}, ${tr(shot.title[0], shot.title[1])}`}
-                  className="absolute rounded-[22px] text-start"
-                  style={{
-                    ...(narrow && shot.live ? { width: 'min(100cqw, 80cqh)', aspectRatio: '4 / 5' } : { width: 'min(100cqw, 125cqh)', aspectRatio: '5 / 4' }),
-                    /* a phone the shot crops at the bottom fades out instead of ending on a hard edge */
-                    ...(!shot.live && shot.layout === 'single' ? { maskImage: 'linear-gradient(to bottom, #000 80%, transparent)', WebkitMaskImage: 'linear-gradient(to bottom, #000 80%, transparent)' } : {}),
-                  }}
-                  initial={{ x: `${42 * dir * push}%`, opacity: push ? 0 : 1 }}
-                  animate={{ x: '0%', opacity: 1 }}
-                  exit={{ x: `${-26 * dir * push}%`, opacity: 0 }}
-                  transition={{ duration: 0.7, ease: EASE }}
-                >
-                  {/* the scroll lifts the phone toward you, then lets it settle */}
-                  <motion.div className="absolute inset-0" style={reduce || shot.layout === 'wall' ? undefined : { scale: lift, y: rise }}>
-                    <BareStage.Provider value={true}>
-                      {reduce ? <Scene shot={{ ...shot, bg: 'transparent' }} ring={4} /> : <AnimatedScene shot={{ ...shot, bg: 'transparent' }} ring={4} playing={inView && !paused} runKey={0} />}
-                    </BareStage.Provider>
-                  </motion.div>
-                </motion.button>
-              </AnimatePresence>
-            </div>
-          </div>
-
-          {/* the road: where you are, what's next, and every stop by name */}
-          <div className="mx-5 mb-4 md:mx-14 md:mb-6">
-            <div className="mb-2 flex items-center justify-between gap-4 text-[13px] md:text-[14px]">
-              <span className="flex min-w-0 items-center gap-2" style={{ opacity: 0.7 }}>
-                <ArrowDown size={14} className="shrink-0" aria-hidden />
-                {at < n - 1 ? (
-                  <>
-                    <span className="md:hidden">{tr('Scroll', 'مرّر')}</span>
-                    <span className="hidden md:inline">{tr('Scroll to drive to the next stop', 'مرّر للانتقال إلى المحطة التالية')}</span>
-                  </>
-                ) : (
-                  tr('Last stop. Keep scrolling for the case studies', 'المحطة الأخيرة. تابع التمرير لقصص العمل')
-                )}
-              </span>
-              {at < n - 1 && (
-                <button type="button" onClick={() => go(at + 1)} className="flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap font-semibold">
-                  <span style={{ opacity: 0.6, fontWeight: 400 }}>{tr('Next', 'التالي')}</span>
-                  <Logo project={list[at + 1].project} size={26} round />
-                  {list[at + 1].project}
-                  <ArrowRight size={14} aria-hidden />
-                </button>
-              )}
-            </div>
-            <nav ref={road} aria-label={tr('Shots', 'اللقطات')} className="relative" style={{ height: ROAD_H + 46 }}>
-              <svg width={roadW} height={ROAD_H} className="absolute left-0 top-0 overflow-visible" aria-hidden>
-                <path d={roadD(roadW)} fill="none" stroke="currentColor" strokeOpacity={0.22} strokeWidth={2} strokeDasharray="2 7" strokeLinecap="round" />
-                <motion.path d={roadD(roadW)} fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" style={{ pathLength: along }} />
-              </svg>
-              <motion.span aria-hidden className="pointer-events-none absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full" style={{ left, top, background: 'currentColor' }} />
-              {list.map((s, i) => {
-                const t = (i + 0.5) / n;
-                const on = i === at;
-                const done = i < at;
-                return (
-                  <button
-                    key={s.id}
-                    type="button"
-                    onClick={() => go(i)}
-                    aria-current={on ? 'step' : undefined}
-                    aria-label={`${s.project}: ${tr(s.title[0], s.title[1])}`}
-                    className="absolute flex -translate-x-1/2 flex-col items-center"
-                    style={{ left: `${t * 100}%`, top: roadY(t) - 22 }}
-                  >
-                    {/* each stop is the app's own logo, sitting on the road */}
-                    <span className="grid place-items-center" style={{ width: 56, height: 56, margin: -6 }}>
-                      <span
-                        className="grid place-items-center rounded-full transition-all duration-300"
-                        style={{
-                          width: (on ? 56 : 44) - (narrow ? 12 : 0),
-                          height: (on ? 56 : 44) - (narrow ? 12 : 0),
-                          background: stageBg,
-                          boxShadow: on ? `0 0 0 3px ${dark ? '#fff' : BRAND[s.project].surface}` : '0 0 0 2px currentColor',
-                        }}
-                      >
-                        <Logo project={s.project} size={(on ? 48 : 38) - (narrow ? 12 : 0)} round />
-                      </span>
-                    </span>
-                    <span
-                      className={`items-center whitespace-nowrap text-[13px] transition-opacity duration-300 ${on ? 'flex' : 'hidden md:flex'}`}
-                      style={{ marginTop: ROAD_H / 2 + 10 - roadY(t) + (on ? 6 : 0), opacity: on ? 1 : done ? 0.5 : 0.7, fontWeight: on ? 650 : 500 }}
-                    >
-                      {s.project}
-                    </span>
-                  </button>
-                );
-              })}
-            </nav>
-          </div>
-
-          {/* a vertical ruler on the right edge: ticks scroll past a fixed mark */}
-          <div
-            aria-hidden
-            className="pointer-events-none absolute bottom-[150px] right-3 top-6 hidden w-14 overflow-hidden md:block lg:right-5"
-            style={{ maskImage: 'linear-gradient(to bottom, transparent, #000 18%, #000 82%, transparent)', WebkitMaskImage: 'linear-gradient(to bottom, transparent, #000 18%, #000 82%, transparent)' }}
-          >
-            <motion.div className="absolute inset-x-0 top-0" style={{ y: reduce ? 0 : rulerY }}>
-              {Array.from({ length: 14 * n + 40 }, (_, k) => (
-                <div key={k} className="flex h-3 items-center justify-end">
-                  <span className="block" style={{ height: 1, width: k % 14 === 0 ? 26 : k % 7 === 0 ? 16 : 9, background: 'currentColor', opacity: k % 14 === 0 ? 0.7 : 0.3 }} />
-                </div>
-              ))}
-            </motion.div>
-            <div className="absolute inset-x-0 top-1/2 flex -translate-y-1/2 items-center justify-end gap-2">
-              <span className="text-[11px] font-semibold tabular-nums">{String(at + 1).padStart(2, '0')}</span>
-              <span className="block h-[2px] w-8 rounded-full" style={{ background: dark ? brand.accent : brand.surface }} />
-            </div>
-          </div>
+    <div ref={wrap} className="relative" style={{ height: `calc(${n} * 110svh + 20svh)` }}>
+      <div className="sticky top-0 h-[100svh] overflow-hidden bg-black text-white [--ph:max(290px,calc(100svh-350px))] md:[--ph:min(calc(100svh-232px),86vw)] lg:[--ph:calc(100svh-184px)] [@media(min-width:768px)_and_(max-height:500px)]:[--ph:calc(100svh-150px)]" style={{ fontFamily: 'Inter, system-ui, sans-serif' }}>
+        {/* the sky */}
+        <motion.div aria-hidden className="absolute inset-0" style={{ scale: reduce ? 1.08 : rush, transformOrigin: narrow ? '50% 60%' : '76% 48%' }}>
+          <span className="absolute left-0 top-0 h-px w-px rounded-full" style={{ boxShadow: SKY }} />
         </motion.div>
+        {/* the planet: one per app, in the app's own colour */}
+        {(Object.keys(BRAND) as Project[]).map((p) => (
+          <div
+            key={p}
+            aria-hidden
+            className="absolute left-1/2 top-[64%] h-[118vw] w-[118vw] -translate-x-1/2 -translate-y-1/2 transition-[opacity,visibility] duration-700 md:left-[69%] md:top-[56%] md:h-[112svh] md:w-[112svh] lg:left-[76%]"
+            style={{ opacity: p === shot.project ? 1 : 0, visibility: p === shot.project ? 'visible' : 'hidden' }}
+          >
+            {/* the surface turns with the scroll, under a light that stays put */}
+            <motion.img src={`/images/planets/globe-${p.toLowerCase()}.webp`} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full" style={{ rotate: reduce ? 0 : turn }} />
+            <img src={`/images/planets/light-${p.toLowerCase()}.webp`} alt="" loading="lazy" decoding="async" className="absolute -left-[12.5%] -top-[12.5%] h-[125%] w-[125%] max-w-none will-change-transform" />
+          </div>
+        ))}
+
+        {/* the shots */}
+        <div className="absolute inset-x-0 bottom-[118px] top-[226px] md:bottom-[142px] md:left-[38%] md:right-0 md:top-[84px] lg:left-[52%] lg:top-[34px]">
+          {near &&
+            list.map((s, i) =>
+              i <= reach ? (
+                <Flight
+                  key={s.id}
+                  shot={s}
+                  i={i}
+                  last={i === n - 1}
+                  v={scrollYProgress}
+                  n={n}
+                  on={i === at}
+                  playing={i === at && inView && !paused && !scrolling && !reduce}
+                  onOpen={() => onOpen(s)}
+                  label={`${tr('View shot', 'شاهد اللقطة')}: ${s.project}, ${tr(s.title[0], s.title[1])}`}
+                />
+              ) : null,
+            )}
+        </div>
+
+        {/* the words */}
+        <div className="pointer-events-none absolute inset-x-5 top-[84px] md:inset-x-auto md:bottom-[150px] md:left-10 md:top-[84px] md:flex md:w-[36%] md:flex-col md:justify-center lg:left-14 lg:w-[38%]">
+          <div className="mb-3 flex items-center gap-3 text-[13px] tabular-nums text-white/70 md:mb-6">
+            <span>{String(at + 1).padStart(2, '0')}</span>
+            <span className="h-px w-8 bg-white/40" />
+            <span>{String(n).padStart(2, '0')}</span>
+          </div>
+          <AnimatePresence mode="popLayout" initial={false} custom={dir}>
+            <motion.div
+              key={shot.id}
+              custom={dir}
+              initial={{ opacity: 0, y: 28 * dir * push }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -20 * dir * push }}
+              transition={{ duration: 0.5, ease: EASE }}
+            >
+              <div className="mb-3 flex items-center gap-2.5 md:mb-4">
+                <Logo project={shot.project} size={28} round />
+                <span className="text-[15px] font-semibold">{shot.project}</span>
+                <span className="text-[14px] text-white/65">{tr(meta.kind[0], meta.kind[1])}</span>
+              </div>
+              <h3 className="max-w-[16ch] text-balance text-[26px] font-semibold leading-[1.06] tracking-[-0.03em] md:text-[clamp(32px,3.7vw,64px)]" style={{ fontFamily: "'Inter Tight', Inter, system-ui, sans-serif" }}>{tr(shot.title[0], shot.title[1])}</h3>
+              <button
+                type="button"
+                onClick={() => onOpen(shot)}
+                className="pointer-events-auto mt-8 hidden h-11 items-center gap-2 rounded-full px-5 text-[14px] font-semibold transition-transform hover:scale-105 md:inline-flex"
+                style={{ background: brand.accent, color: brand.onAccent }}
+              >
+                <Play size={13} fill="currentColor" />
+                {tr('View shot', 'شاهد اللقطة')}
+              </button>
+            </motion.div>
+          </AnimatePresence>
+        </div>
+
+        {/* the road: where you are, what's next, and every stop by name */}
+        <div className="absolute inset-x-5 bottom-1 md:inset-x-10 md:bottom-4 lg:inset-x-14">
+          <div className="flex items-center justify-between gap-4 text-[13px] md:text-[14px]">
+            <span className="flex min-w-0 items-center gap-2 [@media(min-width:768px)_and_(max-height:500px)]:invisible" style={{ opacity: 0.7 }}>
+              <ArrowDown size={14} className="shrink-0" aria-hidden />
+              {at < n - 1 ? (
+                <>
+                  <span className="md:hidden">{tr('Scroll', 'مرّر')}</span>
+                  <span className="hidden md:inline">{tr('Scroll to drive to the next stop', 'مرّر للانتقال إلى المحطة التالية')}</span>
+                </>
+              ) : (
+                tr('Last stop. Keep scrolling for the case studies', 'المحطة الأخيرة. تابع التمرير لقصص العمل')
+              )}
+            </span>
+            {at < n - 1 && (
+              <button type="button" onClick={() => go(at + 1)} className="flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap font-semibold">
+                <span style={{ opacity: 0.6, fontWeight: 400 }}>{tr('Next', 'التالي')}</span>
+                <Logo project={list[at + 1].project} size={26} round />
+                {list[at + 1].project}
+                <ArrowRight size={14} aria-hidden />
+              </button>
+            )}
+          </div>
+          <nav ref={road} aria-label={tr('Shots', 'اللقطات')} className="relative" style={{ height: ROAD_H + (narrow ? 14 : 34) }}>
+            <svg width={roadW} height={ROAD_H} className="absolute left-0 top-0 overflow-visible" aria-hidden>
+              <path d={roadD(roadW)} fill="none" stroke="currentColor" strokeOpacity={0.22} strokeWidth={2} strokeDasharray="2 7" strokeLinecap="round" />
+              <motion.path d={roadD(roadW)} fill="none" stroke={GOLD} strokeWidth={2} strokeLinecap="round" style={{ pathLength: along, filter: `drop-shadow(0 0 6px ${GOLD}aa)` }} />
+            </svg>
+            <motion.span aria-hidden className="pointer-events-none absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full" style={{ left, top, background: GOLD, boxShadow: `0 0 18px 4px ${GOLD}88` }} />
+            {list.map((s, i) => {
+              const t = (i + 0.5) / n;
+              const on = i === at;
+              const done = i < at;
+              return (
+                <button
+                  key={s.id}
+                  type="button"
+                  onClick={() => go(i)}
+                  aria-current={on ? 'step' : undefined}
+                  aria-label={`${s.project}: ${tr(s.title[0], s.title[1])}`}
+                  className="absolute flex -translate-x-1/2 flex-col items-center"
+                  style={{ left: `${t * 100}%`, top: roadY(t) - 22 }}
+                >
+                  {/* each stop is the app's own logo, sitting on the road */}
+                  <span className="grid place-items-center" style={{ width: 56, height: 56, margin: -6 }}>
+                    <span
+                      className="grid place-items-center rounded-full transition-all duration-300"
+                      style={{
+                        width: (on ? 56 : 44) - (narrow ? 12 : 0),
+                        height: (on ? 56 : 44) - (narrow ? 12 : 0),
+                        background: '#050608',
+                        boxShadow: on ? `0 0 0 1.5px ${GOLD}, 0 0 26px 2px ${GOLD}66` : '0 0 0 1px rgba(255,255,255,0.35)',
+                      }}
+                    >
+                      <Logo project={s.project} sphere size={(on ? 48 : 38) - (narrow ? 12 : 0)} round />
+                    </span>
+                  </span>
+                  <span
+                    className="hidden items-center whitespace-nowrap text-[13px] transition-opacity duration-300 md:flex"
+                    style={{ marginTop: ROAD_H / 2 + 4 - roadY(t) + (on ? 4 : 0), opacity: on ? 1 : 0.7, fontWeight: on ? 650 : 500 }}
+                  >
+                    {s.project}
+                  </span>
+                </button>
+              );
+            })}
+          </nav>
+        </div>
+
+        {/* a vertical ruler on the right edge: ticks scroll past a fixed mark */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute bottom-[170px] right-3 top-20 hidden w-14 overflow-hidden md:block lg:right-5"
+          style={{ maskImage: 'linear-gradient(to bottom, transparent, #000 18%, #000 82%, transparent)', WebkitMaskImage: 'linear-gradient(to bottom, transparent, #000 18%, #000 82%, transparent)' }}
+        >
+          <motion.div className="absolute inset-x-0 top-0" style={{ y: reduce ? 0 : rulerY }}>
+            {Array.from({ length: 14 * n + 40 }, (_, k) => (
+              <div key={k} className="flex h-3 items-center justify-end">
+                <span className="block" style={{ height: 1, width: k % 14 === 0 ? 26 : k % 7 === 0 ? 16 : 9, background: 'currentColor', opacity: k % 14 === 0 ? 0.7 : 0.3 }} />
+              </div>
+            ))}
+          </motion.div>
+          <div className="absolute inset-x-0 top-1/2 flex -translate-y-1/2 items-center justify-end gap-2">
+            <span className="text-[11px] font-semibold tabular-nums">{String(at + 1).padStart(2, '0')}</span>
+            <span className="block h-[2px] w-8 rounded-full" style={{ background: GOLD }} />
+          </div>
+        </div>
       </div>
     </div>
   );
