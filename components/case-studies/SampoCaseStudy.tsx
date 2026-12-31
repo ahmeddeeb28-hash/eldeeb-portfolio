@@ -5,14 +5,16 @@ import { CaseShell, CaseScrollRoot } from './_shared/CaseShell';
 import { ChapterTitle } from './_shared/ChapterTitle';
 import { CaseIntro } from './_shared/CaseLayout';
 import { CaseFilm, reveal } from './_shared/CaseBits';
+import { MotionToggle } from './_shared/Live';
 import { ScrollSteps } from './_shared/ScrollSteps';
+import { STACK_QUERY, StackedSteps } from './_shared/StackedSteps';
 import { PromptBoard, SpecBoard, SuccessBoard, TeamsBoard, TestingBoard } from './sampo/ProcessStory';
 import type { Chapter, CaseStudyComponentProps } from './_shared/types';
 import { FocusFilm, type FocusScene, type FocusStep } from './sampo/FocusFilm';
 import { FocusWords } from './_shared/FocusWords';
 import { ProblemSteps } from './_shared/ProblemSteps';
 import { LeftOffBoard, PromiseBoard, SettingsBoard, SilentBoard } from './sampo/ProblemStory';
-import { type StoryStep } from './_shared/ScrollStory';
+import { useMedia, type StoryStep } from './_shared/ScrollStory';
 import { MarqueeGallery, desktopLayout, type Screen } from './_shared/MarqueeGallery';
 import { LiveStrategyView, ProductView, SimulationView } from './sampo/SampoMoreUI';
 import {
@@ -612,13 +614,20 @@ function Compare({ d, auto, reset, cmd, onSide }: { d: Decision; auto: number; r
    and the scroll does the work, continuously: the line on the left fills
    as you go, each step's words come in with the scroll, and its picture
    rises into place while the last one leaves. Nothing jumps on a
-   threshold, so every bit of scroll moves something. Phones, short
-   screens and reduced motion keep the stepped list. */
+   threshold, so every bit of scroll moves something. Phones get one
+   card per step; tablets, short screens and reduced motion keep the
+   stepped list. */
 function ProcessScene() {
   const reduce = useReducedMotion();
   const narrow = useNarrow();
+  const stack = useMedia(STACK_QUERY);
+  const [paused, setPaused] = useState(false);
+  const steps = PROCESS.map((x, i) => ({ ...x, visual: PROCESS_VISUALS[i] }));
+  if (stack) {
+    return <StackedSteps steps={steps} label="Process steps" paused={paused} control={reduce ? null : <MotionToggle paused={paused} onToggle={() => setPaused((p) => !p)} />} />;
+  }
   return reduce || narrow ? (
-    <ScrollSteps steps={PROCESS.map((x, i) => ({ ...x, visual: PROCESS_VISUALS[i] }))} accent={ACCENT} label="Process steps" />
+    <ScrollSteps steps={steps} accent={ACCENT} label="Process steps" />
   ) : (
     <ProcessPinned />
   );
