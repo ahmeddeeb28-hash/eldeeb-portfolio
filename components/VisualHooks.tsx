@@ -1,5 +1,5 @@
 import { AnimatePresence, motion, useInView, useMotionValueEvent, useReducedMotion, useScroll, useTransform, type MotionValue } from 'motion/react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowDown, ArrowLeft, ArrowRight, Leaf, Maximize2, Pause, Play, RotateCcw, X } from 'lucide-react';
 import { useLang } from '../lib/i18n';
@@ -7,7 +7,7 @@ import { SectionHeader } from './SectionHeader';
 import { LiveBasket } from './live/LiveBasket';
 import { LiveRoute } from './live/LiveRoute';
 import { LiveHomes } from './live/LiveHomes';
-import { BareStage, isTouch, stageStyle, usePageScrolling } from './live/LiveKit';
+import { along as onPath, BareStage, isTouch, stageStyle, usePageScrolling } from './live/LiveKit';
 
 /* ── Shots ────────────────────────────────────────────
    Project shots from the fresh and Sary Figma files, shown as
@@ -114,7 +114,7 @@ const SHOTS: Shot[] = [
     layout: 'single',
     bg: '#F6DDD8',
     screens: [C + 'late'],
-    cycle: [],
+    cycle: [C + 'customer', C + 'late'],
     palette: ['#D9483B', '#1B2A8C', '#F6DDD8', '#FFF6D6', '#0B1024'],
   },
   {
@@ -982,13 +982,23 @@ const roadY = (t: number) => ROAD_H / 2 + Math.sin(t * Math.PI * 3) * 11;
 const roadD = (w: number) => Array.from({ length: 81 }, (_, k) => `${k ? 'L' : 'M'}${((k / 80) * w).toFixed(1)},${roadY(k / 80).toFixed(2)}`).join(' ');
 const GOLD = '#F2BE6E';
 
-/* screens of the same app that hang behind the main phone */
-const BEHIND: Record<string, string[]> = {
-  'lp-route': [C + 'arrived', C + 'customer'],
-  'fresh-basket': [F + 'hm-grocery', F + 'hm-food'],
-  'lp-late': [C + 'arrived', C + 'customer'],
-  'fresh-homes': [F + 'p-dine', F + 'p-grocery'],
+/* how many screens of scroll each demo gets to play, between its arrival
+   and its exit. PASS is the flight between two stops. */
+const PLAY: Record<string, number> = { 'lp-route': 2.5, 'fresh-basket': 2.4, 'lp-late': 0.9, 'fresh-store': 1.5, 'fresh-homes': 2.4 };
+const PASS = 0.4;
+const IN = 0.2;
+const OUT = 0.8;
+/* the scroll as points: [screens scrolled, stops passed] */
+const pace = (list: Shot[]) => {
+  const pts: [number, number][] = [[0, 0]];
+  let y = 0;
+  list.forEach((x, i) => {
+    pts.push([(y += PASS), i + IN], [(y += PLAY[x.id] ?? 1), i + OUT]);
+    if (i < list.length - 1) pts.push([(y += PASS), i + 1]);
+  });
+  return pts;
 };
+const flip = (pts: [number, number][]) => pts.map(([a, b]) => [b, a] as [number, number]);
 
 /* fixed star positions, so they never jump between renders */
 const SKY = Array.from({ length: 90 }, (_, k) => {
@@ -996,43 +1006,78 @@ const SKY = Array.from({ length: 90 }, (_, k) => {
   return `${(r(12.9898) * 100).toFixed(2)}vw ${(r(78.233) * 100).toFixed(2)}vh 0 ${(r(39.425) * 0.7).toFixed(2)}px rgba(255,255,255,${(0.25 + r(93.989) * 0.6).toFixed(2)})`;
 }).join(',');
 
-/* a phone's body: slabs stacked behind the glass, so it has a real edge
-   when it turns */
-function Slab() {
+/* the device around a screen: a metal band, the black edge of the glass, side
+   keys and the front camera. Sizes follow the phone's height. */
+const METAL: Record<Project, { face: string; edge: string; key: string }> = {
+  fresh: { face: 'linear-gradient(100deg, #6d6a66 0%, #f1ece4 2.2%, #a7a199 5%, #7b766f 50%, #a7a199 95%, #f6f1ea 97.8%, #6d6a66 100%)', edge: '#8f8a82', key: 'linear-gradient(90deg, #5e5a55, #cfc9c0 60%, #8a857d)' },
+  Sary: { face: 'linear-gradient(100deg, #3a3d45 0%, #c9ced9 2.2%, #6d727e 5%, #494d57 50%, #6d727e 95%, #d3d8e2 97.8%, #3a3d45 100%)', edge: '#5b606b', key: 'linear-gradient(90deg, #33363d, #a3a8b4 60%, #595e69)' },
+};
+const px = (k: number) => `calc(var(--ph) * ${k})`;
+const RIM = 0.0175; // screen edge to the outside of the band
+type Key = [side: 'left' | 'right', top: number, h: number];
+const KEYS: Record<Project, Key[]> = {
+  fresh: [['left', 0.165, 0.032], ['left', 0.225, 0.062], ['left', 0.302, 0.062], ['right', 0.245, 0.1]],
+  Sary: [['right', 0.2, 0.11], ['right', 0.345, 0.062]],
+};
+function Device({ project, children }: { project: Project; children: ReactNode }) {
+  const m = METAL[project];
   return (
     <>
-      {[-20, -13, -6].map((z, k) => (
-        <span key={z} aria-hidden className="absolute inset-[-1.1%]" style={{ borderRadius: '14% / 6.5%', background: k === 0 ? '#17191d' : '#3b3e45', transform: `translateZ(${z}px)` }} />
+      {/* the body behind the glass, seen when the phone turns */}
+      {[-0.034, -0.023, -0.012].map((z) => (
+        <span key={z} aria-hidden className="absolute" style={{ inset: px(-RIM), borderRadius: px(0.0645 + RIM), background: m.edge, transform: `translateZ(${px(z)})` }} />
       ))}
+      {KEYS[project].map(([side, top, h]) => (
+        <span key={side + top} aria-hidden className="absolute" style={{ [side]: px(-RIM - 0.0035), top: px(top), height: px(h), width: px(0.008), borderRadius: px(0.003), background: m.key, transform: `translateZ(${px(-0.006)})` }} />
+      ))}
+      <span aria-hidden className="absolute" style={{ inset: px(-RIM), borderRadius: px(0.0645 + RIM), background: m.face, boxShadow: '0 50px 90px -30px rgba(0,0,0,0.75)' }} />
+      <span aria-hidden className="absolute bg-[#040405]" style={{ inset: px(-RIM + 0.0042), borderRadius: px(0.0645 + RIM - 0.0042), boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.09)' }} />
+      {children}
+      {/* front camera */}
+      {project === 'fresh' ? (
+        <span aria-hidden className="absolute left-1/2 z-[2] -translate-x-1/2 rounded-full bg-black" style={{ top: px(0.0125), width: px(0.125), height: px(0.0365) }}>
+          <span className="absolute top-1/2 -translate-y-1/2 rounded-full" style={{ right: px(0.011), width: px(0.013), height: px(0.013), background: 'radial-gradient(circle at 40% 35%, #2b3a63, #0a0d18 65%)' }} />
+        </span>
+      ) : (
+        <span aria-hidden className="absolute left-1/2 z-[2] -translate-x-1/2 rounded-full bg-black" style={{ top: px(0.0145), width: px(0.0215), height: px(0.0215) }}>
+          <span className="absolute inset-[28%] rounded-full" style={{ background: 'radial-gradient(circle at 40% 35%, #33457a, #0a0d18 70%)' }} />
+        </span>
+      )}
     </>
   );
 }
 
-/* one shot on the stage. `t` runs 0 to 1 while it is the current stop. */
-function Flight({ shot, i, last, v, n, on, playing, onOpen, label }: { shot: Shot; i: number; last: boolean; v: MotionValue<number>; n: number; on: boolean; playing: boolean; onOpen: () => void; label: string }) {
+/* one shot on the stage. `t` runs 0 to 1 while it is the current stop: it
+   flies in, faces you and plays with the scroll, then passes the camera. */
+function Flight({ shot, i, last, v, on, onOpen, onStep, label }: { shot: Shot; i: number; last: boolean; v: MotionValue<number>; on: boolean; onOpen: () => void; onStep: (key: string) => void; label: string }) {
   const reduce = useReducedMotion();
-  const t = useTransform(v, (x) => (last ? Math.min(x * n - i, 0.78) : x * n - i));
-  const K = [-0.3, 0.16, 0.42, 0.78, 1.22];
+  const t = useTransform(v, (x) => (last ? Math.min(x - i, OUT) : x - i));
+  const play = useTransform(t, [IN, OUT], [0, 1]);
+  const K = [-0.3, IN, OUT, 1.22];
   const wall = shot.layout === 'wall';
-  const scale = useTransform(t, K, wall ? [0.4, 1.08, 1, 1, 1.9] : [0.3, 1.07, 1, 1, 2.1]);
-  const rotateY = useTransform(t, K, wall ? [-60, -26, -18, -10, 24] : [-78, -30, -12, 9, 46]);
-  const rotateX = useTransform(t, K, wall ? [24, 14, 10, 6, 0] : [16, 9, 3, 0, -8]);
-  const rotateZ = useTransform(t, K, wall ? [6, 4, 3, 1, 0] : [14, 5, 1.5, -1, -7]);
-  const x = useTransform(t, K, ['16%', '0%', '0%', '0%', '64%']);
-  const y = useTransform(t, K, ['30%', '3%', '0%', '0%', '12%']);
-  const opacity = useTransform(t, [-0.05, 0.08, 0.82, 0.98], [0, 1, 1, 0]);
+  const scale = useTransform(t, K, [0.3, 1, 1, 2.1]);
+  const rotateY = useTransform(t, K, wall ? [-64, -12, -12, 30] : [-78, 0, 0, 46]);
+  const rotateX = useTransform(t, K, wall ? [24, 6, 6, 0] : [16, 0, 0, -8]);
+  const rotateZ = useTransform(t, K, wall ? [6, 1.5, 1.5, 0] : [14, 0, 0, -7]);
+  const x = useTransform(t, K, ['16%', '0%', '0%', '64%']);
+  const y = useTransform(t, K, ['30%', '0%', '0%', '12%']);
+  const opacity = useTransform(t, [-0.05, 0.08, 0.84, 0.98], [0, 1, 1, 0]);
   /* out of the scene means out of the page's work too */
   const display = useTransform(t, (k) => (k > -0.05 && k < 0.98 ? 'grid' : 'none'));
-  /* light sliding across the glass as the phone turns */
-  const sheen = useTransform(t, [-0.1, 0.9], ['-130%', '130%']);
-  const nearX = useTransform(t, [-0.1, 0.3, 1], ['0%', '-74%', '-88%']);
-  const farX = useTransform(t, [-0.1, 0.3, 1], ['0%', '80%', '98%']);
-  /* the phones behind leave first, so nothing crosses the title */
-  const aside = useTransform(t, [0.02, 0.2, 0.76, 0.9], [0, 1, 1, 0]);
+  /* light crosses the glass while it turns, and leaves it clear while it plays */
+  const sheen = useTransform(t, [-0.05, IN, OUT, 1], ['-90%', '125%', '125%', '-60%']);
   const [step, setStep] = useState(0);
-  useMotionValueEvent(t, 'change', (k) => {
-    if (wall) setStep(Math.min(5, Math.max(0, Math.floor(((k - 0.12) / 0.7) * 6))));
+  const count = shot.cycle.length;
+  useMotionValueEvent(play, 'change', (p) => {
+    if (count > 1) setStep(Math.min(count - 1, Math.floor(p * count)));
   });
+  /* the live scenes name their own steps; the still ones go by the count */
+  const [focus, setFocus] = useState(shot.widgets[0]);
+  const key = shot.live ? focus : shot.widgets[Math.min(step, shot.widgets.length - 1)];
+  useEffect(() => {
+    if (on) onStep(key);
+  }, [on, key, onStep]);
+  const live = { playing: false, still: !!reduce, scrub: reduce ? undefined : play, onFocus: setFocus };
   return (
     <motion.div
       className="pointer-events-none absolute inset-0 place-items-center"
@@ -1040,73 +1085,74 @@ function Flight({ shot, i, last, v, n, on, playing, onOpen, label }: { shot: Sho
       aria-hidden={!on}
     >
       <motion.div className="relative will-change-transform" style={{ transformStyle: 'preserve-3d', transformPerspective: 1500, ...(reduce ? {} : { x, y, scale, rotateX, rotateY, rotateZ }) }}>
-        {!wall &&
-          BEHIND[shot.id]?.map((src, k) => (
-            <motion.div key={src} aria-hidden className="absolute inset-0 hidden lg:block" style={reduce ? { x: k ? '88%' : '-80%', scale: 0.68 } : { opacity: aside, x: k ? farX : nearX, z: k ? -190 : -130, scale: 0.8, rotateY: k ? -16 : 16 }}>
-              <div className="overflow-hidden bg-[#05070a]" style={{ aspectRatio: '440 / 956', borderRadius: '14% / 6.5%', boxShadow: '0 0 0 5px #0A0C0F, 0 0 0 6px #3b3e45' }}>
-                <img src={src + '.webp'} alt="" loading="lazy" decoding="async" className="block h-full w-full object-cover object-top opacity-40" />
-              </div>
-            </motion.div>
-          ))}
-        <button
-          type="button"
-          tabIndex={on ? 0 : -1}
-          onClick={onOpen}
-          aria-label={label}
-          className={`relative block text-start ${on ? 'pointer-events-auto' : ''} ${wall ? 'aspect-[1/1.5] w-[min(82vw,calc(var(--ph)*0.64))] md:aspect-[1/0.72] md:w-[min(52vw,calc(var(--ph)*1.22))] lg:-translate-x-[3.5vw]' : 'h-[var(--ph)] w-[calc(var(--ph)*0.46025)]'}`}
-          style={{ transformStyle: 'preserve-3d' }}
-        >
+        <div className={`relative ${wall ? 'aspect-[1/1.5] w-[min(82vw,calc(var(--ph)*0.64))] md:aspect-[1/0.72] md:w-[min(52vw,calc(var(--ph)*1.22))] lg:-translate-x-[3.5vw]' : 'h-[var(--ph)] w-[calc(var(--ph)*0.46025)]'}`} style={{ transformStyle: 'preserve-3d' }}>
           {wall ? (
             <span className="absolute inset-0 grid grid-cols-2 content-center gap-[2.6%] md:grid-cols-3" style={{ transformStyle: 'preserve-3d' }}>
               {shot.screens.map((src, k) => (
                 <span
                   key={src}
                   className="relative block overflow-hidden rounded-[9%] bg-[#05070a] transition-transform duration-700 ease-[cubic-bezier(.22,1,.36,1)]"
-                  style={{ aspectRatio: '320 / 330', transform: k === step ? 'translateZ(70px)' : 'translateZ(0)' }}
+                  style={{ aspectRatio: '320 / 330', transform: k === step ? 'translateZ(90px)' : 'translateZ(0)' }}
                 >
-                  <img src={src + '.webp'} alt="" loading="lazy" decoding="async" draggable={false} className="block w-full select-none transition-opacity duration-700" style={{ marginTop: '-21.7%', opacity: k === step ? 1 : 0.5 }} />
+                  <img src={src + '.webp'} alt="" loading="lazy" decoding="async" draggable={false} className="block w-full select-none transition-opacity duration-700" style={{ marginTop: '-21.7%', opacity: k === step ? 1 : 0.45 }} />
                 </span>
               ))}
             </span>
           ) : (
-            <>
-              <Slab />
-              {/* the live scenes draw their phone in the middle of a 1200 x 900 box */}
+            <Device project={shot.project}>
+              {/* the live scenes draw their screen in the middle of a 1200 x 900 box */}
               {shot.live ? (
-                <span className="absolute left-1/2 top-1/2 block -translate-x-1/2 -translate-y-1/2" style={{ height: 'calc(var(--ph) * 1.0638)', width: 'calc(var(--ph) * 1.4184)' }}>
+                <div inert className="absolute left-1/2 text-[#121614] top-1/2 -translate-x-1/2 -translate-y-1/2" style={{ height: 'calc(var(--ph) * 1.0638)', width: 'calc(var(--ph) * 1.4184)' }}>
                   <BareStage.Provider value={true}>
-                    {shot.live === 'route' ? <LiveRoute playing={playing} still={!!reduce} /> : shot.live === 'homes' ? <LiveHomes playing={playing} still={!!reduce} /> : <LiveBasket playing={playing} still={!!reduce} />}
+                    {shot.live === 'route' ? <LiveRoute {...live} /> : shot.live === 'homes' ? <LiveHomes {...live} /> : <LiveBasket {...live} />}
                   </BareStage.Provider>
-                </span>
+                </div>
               ) : (
-                <Phone ring={7}>
-                  <Screen src={shot.screens[0]} />
-                </Phone>
+                <span className="absolute inset-0 overflow-hidden bg-white" style={{ borderRadius: '14% / 6.5%' }}>
+                  {(count ? shot.cycle : shot.screens).map((src, k) => (
+                    <img key={src} src={src + '.webp'} alt="" loading="lazy" decoding="async" draggable={false} className="absolute inset-0 h-full w-full select-none object-cover object-top transition-opacity duration-500" style={{ opacity: k <= step || reduce ? 1 : 0 }} />
+                  ))}
+                </span>
               )}
               {!reduce && (
-                <span aria-hidden className="absolute inset-0 overflow-hidden" style={{ borderRadius: '14% / 6.5%' }}>
-                  <motion.span className="absolute -inset-y-[10%] inset-x-0" style={{ x: sheen, skewX: -14, background: 'linear-gradient(90deg, transparent 20%, rgba(255,255,255,0.05) 38%, rgba(255,255,255,0.3) 50%, rgba(255,255,255,0.05) 62%, transparent 80%)' }} />
+                <span aria-hidden className="absolute inset-0 z-[3] overflow-hidden" style={{ borderRadius: '14% / 6.5%' }}>
+                  <motion.span className="absolute -inset-y-[10%] inset-x-0" style={{ x: sheen, skewX: -14, background: 'linear-gradient(90deg, transparent 10%, rgba(255,255,255,0.08) 34%, rgba(255,255,255,0.42) 50%, rgba(255,255,255,0.08) 62%, transparent 85%)' }} />
                 </span>
               )}
-            </>
+            </Device>
           )}
-        </button>
+          {/* the whole phone opens the shot */}
+          <button type="button" tabIndex={on ? 0 : -1} onClick={onOpen} aria-label={label} className={`absolute inset-0 z-[4] ${on ? 'pointer-events-auto' : ''}`} style={{ borderRadius: wall ? 24 : '14% / 6.5%', transform: 'translateZ(1px)' }} />
+        </div>
       </motion.div>
     </motion.div>
   );
 }
 
-function ShotStage({ list, paused, onOpen }: { list: Shot[]; paused: boolean; onOpen: (s: Shot) => void }) {
+const noStep = () => {};
+
+function ShotStage({ list, onOpen }: { list: Shot[]; onOpen: (s: Shot) => void }) {
   const { tr } = useLang();
   const reduce = useReducedMotion();
   const wrap = useRef<HTMLDivElement>(null);
-  const inView = useInView(wrap, { margin: '-15% 0px -15% 0px' });
   const near = useInView(wrap, { margin: '60% 0px 60% 0px', once: true });
-  const scrolling = usePageScrolling();
   const n = list.length;
-  const { scrollYProgress } = useScroll({ target: wrap, offset: ['start start', 'end end'] });
-  /* where the marker is on the road: it reaches stop i as shot i takes the stage */
-  const along = useTransform(scrollYProgress, (v) => (Math.min(n - 1, Math.max(0, v * n - 0.5)) + 0.5) / n);
+  const pts = useMemo(() => pace(list), [list]);
+  const screens = pts[pts.length - 1][0];
+  const { scrollYProgress: raw } = useScroll({ target: wrap, offset: ['start start', 'end end'] });
+  /* stops passed so far: 2.5 is halfway through the third demo */
+  const stops = useTransform(raw, (v) => onPath(pts, v * screens));
+  const [step, setStep] = useState(list[0].widgets[0]);
+  /* where the marker is on the road: it drives while the phones change and
+     waits at the stop while the demo plays */
+  const along = useTransform(stops, (f) => {
+    const k = Math.min(n - 1, Math.floor(f));
+    const t = f - k;
+    const off = t < IN ? (t - IN) / (2 * IN) : t > OUT && k < n - 1 ? (t - OUT) / (2 * IN) : 0;
+    return (Math.max(0, k + off) + 0.5) / n;
+  });
+  /* the ring around the stop fills as its demo plays */
+  const played = useTransform(stops, (f) => Math.min(1, Math.max(0, (f - Math.min(n - 1, Math.floor(f)) - IN) / (OUT - IN))));
   const left = useTransform(along, (p) => `${p * 100}%`);
   const top = useTransform(along, (p) => roadY(p));
   const [at, setAt] = useState(0);
@@ -1114,16 +1160,15 @@ function ShotStage({ list, paused, onOpen }: { list: Shot[]; paused: boolean; on
   /* shots stay mounted once they have been close, so scrolling never waits */
   const [reach, setReach] = useState(1);
   /* the sky drifts, and rushes past between two stops */
-  const rush = useTransform(scrollYProgress, (v) => {
-    const f = v * n;
+  const rush = useTransform(stops, (f) => {
     const k = Math.round(f);
     const d = k > 0 && k < n ? Math.max(0, 1 - Math.abs(f - k) / 0.32) : 0;
-    return 1.08 + v * 0.25 + d * d * (3 - 2 * d) * 0.3;
+    return 1.08 + (f / n) * 0.25 + d * d * (3 - 2 * d) * 0.3;
   });
-  const turn = useTransform(scrollYProgress, [0, 1], [-20, 110]);
+  const turn = useTransform(raw, [0, 1], [-20, 110]);
   /* the ruler on the right edge runs with the scroll, like the focus
      marks on a film camera */
-  const rulerY = useTransform(scrollYProgress, (v) => -v * 14 * 12 * n);
+  const rulerY = useTransform(stops, (f) => -f * 14 * 12);
   const road = useRef<HTMLElement>(null);
   const [roadW, setRoadW] = useState(1000);
   useEffect(() => {
@@ -1141,8 +1186,8 @@ function ShotStage({ list, paused, onOpen }: { list: Shot[]; paused: boolean; on
     m.addEventListener('change', f);
     return () => m.removeEventListener('change', f);
   }, []);
-  useMotionValueEvent(scrollYProgress, 'change', (v) => {
-    const k = Math.min(n - 1, Math.max(0, Math.floor(v * n)));
+  useMotionValueEvent(stops, 'change', (f) => {
+    const k = Math.min(n - 1, Math.max(0, Math.floor(f)));
     if (k !== at) {
       setDir(k > at ? 1 : -1);
       setAt(k);
@@ -1156,15 +1201,16 @@ function ShotStage({ list, paused, onOpen }: { list: Shot[]; paused: boolean; on
   const go = (i: number) => {
     const el = wrap.current;
     if (!el) return;
-    const y = el.getBoundingClientRect().top + window.scrollY + ((i + 0.5) / n) * (el.offsetHeight - window.innerHeight);
+    const y = el.getBoundingClientRect().top + window.scrollY + (onPath(flip(pts), i + IN + 0.01) / screens) * (el.offsetHeight - window.innerHeight);
     window.scrollTo({ top: y, behavior: reduce ? 'auto' : 'smooth' });
   };
   const push = reduce ? 0 : 1;
+  const now = WIDGETS[shot.widgets.includes(step) ? step : shot.widgets[0]];
   return (
-    <div ref={wrap} className="relative" style={{ height: `calc(${n} * 110svh + 20svh)` }}>
+    <div ref={wrap} className="relative" style={{ height: `${(screens + 1) * 100}svh` }}>
       <div className="sticky top-0 h-[100svh] overflow-hidden bg-black text-white [--ph:max(290px,calc(100svh-350px))] md:[--ph:min(calc(100svh-232px),86vw)] lg:[--ph:calc(100svh-184px)] [@media(min-width:768px)_and_(max-height:500px)]:[--ph:calc(100svh-150px)]" style={{ fontFamily: 'Inter, system-ui, sans-serif' }}>
         {/* the sky */}
-        <motion.div aria-hidden className="absolute inset-0" style={{ scale: reduce ? 1.08 : rush, transformOrigin: narrow ? '50% 60%' : '76% 48%' }}>
+        <motion.div aria-hidden className="absolute inset-0" style={{ scale: reduce ? 1.08 : rush, transformOrigin: narrow ? '50% 60%' : '77% 48%' }}>
           <span className="absolute left-0 top-0 h-px w-px rounded-full" style={{ boxShadow: SKY }} />
         </motion.div>
         {/* the planet: one per app, in the app's own colour */}
@@ -1172,7 +1218,7 @@ function ShotStage({ list, paused, onOpen }: { list: Shot[]; paused: boolean; on
           <div
             key={p}
             aria-hidden
-            className="absolute left-1/2 top-[64%] h-[118vw] w-[118vw] -translate-x-1/2 -translate-y-1/2 transition-[opacity,visibility] duration-700 md:left-[69%] md:top-[56%] md:h-[112svh] md:w-[112svh] lg:left-[76%]"
+            className="absolute left-1/2 top-[64%] h-[118vw] w-[118vw] -translate-x-1/2 -translate-y-1/2 transition-[opacity,visibility] duration-700 md:left-[69%] md:top-[56%] md:h-[112svh] md:w-[112svh] lg:left-[77%]"
             style={{ opacity: p === shot.project ? 1 : 0, visibility: p === shot.project ? 'visible' : 'hidden' }}
           >
             {/* the surface turns with the scroll, under a light that stays put */}
@@ -1182,7 +1228,7 @@ function ShotStage({ list, paused, onOpen }: { list: Shot[]; paused: boolean; on
         ))}
 
         {/* the shots */}
-        <div className="absolute inset-x-0 bottom-[118px] top-[226px] md:bottom-[142px] md:left-[38%] md:right-0 md:top-[84px] lg:left-[52%] lg:top-[34px]">
+        <div className="absolute inset-x-0 bottom-[118px] top-[226px] md:bottom-[142px] md:left-[38%] md:right-0 md:top-[84px] lg:left-[54%] lg:top-[34px]">
           {near &&
             list.map((s, i) =>
               i <= reach ? (
@@ -1191,10 +1237,9 @@ function ShotStage({ list, paused, onOpen }: { list: Shot[]; paused: boolean; on
                   shot={s}
                   i={i}
                   last={i === n - 1}
-                  v={scrollYProgress}
-                  n={n}
+                  v={stops}
                   on={i === at}
-                  playing={i === at && inView && !paused && !scrolling && !reduce}
+                  onStep={i === at ? setStep : noStep}
                   onOpen={() => onOpen(s)}
                   label={`${tr('View shot', 'شاهد اللقطة')}: ${s.project}, ${tr(s.title[0], s.title[1])}`}
                 />
@@ -1224,10 +1269,21 @@ function ShotStage({ list, paused, onOpen }: { list: Shot[]; paused: boolean; on
                 <span className="text-[14px] text-white/65">{tr(meta.kind[0], meta.kind[1])}</span>
               </div>
               <h3 className="max-w-[16ch] text-balance text-[26px] font-semibold leading-[1.06] tracking-[-0.03em] md:text-[clamp(32px,3.7vw,64px)]" style={{ fontFamily: "'Inter Tight', Inter, system-ui, sans-serif" }}>{tr(shot.title[0], shot.title[1])}</h3>
+              {/* what is happening on the phone right now */}
+              {!reduce && (
+                <div className="relative mt-7 hidden min-h-[104px] max-w-[34ch] border-s-2 border-[#F2BE6E]/70 ps-4 md:block [@media(max-height:560px)]:!hidden">
+                  <AnimatePresence mode="popLayout" initial={false}>
+                    <motion.div key={now.name[0]} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.4, ease: EASE }}>
+                      <div className="text-[18px] font-semibold tracking-[-0.01em] text-[#F4C988]">{tr(now.name[0], now.name[1])}</div>
+                      <p className="mt-1.5 text-[16px] leading-[1.5] text-white/75">{tr(now.what[0], now.what[1])}</p>
+                    </motion.div>
+                  </AnimatePresence>
+                </div>
+              )}
               <button
                 type="button"
                 onClick={() => onOpen(shot)}
-                className="pointer-events-auto mt-8 hidden h-11 items-center gap-2 rounded-full px-5 text-[14px] font-semibold transition-transform hover:scale-105 md:inline-flex"
+                className="pointer-events-auto mt-7 hidden h-11 items-center gap-2 rounded-full px-5 text-[14px] font-semibold transition-transform hover:scale-105 md:inline-flex"
                 style={{ background: brand.accent, color: brand.onAccent }}
               >
                 <Play size={13} fill="currentColor" />
@@ -1244,8 +1300,8 @@ function ShotStage({ list, paused, onOpen }: { list: Shot[]; paused: boolean; on
               <ArrowDown size={14} className="shrink-0" aria-hidden />
               {at < n - 1 ? (
                 <>
-                  <span className="md:hidden">{tr('Scroll', 'مرّر')}</span>
-                  <span className="hidden md:inline">{tr('Scroll to drive to the next stop', 'مرّر للانتقال إلى المحطة التالية')}</span>
+                  <span className="truncate font-medium md:hidden">{tr(now.name[0], now.name[1])}</span>
+                  <span className="hidden md:inline">{tr('Scroll to play the app', 'مرّر لتشغيل التطبيق')}</span>
                 </>
               ) : (
                 tr('Last stop. Keep scrolling for the case studies', 'المحطة الأخيرة. تابع التمرير لقصص العمل')
@@ -1281,14 +1337,19 @@ function ShotStage({ list, paused, onOpen }: { list: Shot[]; paused: boolean; on
                   style={{ left: `${t * 100}%`, top: roadY(t) - 22 }}
                 >
                   {/* each stop is the app's own logo, sitting on the road */}
-                  <span className="grid place-items-center" style={{ width: 56, height: 56, margin: -6 }}>
+                  <span className="relative grid place-items-center" style={{ width: 56, height: 56, margin: -6 }}>
+                    {on && !reduce && (
+                      <svg aria-hidden viewBox="0 0 68 68" className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 -rotate-90" style={{ width: narrow ? 54 : 68, height: narrow ? 54 : 68 }}>
+                        <motion.circle cx="34" cy="34" r="32" fill="none" stroke={GOLD} strokeWidth="2.5" strokeLinecap="round" style={{ pathLength: played }} />
+                      </svg>
+                    )}
                     <span
                       className="grid place-items-center rounded-full transition-all duration-300"
                       style={{
                         width: (on ? 56 : 44) - (narrow ? 12 : 0),
                         height: (on ? 56 : 44) - (narrow ? 12 : 0),
                         background: '#050608',
-                        boxShadow: on ? `0 0 0 1.5px ${GOLD}, 0 0 26px 2px ${GOLD}66` : '0 0 0 1px rgba(255,255,255,0.35)',
+                        boxShadow: on ? `0 0 26px 2px ${GOLD}55` : '0 0 0 1px rgba(255,255,255,0.35)',
                       }}
                     >
                       <Logo project={s.project} sphere size={(on ? 48 : 38) - (narrow ? 12 : 0)} round />
@@ -1296,7 +1357,7 @@ function ShotStage({ list, paused, onOpen }: { list: Shot[]; paused: boolean; on
                   </span>
                   <span
                     className="hidden items-center whitespace-nowrap text-[13px] transition-opacity duration-300 md:flex"
-                    style={{ marginTop: ROAD_H / 2 + 4 - roadY(t) + (on ? 4 : 0), opacity: on ? 1 : 0.7, fontWeight: on ? 650 : 500 }}
+                    style={{ marginTop: ROAD_H / 2 + 4 - roadY(t) + (on ? 9 : 0), opacity: on ? 1 : 0.7, fontWeight: on ? 650 : 500 }}
                   >
                     {s.project}
                   </span>
@@ -1334,7 +1395,7 @@ export function VisualHooks() {
   const [open, setOpen] = useState<number | null>(null);
   const [only, setOnly] = useState<Project | null>(null);
 
-  const shown = only ? SHOTS.filter((x) => x.project === only) : SHOTS;
+  const shown = useMemo(() => (only ? SHOTS.filter((x) => x.project === only) : SHOTS), [only]);
   const pick = (p: Project | null) => setOnly(p);
 
   return (
@@ -1383,7 +1444,7 @@ export function VisualHooks() {
         </div>
       </div>
 
-      <ShotStage list={shown} paused={open !== null} onOpen={(x) => setOpen(SHOTS.indexOf(x))} />
+      <ShotStage key={only ?? 'all'} list={shown} onOpen={(x) => setOpen(SHOTS.indexOf(x))} />
 
       {/* separator before the case studies */}
       <div className="mx-auto mt-16 max-w-[1320px] px-4 md:px-8" role="separator" aria-hidden>
