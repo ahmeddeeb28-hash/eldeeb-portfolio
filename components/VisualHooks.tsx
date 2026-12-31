@@ -4,6 +4,8 @@ import { createPortal } from 'react-dom';
 import { ArrowDown, ArrowLeft, ArrowRight, Leaf, Maximize2, Pause, Play, RotateCcw, X } from 'lucide-react';
 import { useLang } from '../lib/i18n';
 import { SectionHeader } from './SectionHeader';
+import { ShotPlanet } from './home/ShotPlanet';
+import { Bezel, type IPhoneFinish } from './IPhone';
 import { LiveBasket } from './live/LiveBasket';
 import { LiveRoute } from './live/LiveRoute';
 import { LiveHomes } from './live/LiveHomes';
@@ -78,10 +80,12 @@ const BRAND: Record<Project, { surface: string; accent: string; onAccent: string
   Sary: { surface: '#10175A', accent: '#F5B800', onAccent: '#141A33', glow: 'rgba(0,204,188,0.6)' },
 };
 
-const PROJECTS: Record<Project, { kind: [string, string]; platform: string; accent: string }> = {
-  fresh: { kind: ['Food and grocery app', 'تطبيق طعام وبقالة'], platform: 'iOS', accent: '#0F7D53' },
-  Sary: { kind: ['Driver app', 'تطبيق السائق'], platform: 'Android', accent: '#1B2A8C' },
+const PROJECTS: Record<Project, { kind: [string, string]; accent: string }> = {
+  fresh: { kind: ['Food and grocery app', 'تطبيق طعام وبقالة'], accent: '#0F7D53' },
+  Sary: { kind: ['Driver app', 'تطبيق السائق'], accent: '#1B2A8C' },
 };
+
+const FINISH: Record<Project, IPhoneFinish> = { fresh: 'silver', Sary: 'deep-blue' };
 
 const SHOTS: Shot[] = [
   {
@@ -347,17 +351,13 @@ function Screen({ src, scroll, eager }: { src: string; scroll?: boolean; eager?:
   );
 }
 
-function Phone({ ring = 4, children }: { ring?: number; children?: React.ReactNode }) {
+function Phone({ finish, children }: { finish?: IPhoneFinish; children?: React.ReactNode }) {
   return (
-    <div
-      className="relative w-full overflow-hidden bg-white"
-      style={{
-        aspectRatio: '440 / 956',
-        borderRadius: '14% / 6.5%',
-        boxShadow: `0 0 0 ${ring}px #0A0C0F, 0 0 0 ${ring + 1}px #5E6167, 0 30px 60px -24px rgba(0,0,0,0.45)`,
-      }}
-    >
-      {children}
+    <div className="relative w-full" style={{ aspectRatio: '440 / 956' }}>
+      <div className="absolute inset-0 overflow-hidden bg-white" style={{ borderRadius: '14% / 6.5%', boxShadow: '0 30px 60px -24px rgba(0,0,0,0.45)' }}>
+        {children}
+      </div>
+      <Bezel finish={finish} />
     </div>
   );
 }
@@ -426,7 +426,7 @@ function Scene({ shot, open, ring, eager }: { shot: Shot; open?: boolean; ring: 
             transition={{ duration: 0.6, ease: EASE }}
             style={{ width: `${s.w}%`, x: '-50%', zIndex: s.z }}
           >
-            <Phone ring={ring}>
+            <Phone finish={FINISH[shot.project]}>
               <Screen src={src} eager={eager} />
             </Phone>
           </motion.div>
@@ -482,7 +482,7 @@ function SteppedScene({ shot, ring, playing, runKey, onFocus }: SceneProps) {
               animate={playing ? { y: [0, k === 0 ? -6 : -10, 0] } : { y: 0 }}
               transition={{ duration: 5 + k, repeat: Infinity, ease: 'easeInOut', delay: 1.3 + k * 0.4 }}
             >
-              <Phone ring={ring}>
+              <Phone finish={FINISH[shot.project]}>
                 {main ? (
                   <AnimatePresence initial={false}>
                     <motion.img
@@ -771,7 +771,7 @@ function Viewer({ index, onClose, onGo }: { index: number; onClose: () => void; 
               {shot.project} <span className="font-normal text-[#6E6D7A]">· {tr(shot.title[0], shot.title[1])}</span>
             </div>
             <div className="text-[13px] text-[#6E6D7A]">
-              {tr(meta.kind[0], meta.kind[1])} · {meta.platform} · Ahmad Eldeeb
+              {tr(meta.kind[0], meta.kind[1])} · Ahmad Eldeeb
             </div>
           </div>
           <button onClick={onClose} aria-label={tr('Close', 'إغلاق')} className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#F3F3F4] transition-colors hover:bg-[#E7E7E9]">
@@ -933,7 +933,7 @@ function Viewer({ index, onClose, onGo }: { index: number; onClose: () => void; 
                       className="group flex w-[150px] shrink-0 flex-col items-center gap-4 sm:w-[210px]"
                     >
                       <div className="relative w-full transition-transform duration-300 ease-out group-hover:-translate-y-1.5">
-                        <Phone ring={3}>
+                        <Phone finish={FINISH[shot.project]}>
                           <Screen src={src} />
                         </Phone>
                         <span className="absolute right-2.5 top-2.5 grid h-8 w-8 place-items-center rounded-full bg-white text-[#0D0C22] opacity-0 shadow-[0_4px_12px_-4px_rgba(0,0,0,0.35)] transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100">
@@ -1011,43 +1011,19 @@ const SKY = Array.from({ length: 90 }, (_, k) => {
   return `${(r(12.9898) * 100).toFixed(2)}vw ${(r(78.233) * 100).toFixed(2)}vh 0 ${(r(39.425) * 0.7).toFixed(2)}px rgba(255,255,255,${(0.25 + r(93.989) * 0.6).toFixed(2)})`;
 }).join(',');
 
-/* the device around a screen: a metal band, the black edge of the glass, side
-   keys and the front camera. Sizes follow the phone's height. */
-const METAL: Record<Project, { face: string; edge: string; key: string }> = {
-  fresh: { face: 'linear-gradient(100deg, #6d6a66 0%, #f1ece4 2.2%, #a7a199 5%, #7b766f 50%, #a7a199 95%, #f6f1ea 97.8%, #6d6a66 100%)', edge: '#8f8a82', key: 'linear-gradient(90deg, #5e5a55, #cfc9c0 60%, #8a857d)' },
-  Sary: { face: 'linear-gradient(100deg, #3a3d45 0%, #c9ced9 2.2%, #6d727e 5%, #494d57 50%, #6d727e 95%, #d3d8e2 97.8%, #3a3d45 100%)', edge: '#5b606b', key: 'linear-gradient(90deg, #33363d, #a3a8b4 60%, #595e69)' },
-};
+/* the device around a screen: Apple's own iPhone 17 Pro bezel, the one the case
+   studies use, with the body behind it for when the phone turns. */
+const BODY: Record<Project, string> = { fresh: '#8f8a82', Sary: '#2b3550' };
 const px = (k: number) => `calc(var(--ph) * ${k})`;
-const RIM = 0.0175; // screen edge to the outside of the band
-type Key = [side: 'left' | 'right', top: number, h: number];
-const KEYS: Record<Project, Key[]> = {
-  fresh: [['left', 0.165, 0.032], ['left', 0.225, 0.062], ['left', 0.302, 0.062], ['right', 0.245, 0.1]],
-  Sary: [['right', 0.2, 0.11], ['right', 0.345, 0.062]],
-};
 function Device({ project, children }: { project: Project; children: ReactNode }) {
-  const m = METAL[project];
   return (
     <>
-      {/* the body behind the glass, seen when the phone turns */}
       {[-0.034, -0.023, -0.012].map((z) => (
-        <span key={z} aria-hidden className="absolute" style={{ inset: px(-RIM), borderRadius: px(0.0645 + RIM), background: m.edge, transform: `translateZ(${px(z)})` }} />
+        <span key={z} aria-hidden className="absolute" style={{ inset: px(-0.022), borderRadius: px(0.093), background: BODY[project], transform: `translateZ(${px(z)})` }} />
       ))}
-      {KEYS[project].map(([side, top, h]) => (
-        <span key={side + top} aria-hidden className="absolute" style={{ [side]: px(-RIM - 0.0035), top: px(top), height: px(h), width: px(0.008), borderRadius: px(0.003), background: m.key, transform: `translateZ(${px(-0.006)})` }} />
-      ))}
-      <span aria-hidden className="absolute" style={{ inset: px(-RIM), borderRadius: px(0.0645 + RIM), background: m.face, boxShadow: '0 50px 90px -30px rgba(0,0,0,0.75)' }} />
-      <span aria-hidden className="absolute bg-[#040405]" style={{ inset: px(-RIM + 0.0042), borderRadius: px(0.0645 + RIM - 0.0042), boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.09)' }} />
+      <span aria-hidden className="absolute bg-black" style={{ inset: px(-0.016), borderRadius: px(0.087), boxShadow: '0 50px 90px -30px rgba(0,0,0,0.75)' }} />
       {children}
-      {/* front camera */}
-      {project === 'fresh' ? (
-        <span aria-hidden className="absolute left-1/2 z-[2] -translate-x-1/2 rounded-full bg-black" style={{ top: px(0.0125), width: px(0.125), height: px(0.0365) }}>
-          <span className="absolute top-1/2 -translate-y-1/2 rounded-full" style={{ right: px(0.011), width: px(0.013), height: px(0.013), background: 'radial-gradient(circle at 40% 35%, #2b3a63, #0a0d18 65%)' }} />
-        </span>
-      ) : (
-        <span aria-hidden className="absolute left-1/2 z-[2] -translate-x-1/2 rounded-full bg-black" style={{ top: px(0.0145), width: px(0.0215), height: px(0.0215) }}>
-          <span className="absolute inset-[28%] rounded-full" style={{ background: 'radial-gradient(circle at 40% 35%, #33457a, #0a0d18 70%)' }} />
-        </span>
-      )}
+      <Bezel finish={FINISH[project]} className="z-[2]" />
     </>
   );
 }
@@ -1176,7 +1152,7 @@ function ShotStage({ list, onOpen }: { list: Shot[]; onOpen: (s: Shot) => void }
     const d = k > 0 && k < n ? Math.max(0, 1 - Math.abs(f - k) / 0.32) : 0;
     return 1.08 + (f / n) * 0.25 + d * d * (3 - 2 * d) * 0.3;
   });
-  const turn = useTransform(raw, [0, 1], [-20, 110]);
+  const stage = useRef<HTMLDivElement>(null);
   const road = useRef<HTMLElement>(null);
   const [roadW, setRoadW] = useState(1000);
   useEffect(() => {
@@ -1218,30 +1194,20 @@ function ShotStage({ list, onOpen }: { list: Shot[]; onOpen: (s: Shot) => void }
   const say = now.why[0].startsWith(shot.title[0]) ? now.what : now.why;
   return (
     <div ref={wrap} className="relative" style={{ height: `${(screens + 1) * 100}svh` }}>
-      <div className="sticky top-0 h-[100svh] overflow-hidden bg-black text-white [--ph:max(290px,calc(100svh-350px))] md:[--ph:min(calc(100svh-232px),86vw)] lg:[--ph:calc(100svh-232px)] [@media(min-width:768px)_and_(max-height:500px)]:[--ph:calc(100svh-150px)]" style={{ fontFamily: 'Inter, system-ui, sans-serif' }}>
+      <div ref={stage} className="sticky top-0 h-[100svh] overflow-hidden bg-black text-white [--ph:max(280px,calc(95svh-342px))] md:[--ph:min(calc(95svh-252px),82vw)] [@media(min-width:768px)_and_(max-height:500px)]:[--ph:calc(95svh-140px)]" style={{ fontFamily: 'Inter, system-ui, sans-serif', touchAction: 'pan-y pinch-zoom' }}>
         {/* the sky */}
         <motion.div aria-hidden className="absolute inset-0 will-change-transform" style={{ scale: reduce ? 1.08 : rush, transformOrigin: narrow ? '50% 60%' : '66% 48%' }}>
           <span className="absolute left-0 top-0 h-px w-px rounded-full" style={{ boxShadow: SKY }} />
         </motion.div>
-        {/* the planet: one per app, in the app's own colour */}
-        {(Object.keys(BRAND) as Project[]).map((p) => (
-          <div
-            key={p}
-            aria-hidden
-            className="absolute left-1/2 top-[64%] h-[118vw] w-[118vw] -translate-x-1/2 -translate-y-1/2 transition-[opacity,visibility] duration-700 md:left-[69%] md:top-[56%] md:h-[112svh] md:w-[112svh] lg:left-[66%]"
-            style={{ opacity: p === shot.project ? 1 : 0, visibility: p === shot.project ? 'visible' : 'hidden' }}
-          >
-            {/* the surface turns with the scroll, under a light that stays put */}
-            <motion.img src={`/images/planets/globe-${p.toLowerCase()}.webp`} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full will-change-transform" style={{ rotate: reduce ? 0 : turn }} />
-            <img src={`/images/planets/light-${p.toLowerCase()}.webp`} alt="" loading="lazy" decoding="async" className="absolute -left-[12.5%] -top-[12.5%] h-[125%] w-[125%] max-w-none will-change-transform" />
-          </div>
-        ))}
+        {/* the planet, in the colour of the app on stage. It sits whole inside the
+            stage, glow included, so no edge of it is ever cut */}
+        <ShotPlanet app={shot.project} stage={stage} travel={stops} still={!!reduce} className="left-1/2 top-[62%] w-[108vw] md:left-[69%] md:top-1/2 md:w-[84svh] lg:left-[66%]" />
 
         {/* the headline runs over the planet's lit edge: shade it there so the words stay easy to read */}
         <div aria-hidden className="absolute inset-y-0 left-0 hidden w-[56%] lg:block" style={{ background: 'linear-gradient(90deg, rgba(0,0,0,0.62) 62%, transparent)' }} />
 
         {/* the shots */}
-        <div className="absolute inset-x-0 bottom-[118px] top-[226px] md:bottom-[142px] md:left-[38%] md:right-0 md:top-[84px] lg:left-[32%]">
+        <div className="absolute inset-x-0 bottom-[118px] top-[226px] md:bottom-[142px] md:left-[38%] md:right-0 md:top-[114px] lg:left-[32%]">
           {near &&
             list.map((s, i) =>
               i <= reach ? (

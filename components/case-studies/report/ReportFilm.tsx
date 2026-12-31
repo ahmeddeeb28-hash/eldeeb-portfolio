@@ -3,14 +3,13 @@ import { useContext, useEffect, useRef, useState } from 'react';
 import { CaseScrollRoot } from '../_shared/CaseShell';
 import { PIN_TOP, useMedia } from '../_shared/ScrollStory';
 import type { Chapter } from '../_shared/types';
-import { BrandScreen, DiscoverScreen, OfferScreen, PH, PW } from './ReportScreens';
+import { BrandScreen, DiscoverScreen, HeatPhone, OfferScreen, PH, PW } from './ReportScreens';
 import { BAND_SPOT, BannerSheet, FunnelSheet } from './ReportCharts';
 import { BANNERS, FINDINGS, FUNNEL, HEATMAPS, MOMENTS, PARTS, plain } from './story';
 
 /* ── The film ────────────────────────────────────────
-   One stage for the whole report, made only of real material: the
-   report's funnel, heatmaps and banner chart, the app as it was, and the
-   designs that answered it. A light moves with the words, on the text and
+   One stage for the whole report: its funnel, heatmaps and banner chart,
+   the app as it was, and the designs that answered it, all in English. A light moves with the words, on the text and
    on the part of the chart or screen being talked about.
 
    Everything is a plain function of `t`, the moment the scroll is at, so
@@ -31,7 +30,7 @@ const ease = (v: number) => {
 const seg = (t: number, a: number, b: number) => ease((t - a) / (b - a));
 const lerp = (a: number, b: number, f: number) => a + (b - a) * f;
 
-const HEAT_W = 0.495; // a heatmap picture's width, for a height of 1
+const HEAT_W = PW / PH; // a heatmap phone's width, for a height of 1
 
 type P = { x: number; w: number; o: number }; // centre x, width, opacity
 type Geo = { W: number; H: number; small: boolean; r: { x: number; y: number; w: number; h: number }; one: number; two: number; three: number };
@@ -207,6 +206,7 @@ function paint(root: HTMLElement, t: number) {
     const h = lerp(a.h, b.h, f);
     el.style.height = `${h}px`;
     el.style.width = `${h * HEAT_W}px`;
+    el.style.setProperty('--k', String(h / PH));
     el.style.transform = `translate(${lerp(a.x, b.x, f) - (h * HEAT_W) / 2}px, ${lerp(a.y, b.y, f) - h / 2 + (a.o === b.o ? 0 : (1 - o) * 24)}px)`;
   });
   const maps = hold(4, 5);
@@ -283,7 +283,9 @@ function Stage({ get, bind }: { get: () => number; bind?: (redraw: () => void) =
       <FunnelSheet />
       <BannerSheet />
       {HEATMAPS.map((x) => (
-        <img key={x.k} data-heat src={x.img} alt="" width={314} height={634} decoding="async" className="absolute left-0 top-0 max-w-none" style={{ visibility: 'hidden' }} />
+        <div key={x.k} data-heat className="absolute left-0 top-0" style={{ visibility: 'hidden' }}>
+          <HeatPhone k={x.id} />
+        </div>
       ))}
       {HEATMAPS.map((x) => (
         <span key={x.k} data-heat-name className="absolute left-0 top-0 text-center text-[13px] font-semibold text-white lg:text-[16px]" style={{ visibility: 'hidden' }}>
@@ -342,8 +344,9 @@ const Read = ({ from, n, label }: { from: number; n: number; label: string }) =>
   </div>
 );
 
-const wide = '[--film-w:calc(100vw-48px)] md:[--film-w:min(1320px,calc(100vw-128px))]';
-const wideStyle = { width: 'var(--film-w)', marginLeft: 'calc(50% - var(--film-w) / 2)' };
+/* the box is a little wider than the film, so the glow around the words can fade out before it is clipped */
+const wide = '[--film-w:calc(100vw-48px)] [--film-p:20px] md:[--film-w:min(1320px,calc(100vw-128px))] md:[--film-p:48px]';
+const wideStyle = { width: 'calc(var(--film-w) + 2 * var(--film-p))', paddingInline: 'var(--film-p)', marginLeft: 'calc(50% - var(--film-w) / 2 - var(--film-p))' };
 
 export function ReportFilm({ chapters }: { chapters: Chapter[] }) {
   const reduce = useReducedMotion();
@@ -385,7 +388,7 @@ function Scrubbed({ parts }: { parts: ReturnType<typeof PARTS> }) {
     <div ref={wrap} className={`relative ${wide} [overflow-x:clip]`} style={wideStyle}>
       {/* a layer as tall as the film: the stage lets go exactly where the film ends. A negative
           margin here would let it run on over the next chapter */}
-      <div className="pointer-events-none absolute inset-0">
+      <div className="pointer-events-none absolute inset-x-[var(--film-p)] inset-y-0">
         <div className="sticky z-10" style={{ top: PIN_TOP, height: `calc${stageH}` }}>
           <Stage get={get} bind={bind} />
         </div>

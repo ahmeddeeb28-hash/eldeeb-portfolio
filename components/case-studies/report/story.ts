@@ -46,13 +46,12 @@ export const BANNERS: { q: string; v: number; n: string; tag?: string }[] = [
   { q: 'Q4', v: 13.8, n: '4,789 of 34,630', tag: '−1.7 points' },
 ];
 
-const IMG = '/images/case-studies/sary-report/heatmap-';
 export const HEATMAPS = [
-  { k: 'Home', img: `${IMG}home.webp`, d: 'taps gather on the search bar, the basket and the tab bar.' },
-  { k: 'Discover', img: `${IMG}discover.webp`, d: 'taps gather at the top and on the tab bar, with few in between.' },
-  { k: 'Catalogue', img: `${IMG}catalogue.webp`, d: 'taps run down most of the page.' },
-  { k: 'Product list', img: `${IMG}products.webp`, d: 'most taps are at the top, with lighter touches on the products.' },
-];
+  { k: 'Home', id: 'home', d: 'taps gather on the search bar, the basket and the tab bar.' },
+  { k: 'Discover', id: 'discover', d: 'taps gather at the top and on the tab bar, with few in between.' },
+  { k: 'Catalogue', id: 'catalogue', d: 'taps run down most of the page.' },
+  { k: 'Product list', id: 'products', d: 'most taps are at the top, with lighter touches on the products.' },
+] as const;
 
 /* chapter → its moments, in order */
 export const PARTS = (chapters: Chapter[]) =>

@@ -353,3 +353,8 @@ html[data-nav='back']::view-transition-new(root) {
   from { transform: translate3d(-3%, -2%, 0) scale(1.1); }
   to { transform: translate3d(3%, 2%, 0) scale(1.16); }
 }
+
+/* the light that runs along the report funnel on the home card */
+@keyframes report-flow { to { transform: translateX(var(--run)); } }
+.report-flow { animation: report-flow 3.4s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .report-flow { animation: none; opacity: 0; } }

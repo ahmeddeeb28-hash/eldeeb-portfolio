@@ -658,7 +658,7 @@ export function LiveRoute({ playing, still, onFocus, scrub }: LiveProps) {
   }
 
   return (
-    <Stage bg={NAVY}>
+    <Stage bg={NAVY} finish="deep-blue">
       {(scale) => {
         k.current = scale;
         return (
@@ -788,11 +788,10 @@ export function LiveRoute({ playing, still, onFocus, scrub }: LiveProps) {
             {/* bottom card. The scene draws every frame, so layout is measured only
                 when the card itself changes */}
             <motion.div layout layoutDependency={cardKey} transition={{ type: 'spring', stiffness: 300, damping: 32 }} className="absolute bottom-[14px] left-4 right-4 z-[20] overflow-hidden rounded-[26px] bg-white shadow-[0_-10px_34px_-16px_rgba(20,26,51,0.35)]" style={{ padding: PAD }}>
-              <AnimatePresence mode="popLayout" initial={false}>
-                <motion.div key={cardKey} layout="position" layoutDependency={cardKey} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.28 }}>
-                  {card}
-                </motion.div>
-              </AnimatePresence>
+              {/* no exit animation: scrolled back and forth quickly, it could leave the card empty */}
+              <motion.div key={cardKey} layout="position" layoutDependency={cardKey} initial={{ opacity: 0.25, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.28 }}>
+                {card}
+              </motion.div>
             </motion.div>
 
             {/* skip sheet */}

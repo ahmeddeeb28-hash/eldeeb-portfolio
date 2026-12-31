@@ -7,6 +7,7 @@ import { FreshPhone, type PhoneState } from './case-studies/fresh/FreshPhone';
 import { DesktopFrame, PreviewView, type ModeId } from './case-studies/sampo/SampoUI';
 import { track } from '../lib/analytics';
 import { IPhone, iphoneW } from './IPhone';
+import { Heat, NewDiscover, OldDiscover, PH, PW, Screen } from './case-studies/report/ReportScreens';
 import { useStill } from './home/scenes';
 
 /* ── Case reel ───────────────────────────────────────
@@ -22,7 +23,7 @@ import { useStill } from './home/scenes';
    result on the new one.
 
      Sary     the old home → new home → Buy Again hub → 18 items added
-     Report   the drop to 3,357 shoppers → the Discover heatmap
+     Report   the funnel runs into Discover → its heatmap → the new Discover
      Sampo    one switch → three previewed modes → a test → live
      Vault    advertised plan → 10-second check → real plan → checkout
      fresh    the spinner → five second window → fix → placed
@@ -301,40 +302,106 @@ function SaryStage({ p }: { p: MotionValue<number> }) {
   );
 }
 
+/* The report's funnel and the screen it ends on, as one picture. The band is
+   the shoppers, its height in proportion to the count at each step, and it
+   runs straight into Discover on the phone. From the point where it arrives
+   the heatmap spreads over the same screen, then his own design takes its
+   place, scrolls, and lights the section built from past orders. */
+const FUNNEL = [34860, 21999, 8122, 3357];
+const FLAT = [[0, 0.17], [0.31, 0.45], [0.58, 0.72], [0.84, 1]];
+
 function ReportStage({ p }: { p: MotionValue<number> }) {
   const v = useStep(p);
   const { tr } = useLang();
-  const funnel = v < 0.2;
+  const [ref, { w, h }] = useBox<HTMLDivElement>();
+  const y = useDrift(p, 8);
+  const whole = h > 460;
+  const pw = whole ? Math.min(w * 0.47, iphoneW(h * 0.88)) : Math.min(w * 0.5, 220);
+  const ph = pw / iphoneW(1);
+  const left = w - pw - w * (whole ? 0.075 : 0.06);
+  const top = whole ? (h - ph) / 2 : 26;
+  const cy = whole ? h * 0.56 : h * 0.62;
+  const end = left + pw * 0.06;
+  const full = h * (whole ? 0.44 : 0.4);
+  const at = FUNNEL.map((n, i) => ({ n, a: FLAT[i][0] * end, b: FLAT[i][1] * end, r: ((n / FUNNEL[0]) * full) / 2 }));
+  const edge = (s: 1 | -1) => at.map((d, i) => {
+    const x = at[i + 1];
+    const m = x && (d.b + x.a) / 2;
+    return `L${d.b} ${cy + s * d.r}${x ? `C${m} ${cy + s * d.r} ${m} ${cy + s * x.r} ${x.a} ${cy + s * x.r}` : ''}`;
+  });
+  const back = [...at].reverse().map((d, i, all) => {
+    const x = all[i + 1];
+    const m = x && (d.a + x.b) / 2;
+    return `L${d.a} ${cy + d.r}${x ? `C${m} ${cy + d.r} ${m} ${cy + x.r} ${x.b} ${cy + x.r}` : ''}`;
+  });
+  const band = `M0 ${cy - at[0].r}${edge(-1).join('')}L${end} ${cy + at[3].r}${back.join('')}Z`;
+  const drawn = clamp01(0.3 + v / 0.17);
+  const heat = clamp01((v - 0.19) / 0.14);
+  const fixed = v >= 0.6;
+  const down = clamp01((v - 0.66) / 0.14);
+  const num = (n: number) => n.toLocaleString('en-US');
+  const label = (i: number) => ({ opacity: drawn >= FLAT[i][0] + 0.06 ? 1 : 0 });
   return (
-    <>
-      <Layer on={funnel} className="grid content-center gap-7 p-[10%] text-[#0F1B3D]">
-        {[
-          ['34,860', tr('opened the catalogue', 'فتحوا الكتالوج'), 1, 'rgba(30,58,138,0.25)'],
-          ['3,357', tr('reached Discover', 'وصلوا إلى «اكتشف»'), 0.0963, '#1E3A8A'],
-        ].map(([n, k, w, c]) => (
-          <div key={n as string}>
-            <p className="font-bold tracking-[-0.04em] tabular-nums" style={{ fontSize: 'clamp(30px,3.6vw,56px)', lineHeight: 1 }}>{n}</p>
-            <p className="mt-1.5 text-[14px] text-[#3D4A66] md:text-base">{k}</p>
-            <div className="mt-3 h-4 rounded-full md:h-6" style={{ width: `${(w as number) * 100}%`, background: c as string }} />
+    <div ref={ref} className="absolute inset-0 text-[#0F1B3D]">
+      {w > 0 && h > 0 && (
+        <>
+          <svg className="absolute inset-0" width={w} height={h} style={{ clipPath: `inset(0 ${w - end * drawn}px 0 0)` }}>
+            <defs>
+              <linearGradient id="report-band" x1="0" x2={end} y1="0" y2="0" gradientUnits="userSpaceOnUse">
+                <stop offset="0" stopColor="#9DB4E4" />
+                <stop offset="0.55" stopColor="#4A67B8" />
+                <stop offset="1" stopColor="#1E3A8A" />
+              </linearGradient>
+              <linearGradient id="report-sheen">
+                <stop offset="0" stopColor="#fff" stopOpacity="0" />
+                <stop offset="0.5" stopColor="#fff" stopOpacity="0.38" />
+                <stop offset="1" stopColor="#fff" stopOpacity="0" />
+              </linearGradient>
+              <clipPath id="report-clip">
+                <path d={band} />
+              </clipPath>
+            </defs>
+            <path d={band} fill="url(#report-band)" />
+            <g clipPath="url(#report-clip)">
+              <rect className="report-flow" x={-end * 0.5} y={0} width={end * 0.5} height={h} fill="url(#report-sheen)" style={{ '--run': `${end * 1.5}px` } as CSSProperties} />
+            </g>
+          </svg>
+          <div className={`absolute ${FADE}`} style={{ left: w * 0.05, bottom: h - (cy - at[0].r) + 12, maxWidth: left * 0.8, ...label(0) }}>
+            <p className="font-bold leading-none tracking-[-0.04em] tabular-nums" style={{ fontSize: `clamp(24px,${w * 0.068}px,50px)` }}>{num(FUNNEL[0])}</p>
+            <p className="mt-1.5 text-[13px] leading-tight text-[#3D4A66] md:text-[15px]">{tr('opened the catalogue', 'فتحوا الكتالوج')}</p>
           </div>
-        ))}
-      </Layer>
-      <Layer on={!funnel}>
-        <Phone p={p}>
-          {/* the report’s own Discover heatmap, cropped to its content, so the
-              status bar sits above it */}
-          {(sw) => (
-            <div className="flex h-full flex-col">
-              <div className="flex flex-none items-center justify-between font-semibold text-[#0F1B3D]" style={{ height: sw * 0.13, padding: `0 ${sw * 0.09}px`, fontSize: sw * 0.042 }}>
-                <span>9:41</span>
-                <span style={{ width: sw * 0.06, height: sw * 0.028, borderRadius: sw * 0.008, border: '1.5px solid rgba(15,27,61,0.7)' }} />
-              </div>
-              <img src="/images/case-studies/sary-report/heat-2-screen.webp" alt="" aria-hidden className="min-h-0 w-full flex-1 object-cover object-top" />
-            </div>
-          )}
-        </Phone>
-      </Layer>
-    </>
+          {whole && w > 520 && [1, 2].map((i) => (
+            <p key={i} className={`absolute whitespace-nowrap text-center text-[15px] font-semibold tabular-nums ${FADE}`} style={{ left: at[i].a, width: at[i].b - at[i].a, top: cy + at[i].r + 10, ...label(i) }}>{num(FUNNEL[i])}</p>
+          ))}
+          <div className={`absolute text-end ${FADE}`} style={{ right: w - left + 12, top: cy + at[whole && w > 520 ? 2 : 3].r + (whole ? 44 : 34), maxWidth: left * 0.9, ...label(3) }}>
+            <p className="font-bold leading-none tracking-[-0.04em] tabular-nums text-[#1E3A8A]" style={{ fontSize: `clamp(24px,${w * 0.068}px,50px)` }}>{num(FUNNEL[3])}</p>
+            <p className="mt-1.5 text-[13px] leading-tight text-[#3D4A66] md:text-[15px]">{tr('reached Discover', 'وصلوا إلى «اكتشف»')}</p>
+          </div>
+          <motion.div className="absolute" style={{ left, top, y }}>
+            <IPhone width={pw} finish="deep-blue">
+              {(sw) => {
+                // the band's own height on the glass, carried on from outside
+                const in_ = cy - top - (ph - sw * 2.174) / 2;
+                const k = sw / PW;
+                return (
+                  <div className="absolute left-0 top-0 origin-top-left" style={{ width: PW, height: PH, transform: `scale(${k})`, '--y': down, '--spot-b': v >= 0.82 ? 1 : 0 } as CSSProperties}>
+                    <Screen>
+                      <OldDiscover />
+                      <Heat k="discover" style={{ clipPath: `circle(${heat * 135}% at 0 ${in_ / k}px)` }} />
+                      <span className="absolute left-0 rounded-e-full" style={{ top: (in_ - at[3].r) / k, height: (at[3].r * 2) / k, width: 200, background: 'linear-gradient(90deg,#1E3A8A,rgba(30,58,138,0))', opacity: drawn < 1 ? 0 : 1 - heat, transition: 'opacity .4s' }} />
+                      <Layer on={fixed} className="bg-white [&>div:first-child]:transition-transform [&>div:first-child]:duration-500 [&_[style*='--spot-b']]:transition-opacity [&_[style*='--spot-b']]:duration-500">
+                        <NewDiscover />
+                        <span className="absolute rounded-[20px]" style={{ left: 6, top: 316, width: 402, height: 306, border: '4px solid #F2BE6E', boxShadow: '0 0 0 1400px rgba(6,10,16,.5), 0 0 34px 4px rgba(242,190,110,.55)', opacity: 'var(--spot-b)' }} />
+                      </Layer>
+                    </Screen>
+                  </div>
+                );
+              }}
+            </IPhone>
+          </motion.div>
+        </>
+      )}
+    </div>
   );
 }
 

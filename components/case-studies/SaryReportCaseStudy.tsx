@@ -1,16 +1,13 @@
-import { motion } from 'motion/react';
 import { CaseShell } from './_shared/CaseShell';
 import { ChapterTitle } from './_shared/ChapterTitle';
 import { CaseIntro, Learnings } from './_shared/CaseLayout';
-import { reveal } from './_shared/CaseBits';
 import { chapterOf, spine } from './_shared/spine';
 import type { CaseStudyComponentProps } from './_shared/types';
 import { ReportFilm } from './report/ReportFilm';
 
 /* ── Sary · Usability performance report ─────────────
-   One unbroken scroll through real material: the report's own funnel,
-   heatmaps and banner chart, the app as it was, and the designs that
-   answered it. See report/story.ts for the words.
+   One unbroken scroll: the report's funnel, heatmaps and banner chart,
+   the app as it was, and the designs that answered it. See report/story.ts for the words.
    Source: the two "Usability Performance Report" Figma files, Q4 2022. */
 
 const ACCENT = '#F2BE6E';
@@ -22,7 +19,6 @@ const CHAPTERS = spine([
   ['process', 'Process', 'Following one shopper.'],
   ['solution', 'Solution', 'Three fixes.'],
   ['why-this', 'Why this', 'What each fix rests on.'],
-  ['ai', 'With AI', 'How I rebuilt it with Claude.'],
 ]);
 
 export function SaryReportCaseStudy({ onBack, onNext }: CaseStudyComponentProps) {
@@ -51,21 +47,12 @@ export function SaryReportCaseStudy({ onBack, onNext }: CaseStudyComponentProps)
 
         <ReportFilm chapters={CHAPTERS} />
 
-        <div className="pt-24">
-          <ChapterTitle chapter={chapterOf(CHAPTERS, 'ai')} />
-        </div>
-        <section id="ai" className="mb-16 scroll-mt-24">
-          <motion.p {...reveal} className="max-w-3xl text-2xl font-semibold leading-snug tracking-[-0.02em] text-white md:text-[34px]">
-            The board was finished in 2022 and read once. This year I rebuilt it with Claude, so you can walk through it instead.
-          </motion.p>
-          <motion.p {...reveal} className="mt-6 max-w-2xl text-lg leading-relaxed text-white/65">
-            I set the brief, chose what to keep and pushed back when it felt generated. Claude read the board, checked the numbers and wrote the code.
-          </motion.p>
+        <section className="mb-16 pt-24">
           <Learnings accent={ACCENT}>
             <p>A report only matters if it changes what the team does next. Putting the numbers next to the screens is what turned a quarterly deck into a list of fixes.</p>
           </Learnings>
           <p className="mt-16 max-w-3xl text-xs leading-relaxed text-white/50">
-            Figures are from Sary’s Q4 2022 report. The funnel and banner chart are redrawn from it, and the heatmaps are the originals. The app screens are screenshots from that report, except the brand filter, which is from the 2023 one. The catalogue screen and the three fixes are my own Sary designs from Figma, and the fixes came after the report.
+            Figures are from Sary’s Q4 2022 report. The funnel, the banner chart and the heatmaps are redrawn from it. The 2022 screens are redrawn in English from the report’s screenshots, with stand-in products. The three fixes are my own Sary designs, set in English here, and they came after the report.
           </p>
         </section>
       </div>

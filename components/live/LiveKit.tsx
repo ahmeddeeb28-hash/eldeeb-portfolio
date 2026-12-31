@@ -1,5 +1,6 @@
 import type React from 'react';
 import { motion, type MotionValue } from 'motion/react';
+import { Bezel, type IPhoneFinish } from '../IPhone';
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 
 /* Shared bits for the live shots: a 1200 x 900 stage scaled to fit
@@ -43,7 +44,7 @@ export const ease = (p: number) => (p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * 
 /* exponential approach, frame rate independent */
 export const approach = (cur: number, to: number, rate: number, dt: number) => cur + (to - cur) * (1 - Math.exp(-rate * dt));
 
-export function Stage({ bg, children }: { bg: string; children: (k: number) => React.ReactNode }) {
+export function Stage({ bg, finish, children }: { bg: string; finish?: IPhoneFinish; children: (k: number) => React.ReactNode }) {
   const bare = useContext(BareStage);
   const ref = useRef<HTMLDivElement>(null);
   const [s, setS] = useState(0);
@@ -77,13 +78,18 @@ export function Stage({ bg, children }: { bg: string; children: (k: number) => R
               height: PH,
               borderRadius: '14% / 6.5%',
               /* on the bare stage the device is drawn around it */
-              boxShadow: bare ? 'none' : '0 0 0 9px #0A0C0F, 0 0 0 10px #5E6167, 0 60px 100px -40px rgba(0,0,0,0.6)',
+              boxShadow: bare ? 'none' : '0 60px 100px -40px rgba(0,0,0,0.6)',
             }}
           >
             <div className="absolute left-0 top-0" style={{ width: SW, height: SH, transform: `scale(${PK})`, transformOrigin: '0 0' }}>
               {children(s * PK)}
             </div>
           </div>
+          {!bare && (
+            <div className="pointer-events-none absolute" style={{ left: PX, top: PY, width: PW, height: PH }}>
+              <Bezel finish={finish} />
+            </div>
+          )}
         </div>
       )}
     </div>
