@@ -13,8 +13,9 @@ void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-
 
 const FRAG = `#version 300 es
 precision highp float;
-uniform vec2 at; uniform float R, ax, ay, seed, glow; uniform vec3 L;
+uniform vec2 at; uniform float R, ax, ay, seed, glow, burn, time; uniform vec3 L;
 out vec4 o;
+const vec2 TD=vec2(.829,.559);
 float h3(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float n3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
   return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),
@@ -46,12 +47,28 @@ void main(){
       float occ=smoothstep(-.08,.06,body(x+n*.09)/.62-.02)*.6+.4;                // dents stay dark
       c=alb*(lam*1.5*occ+.05);
       c+=vec3(.55,.62,.8)*pow(1.-max(0.,n.z),3.)*.16*max(0.,dot(n,vec3(-L.x,L.y,L.z))+.4); // light off the Earth
-      c+=vec3(1.,.74,.42)*glow*(.10+.5*pow(1.-max(0.,n.z),2.));
+      float heat=glow*.55+burn;
+      c+=vec3(1.,.74,.42)*heat*(.10+.5*pow(1.-max(0.,n.z),2.));
+      c+=vec3(1.,.46,.16)*heat*pow(max(0.,dot(n,normalize(vec3(-TD,.25)))),2.5)*.8;   // the face it flies with runs hot
       c=pow(min(max(c,0.),vec3(1.)),vec3(.4545));
     }
   }
-  float halo=exp(-max(0.,r-.62)*7.)*glow*.5*(1.-a);
-  o=vec4(c*a+vec3(1.,.75,.43)*halo,max(a,halo));
+  // the tail: dust blown back along its path, streaked and flickering, with embers when it burns
+  float heat=glow*.55+burn;
+  float al=dot(p,TD), ac=dot(p,vec2(-TD.y,TD.x));
+  float len=1.5+glow*1.1+burn*1.6;
+  float w=.34+max(0.,al)*.05;
+  float st=n3(vec3(ac*7.,al*1.1-time*2.2,seed*3.));
+  float body_=exp(-pow(ac/w,2.))*exp(-max(0.,al)/len)*smoothstep(-.5,.5,al);
+  float core=exp(-pow(ac/.045,2.))*exp(-max(0.,al)/(len*1.6))*smoothstep(0.,.6,al);
+  float em=step(.93,n3(vec3(ac*15.,al*6.-time*5.,seed*7.)))*body_*heat*1.6;
+  vec3 dust=mix(vec3(.62,.68,.8),vec3(1.,.72,.38),clamp(heat,0.,1.));
+  vec3 tc=dust*(body_*(.10+.26*st)*(1.+heat*.9)+core*(.5+heat*.4))+vec3(1.,.82,.5)*em;
+  float ta=clamp(body_*(.16+.3*st)*(1.+heat)+core*.6+em,0.,1.);
+  float front=max(0.,dot(p/max(r,.001),-TD));
+  float halo=exp(-max(0.,r-.62)*(7.-3.*front))*heat*(.35+.5*front);
+  vec3 back=tc+vec3(1.,.72,.4)*halo; float ba=clamp(max(ta,halo),0.,1.);
+  o=vec4(c*a+back*(1.-a),a+ba*(1.-a));
 }`;
 
 export function MeteorCanvas({ nav, active, hover, still, onReady }: { nav: RefObject<HTMLElement | null>; active: number; hover: number | null; still: boolean; onReady: (ok: boolean) => void }) {
@@ -81,16 +98,24 @@ export function MeteorCanvas({ nav, active, hover, still, onReady }: { nav: RefO
     }
     gl.useProgram(prog);
     const u = (n: string) => gl.getUniformLocation(prog, n);
-    const uAt = u('at'), uR = u('R'), uAx = u('ax'), uAy = u('ay'), uSeed = u('seed'), uGlow = u('glow'), uL = u('L');
+    const uAt = u('at'), uR = u('R'), uAx = u('ax'), uAy = u('ay'), uSeed = u('seed'), uGlow = u('glow'), uBurn = u('burn'), uTime = u('time'), uL = u('L');
     gl.bindVertexArray(gl.createVertexArray());
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     gl.enable(gl.SCISSOR_TEST);
-    const l = Math.hypot(-0.62, 0.5, 0.6);
-    gl.uniform3f(uL, -0.62 / l, 0.5 / l, 0.6 / l);
 
     const slots = Array.from(row.querySelectorAll<HTMLElement>('[data-rock]'));
-    const P = slots.map((_, i) => ({ ax: i * 1.3 + 0.4, ay: i * 2.1, glow: 0, grow: 1 }));
+    const P = slots.map((_, i) => ({ ax: i * 1.3 + 0.4, ay: i * 2.1, glow: 0, grow: 1, burn: 0, v: 0, lx: -0.62, ly: 0.5, ox: 0, oy: 0, was: false }));
+    /* the pointer: rocks near it lean towards it, catch its light and spin with its sweep */
+    let ptr: { x: number; y: number; s: number } | null = null;
+    const move = (e: PointerEvent) => {
+      if (e.pointerType !== 'mouse') return;
+      const s = ptr ? Math.hypot(e.clientX - ptr.x, e.clientY - ptr.y) : 0;
+      ptr = { x: e.clientX, y: e.clientY, s: (ptr ? ptr.s : 0) + s };
+    };
+    const gone = () => (ptr = null);
+    window.addEventListener('pointermove', move, { passive: true });
+    document.documentElement.addEventListener('pointerleave', gone);
     let W = 0, H = 0, dpr = 1;
     const size = () => {
       dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -114,17 +139,34 @@ export function MeteorCanvas({ nav, active, hover, still, onReady }: { nav: RefO
       slots.forEach((slot, i) => {
         const q = P[i];
         const on = st.current.active === i, hot = st.current.hover === i;
+        const r = slot.getBoundingClientRect();
+        const mx = r.left + r.width / 2, my = r.top + r.height / 2;
+        const dx = ptr ? ptr.x - mx : 0, dy = ptr ? ptr.y - my : 0, dist = Math.hypot(dx, dy);
+        const prox = ptr ? Math.exp(-dist / (r.width * 2.2)) : 0;
+        if (on && !q.was && told) q.burn = 1; // picked: it flares
+        q.was = on;
+        q.burn *= Math.exp(-dt * 1.6);
         q.glow += ((on ? 1 : 0) - q.glow) * k;
-        q.grow += ((hot ? 1.14 : on ? 1.1 : 1) - q.grow) * k;
+        q.grow += ((on ? 1.1 : 1) + prox * 0.2 - q.grow) * k;
+        const tx = ptr ? -0.62 + (dx / (dist + 1) + 0.62) * prox : -0.62, ty = ptr ? 0.5 + (-dy / (dist + 1) - 0.5) * prox : 0.5;
+        q.lx += (tx - q.lx) * k;
+        q.ly += (ty - q.ly) * k;
+        q.ox += ((ptr ? (dx / (dist + 1)) * prox * r.width * 0.16 : 0) - q.ox) * k;
+        q.oy += ((ptr ? (dy / (dist + 1)) * prox * r.width * 0.16 : 0) - q.oy) * k;
         if (!still) {
-          const sp = hot ? 1.5 : 0.22 + (i % 3) * 0.07;
+          q.v += (ptr ? ptr.s : 0) * prox * 0.012;
+          q.v *= Math.exp(-dt * 1.8);
+          const sp = 0.22 + (i % 3) * 0.07 + (hot ? 0.9 : 0) + Math.min(6, q.v) + q.burn * 3;
           q.ay += dt * sp;
           q.ax += dt * sp * 0.37;
         }
-        const r = slot.getBoundingClientRect();
         const R = (r.width / 2) * 1.5 * q.grow * dpr;
-        const cx = (r.left + r.width / 2 - box.left) * dpr, cy = (box.bottom - (r.top + r.height / 2)) * dpr;
-        const x0 = Math.floor(cx - R * 1.6), y0 = Math.floor(cy - R * 1.6), s = Math.ceil(R * 3.2);
+        const cx = (mx + q.ox - box.left) * dpr, cy = (box.bottom - (my + q.oy)) * dpr;
+        const x0 = Math.floor(cx - R * 1.7), y0 = Math.floor(cy - R * 1.7), s = Math.ceil(R * 8);
+        const ll = Math.hypot(q.lx, q.ly, 0.6);
+        gl.uniform3f(uL, q.lx / ll, q.ly / ll, 0.6 / ll);
+        gl.uniform1f(uBurn, q.burn);
+        gl.uniform1f(uTime, still ? 3 : t / 1000 + i * 9);
         if (x0 + s < 0 || y0 + s < 0 || x0 > el.width || y0 > el.height) return;
         gl.scissor(x0, y0, s, s);
         gl.uniform2f(uAt, cx, cy);
@@ -135,6 +177,7 @@ export function MeteorCanvas({ nav, active, hover, still, onReady }: { nav: RefO
         gl.uniform1f(uGlow, q.glow);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
       });
+      if (ptr) ptr.s = 0;
       if (!told) {
         told = true;
         onReady(true);
@@ -168,10 +211,12 @@ export function MeteorCanvas({ nav, active, hover, still, onReady }: { nav: RefO
       ro.disconnect();
       io.disconnect();
       el.removeEventListener('webglcontextlost', lost);
+      window.removeEventListener('pointermove', move);
+      document.documentElement.removeEventListener('pointerleave', gone);
       onReady(false);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [nav, still]);
 
-  return <canvas ref={canvas} aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-[130px] w-full lg:inset-x-auto lg:right-0 lg:top-0 lg:h-full lg:w-[300px]" />;
+  return <canvas ref={canvas} aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-[130px] w-full lg:inset-x-auto lg:-right-[60px] lg:top-0 lg:h-full lg:w-[440px]" />;
 }

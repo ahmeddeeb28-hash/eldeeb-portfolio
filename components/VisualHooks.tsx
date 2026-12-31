@@ -984,6 +984,18 @@ function Viewer({ index, onClose, onGo }: { index: number; onClose: () => void; 
    beside the Earth, so nobody has to scroll through all of them. */
 const GOLD = '#F2BE6E';
 
+/* the six store layouts as a collage: each tile is cut to its own widget
+   (top and bottom in the 640px-wide screen), then placed by hand so they
+   overlap. d: wide screens, s: phones, as [left %, top %, turn in degrees]. */
+const COLLAGE: { cut: [number, number]; d: [number, number, number]; s: [number, number, number]; z: number }[] = [
+  { cut: [140, 582], d: [0, 3, -3], s: [0, 0, -2.5], z: 2 },
+  { cut: [140, 602], d: [31, 7, 2], s: [44, 7, 2], z: 4 },
+  { cut: [140, 652], d: [62, 1, 3], s: [0, 26, 2], z: 3 },
+  { cut: [140, 672], d: [1, 45, 2.5], s: [44, 35, -2], z: 5 },
+  { cut: [130, 792], d: [32, 40, -2], s: [0, 55, -2], z: 6 },
+  { cut: [118, 642], d: [61, 52, -3], s: [44, 65, 2.5], z: 4 },
+];
+
 /* how many screens of scroll each demo gets to play */
 const PLAY: Record<string, number> = { 'lp-route': 2.5, 'fresh-basket': 2.4, 'lp-late': 0.9, 'fresh-store': 1.5, 'fresh-homes': 2.4 };
 
@@ -1019,20 +1031,42 @@ function Flight({ shot, play, onOpen, onStep, label }: { shot: Shot; play: Motio
   const key = shot.live ? focus : shot.widgets[Math.min(step, shot.widgets.length - 1)];
   useEffect(() => onStep(key), [key, onStep]);
   const live = { playing: false, still: !!reduce, scrub: reduce ? undefined : play, onFocus: setFocus };
+  const [small, setSmall] = useState(false);
+  useEffect(() => {
+    const m = matchMedia('(max-width: 767px)');
+    const f = () => setSmall(m.matches);
+    f();
+    m.addEventListener('change', f);
+    return () => m.removeEventListener('change', f);
+  }, []);
   return (
     <div className="pointer-events-none absolute inset-0 grid place-items-center">
-      <div className={`relative ${wall ? 'aspect-[1/1.5] w-[min(82vw,calc(var(--ph)*0.64))] md:aspect-[1/0.72] md:w-[min(100%,calc(var(--ph)*0.98))]' : 'h-[var(--ph)] w-[calc(var(--ph)*0.46025)]'}`}>
+      <div className={`relative ${wall ? 'aspect-[1/1.5] w-[min(80vw,calc(var(--ph)*0.62))] md:aspect-[1/0.78] md:w-[min(88%,calc(var(--ph)*1.02))]' : 'h-[var(--ph)] w-[calc(var(--ph)*0.46025)]'}`}>
         {wall ? (
-          <span className="absolute inset-0 grid grid-cols-2 content-center gap-[2.6%] md:grid-cols-3">
-            {shot.screens.map((src, k) => (
-              <span
-                key={src}
-                className="relative block overflow-hidden rounded-[9%] bg-white transition-transform duration-500 ease-[cubic-bezier(.22,1,.36,1)]"
-                style={{ aspectRatio: '320 / 330', transform: k === step ? 'scale(1.06)' : 'scale(1)', zIndex: k === step ? 1 : 0, boxShadow: k === step ? `0 0 0 3px ${GOLD}` : 'none' }}
-              >
-                <img src={src + '.webp'} alt="" loading="lazy" decoding="async" draggable={false} className="block w-full select-none" style={{ marginTop: '-21.7%' }} />
-              </span>
-            ))}
+          <span className="absolute inset-0 block">
+            {shot.screens.map((src, k) => {
+              const c = COLLAGE[k % COLLAGE.length];
+              const at = small ? c.s : c.d;
+              const on = k === step;
+              return (
+                <span
+                  key={src}
+                  className="absolute block overflow-hidden bg-[#F1F0EB] transition-[transform,box-shadow] duration-500 ease-[cubic-bezier(.22,1,.36,1)]"
+                  style={{
+                    left: `${at[0]}%`,
+                    top: `${at[1]}%`,
+                    width: `${small ? 56 : 38}%`,
+                    aspectRatio: `640 / ${c.cut[1] - c.cut[0]}`,
+                    borderRadius: small ? 14 : 20,
+                    transform: on ? 'rotate(0deg) scale(1.09)' : `rotate(${at[2]}deg)`,
+                    zIndex: on ? 9 : c.z,
+                    boxShadow: on ? `0 0 0 3px ${GOLD}, 0 24px 50px -18px rgba(0,0,0,0.7)` : '0 0 0 1px rgba(0,0,0,0.18), 0 16px 36px -18px rgba(0,0,0,0.65)',
+                  }}
+                >
+                  <img src={src + '.webp'} alt="" loading="lazy" decoding="async" draggable={false} className="block w-full select-none" style={{ marginTop: `${(-c.cut[0] / 640) * 100}%` }} />
+                </span>
+              );
+            })}
           </span>
         ) : (
           <Device project={shot.project}>
@@ -1109,6 +1143,22 @@ function ShotStage({ list, onOpen }: { list: Shot[]; onOpen: (s: Shot) => void }
         <motion.div aria-hidden className="absolute inset-0 will-change-transform" style={{ scale: reduce ? 1.08 : rush, transformOrigin: narrow ? '50% 60%' : '66% 48%' }}>
           <span className="absolute left-0 top-0 h-px w-px rounded-full" style={{ boxShadow: SKY }} />
         </motion.div>
+        {/* now and then a shooting star crosses the sky */}
+        {!reduce &&
+          [
+            { l: '72%', t: '9%', d: 4, w: 11 },
+            { l: '30%', t: '4%', d: 10.5, w: 14 },
+          ].map((m) => (
+            <motion.span
+              key={m.l}
+              aria-hidden
+              className="absolute h-px w-[150px] origin-right rounded-full"
+              style={{ left: m.l, top: m.t, rotate: -34, background: 'linear-gradient(90deg, rgba(255,255,255,0.9), transparent)' }}
+              initial={{ opacity: 0, x: 0, y: 0 }}
+              animate={{ opacity: [0, 1, 0], x: [0, -260], y: [0, 175] }}
+              transition={{ duration: 0.9, ease: 'easeIn', delay: m.d, repeat: Infinity, repeatDelay: m.w }}
+            />
+          ))}
         {/* one container for everything on the stage: the same margin left and right, centred on wide screens */}
         <div className="absolute inset-y-0 left-1/2 w-full max-w-[1480px] -translate-x-1/2 [container-type:inline-size]">
         {/* the planet, in the colour of the app on stage. It sits whole inside the
@@ -1179,8 +1229,8 @@ function ShotStage({ list, onOpen }: { list: Shot[]; onOpen: (s: Shot) => void }
                 >
                   <span className="relative block" style={{ width: 'var(--tw)', height: 'var(--tw)' }}>
                     {/* the trail it leaves across the sky */}
-                    <span aria-hidden className="pointer-events-none absolute left-1/2 top-1/2 hidden h-[2px] origin-left rounded-full lg:block" style={{ width: on ? 'calc(var(--tw)*2.1)' : 'calc(var(--tw)*1.5)', transform: 'rotate(-34deg)', background: `linear-gradient(90deg, ${on ? GOLD : 'rgba(255,255,255,0.7)'}, transparent)` }} />
-                    <span aria-hidden className="pointer-events-none absolute left-1/2 top-1/2 hidden h-[calc(var(--tw)*0.5)] rounded-full opacity-25 blur-[6px] lg:block" style={{ width: 'calc(var(--tw)*1.3)', transform: 'translateY(-50%) rotate(-34deg)', transformOrigin: '0 50%', background: `linear-gradient(90deg, ${on ? GOLD : '#fff'}, transparent)` }} />
+                    <span aria-hidden className={`pointer-events-none absolute left-1/2 top-1/2 hidden h-[2px] origin-left rounded-full ${rocks ? '' : 'lg:block'}`} style={{ width: on ? 'calc(var(--tw)*2.1)' : 'calc(var(--tw)*1.5)', transform: 'rotate(-34deg)', background: `linear-gradient(90deg, ${on ? GOLD : 'rgba(255,255,255,0.7)'}, transparent)` }} />
+                    <span aria-hidden className={`pointer-events-none absolute left-1/2 top-1/2 hidden h-[calc(var(--tw)*0.5)] rounded-full opacity-25 blur-[6px] ${rocks ? '' : 'lg:block'}`} style={{ width: 'calc(var(--tw)*1.3)', transform: 'translateY(-50%) rotate(-34deg)', transformOrigin: '0 50%', background: `linear-gradient(90deg, ${on ? GOLD : '#fff'}, transparent)` }} />
                     {/* the rock is drawn on the canvas over this slot; this plain stone shows until it is ready */}
                     <span data-rock className="absolute inset-0 rounded-full" style={rocks ? undefined : { background: 'radial-gradient(circle at 32% 30%, #8d857b, #3a3531 58%, #171514)', boxShadow: on ? `0 0 0 2px ${GOLD}` : undefined }} />
                   </span>
