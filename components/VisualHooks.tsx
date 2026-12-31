@@ -1,5 +1,5 @@
 import { AnimatePresence, motion, useInView, useMotionValueEvent, useReducedMotion, useScroll, useTransform, type MotionValue } from 'motion/react';
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowDown, ArrowLeft, ArrowRight, Leaf, Maximize2, Pause, Play, RotateCcw, X } from 'lucide-react';
 import { useLang } from '../lib/i18n';
@@ -1031,6 +1031,30 @@ function Flight({ shot, play, onOpen, onStep, label }: { shot: Shot; play: Motio
   useEffect(() => onStep(key), [key, onStep]);
   const live = { playing: false, still: !!reduce, scrub: reduce ? undefined : play, onFocus: setFocus };
   const [small, setSmall] = useState(false);
+  /* the pointer leans the wall of layouts a little, in layers */
+  const tilt = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    if (!wall || reduce) return;
+    let raf = 0, tx = 0, ty = 0, x = 0, y = 0;
+    const move = (e: PointerEvent) => {
+      if (e.pointerType !== 'mouse') return;
+      tx = (e.clientX / innerWidth - 0.5) * 2;
+      ty = (e.clientY / innerHeight - 0.5) * 2;
+      if (!raf) raf = requestAnimationFrame(run);
+    };
+    const run = () => {
+      x += (tx - x) * 0.08;
+      y += (ty - y) * 0.08;
+      tilt.current?.style.setProperty('--mx', x.toFixed(3));
+      tilt.current?.style.setProperty('--my', y.toFixed(3));
+      raf = Math.abs(tx - x) + Math.abs(ty - y) > 0.002 ? requestAnimationFrame(run) : 0;
+    };
+    window.addEventListener('pointermove', move, { passive: true });
+    return () => {
+      window.removeEventListener('pointermove', move);
+      cancelAnimationFrame(raf);
+    };
+  }, [wall, reduce]);
   useEffect(() => {
     const m = matchMedia('(max-width: 767px)');
     const f = () => setSmall(m.matches);
@@ -1042,29 +1066,74 @@ function Flight({ shot, play, onOpen, onStep, label }: { shot: Shot; play: Motio
     <div className="pointer-events-none absolute inset-0 grid place-items-center">
       <div className={`relative ${wall ? 'aspect-[1/1.5] w-[min(80vw,calc(var(--ph)*0.62))] md:aspect-[1/0.82] md:w-[min(94%,calc(var(--ph)*1.16))]' : 'h-[var(--ph)] w-[calc(var(--ph)*0.46025)]'}`}>
         {wall ? (
-          <span className="absolute inset-0 block">
+          <span ref={tilt} className="absolute inset-0 block" style={{ perspective: '1400px' }}>
+            {!reduce && (
+              <style>{`
+                @keyframes wl-float { 0%,100% { transform: translate3d(0,0,0) rotate(0deg) } 50% { transform: translate3d(var(--fx),var(--fy),0) rotate(var(--fr)) } }
+                @keyframes wl-pop { 0% { transform: scale(.94) } 60% { transform: scale(1.025) } 100% { transform: scale(1) } }
+                @keyframes wl-pan { 0%,100% { transform: scale(1.0) translateX(0) } 50% { transform: scale(1.06) translateX(-2.2%) } }
+                @keyframes wl-shine { 0%,62% { transform: translateX(-130%) skewX(-18deg) } 100% { transform: translateX(330%) skewX(-18deg) } }
+                @keyframes wl-ring { 0%,100% { box-shadow: 0 0 0 3px ${GOLD}, 0 0 0 0 rgba(242,190,110,.0), 0 30px 60px -22px rgba(0,0,0,.75) } 50% { box-shadow: 0 0 0 3px ${GOLD}, 0 0 34px 2px rgba(242,190,110,.38), 0 30px 60px -22px rgba(0,0,0,.75) } }
+              `}</style>
+            )}
             {shot.screens.map((src, k) => {
               const cut = CUTS[k % CUTS.length];
               const on = k === step;
               /* the one being described is large; the rest take the small places in order */
               const slot = (small ? SIDE.s : SIDE.d)[k - (k > step ? 1 : 0)] ?? [0, 0, 0];
               const big = small ? { l: 9, w: 82 } : { l: 0, w: 54 };
+              /* each card sits at its own depth, so the group shifts in layers as the pointer moves */
+              const depth = on ? 1 : 0.35 + ((k * 7) % 5) * 0.22;
               return (
                 <span
                   key={src}
-                  className="absolute block overflow-hidden bg-[#F1F0EB] transition-all duration-700 ease-[cubic-bezier(.22,1,.36,1)]"
+                  className="absolute block transition-all duration-700 ease-[cubic-bezier(.22,1,.36,1)]"
                   style={{
                     left: `${on ? big.l : slot[0]}%`,
                     top: on ? (small ? '0%' : '50%') : `${slot[1]}%`,
                     width: `${on ? big.w : small ? 30 : 25}%`,
                     aspectRatio: `640 / ${cut[1] - cut[0]}`,
-                    borderRadius: on ? (small ? 18 : 26) : small ? 10 : 14,
-                    transform: on ? (small ? 'none' : 'translateY(-50%)') : `rotate(${slot[2]}deg)`,
+                    transform: `${on ? (small ? '' : 'translateY(-50%)') : `rotate(${slot[2]}deg)`} translate3d(calc(var(--mx,0) * ${(depth * 16).toFixed(1)}px), calc(var(--my,0) * ${(depth * 12).toFixed(1)}px), 0)`,
                     zIndex: on ? 9 : 2 + ((k * 3) % 5),
-                    boxShadow: on ? `0 0 0 3px ${GOLD}, 0 30px 60px -22px rgba(0,0,0,0.75)` : '0 0 0 1px rgba(0,0,0,0.18), 0 14px 30px -16px rgba(0,0,0,0.65)',
                   }}
                 >
-                  <img src={src + '.webp'} alt="" loading="lazy" decoding="async" draggable={false} className="block w-full select-none" style={{ marginTop: `${(-cut[0] / 640) * 100}%` }} />
+                  {/* the slow drift: every card on its own clock */}
+                  <span
+                    className="absolute inset-0 block"
+                    style={
+                      reduce
+                        ? undefined
+                        : ({
+                            '--fx': `${on ? 0 : (k % 2 ? 5 : -5)}px`,
+                            '--fy': `${on ? -5 : -9 - (k % 3) * 3}px`,
+                            '--fr': `${on ? 0 : k % 2 ? 1.2 : -1.2}deg`,
+                            animation: `wl-float ${5.5 + (k % 4) * 1.3}s ease-in-out ${-k * 0.9}s infinite`,
+                          } as CSSProperties)
+                    }
+                  >
+                    <span
+                      key={on ? 'on' : 'off'}
+                      className="absolute inset-0 block overflow-hidden bg-[#F1F0EB]"
+                      style={{
+                        borderRadius: on ? (small ? 18 : 26) : small ? 10 : 14,
+                        boxShadow: on ? `0 0 0 3px ${GOLD}, 0 30px 60px -22px rgba(0,0,0,0.75)` : '0 0 0 1px rgba(0,0,0,0.18), 0 14px 30px -16px rgba(0,0,0,0.65)',
+                        animation: reduce ? undefined : on ? 'wl-pop .7s cubic-bezier(.22,1,.36,1), wl-ring 3.6s ease-in-out .7s infinite' : undefined,
+                      }}
+                    >
+                      <img
+                        src={src + '.webp'}
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                        draggable={false}
+                        className="block w-full select-none"
+                        style={{ marginTop: `${(-cut[0] / 640) * 100}%`, transformOrigin: '30% 60%', animation: reduce || !on ? undefined : 'wl-pan 9s ease-in-out infinite' }}
+                      />
+                      {on && !reduce && (
+                        <span aria-hidden className="absolute inset-y-0 left-0 w-1/3" style={{ background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.5), transparent)', animation: 'wl-shine 5.2s ease-in-out infinite' }} />
+                      )}
+                    </span>
+                  </span>
                 </span>
               );
             })}
