@@ -3,23 +3,21 @@ import { useContext, useEffect, useRef, useState } from 'react';
 import { CaseScrollRoot } from '../_shared/CaseShell';
 import { PIN_TOP, useMedia } from '../_shared/ScrollStory';
 import type { Chapter } from '../_shared/types';
-import { BannerScreen, CatalogueScreen, DiscoverScreen, PH, PW } from './ReportScreens';
-import { BannerSheet, FunnelSheet } from './ReportCharts';
-import { BANNERS, FINDINGS, FUNNEL, HEATMAPS, MOMENTS, PARTS } from './story';
+import { BrandScreen, DiscoverScreen, OfferScreen, PH, PW } from './ReportScreens';
+import { BAND_SPOT, BannerSheet, FunnelSheet } from './ReportCharts';
+import { BANNERS, FINDINGS, FUNNEL, HEATMAPS, MOMENTS, PARTS, plain } from './story';
 
 /* ── The film ────────────────────────────────────────
-   One stage for the whole report. A hundred dots stand for the shoppers
-   and never leave: they thin out, ten of them land on Discover, one of
-   them follows a banner, three of them mark the findings. The same three
-   phones carry the problem, the finding and the fix. The funnel, the
-   heatmaps and the banner columns are the report's own.
+   One stage for the whole report, made only of real material: the
+   report's funnel, heatmaps and banner chart, the app as it was, and the
+   designs that answered it. A light moves with the words, on the text and
+   on the part of the chart or screen being talked about.
 
    Everything is a plain function of `t`, the moment the scroll is at, so
    it plays backwards the same way. Reduced motion and very short screens
    get the same pictures standing still, one under another. */
 
 const N = MOMENTS.length;
-const GOLD = [242, 190, 110];
 const MOVE = 0.34; // the share of each moment spent getting there; the rest it holds
 const VH = 105; // scroll per moment
 const LEAD = 0.4; // the picture runs a little ahead of the chapter, so a jump from the bar lands on it settled
@@ -32,26 +30,6 @@ const ease = (v: number) => {
 };
 const seg = (t: number, a: number, b: number) => ease((t - a) / (b - a));
 const lerp = (a: number, b: number, f: number) => a + (b - a) * f;
-
-/* the order the dots go quiet in: fixed, so 63, 23 and 10 are always the same people */
-const ORDER = (() => {
-  const a = Array.from({ length: 100 }, (_, i) => i);
-  let s = 11;
-  for (let i = 99; i > 0; i--) {
-    s = (s * 16807) % 2147483647;
-    const j = s % (i + 1);
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  const rank: number[] = [];
-  a.forEach((cell, r) => (rank[cell] = r));
-  return rank;
-})();
-
-/* where the ten landed, read off the report's Discover heatmap */
-const TAPS: [number, number][] = [[322, 78], [286, 132], [346, 134], [362, 222], [238, 222], [238, 408], [142, 508], [238, 594], [84, 776], [354, 776]];
-const CODE: [number, number] = [156, 324];
-const DISCOUNT: [number, number] = [214, 468];
-const APPLIED: [number, number] = [214, 468];
 
 const HEAT_W = 0.495; // a heatmap picture's width, for a height of 1
 
@@ -86,21 +64,21 @@ function phonesAt(g: Geo, s: number): [P, P, P] {
   const near = nearX(g);
   const off = (o = 0): P => ({ x: near, w: g.one * 0.92, o });
   const on: P = { x: near, w: g.one, o: 1 };
-  if (s === 6 || s === 7) {
+  if (s === 5 || s === 6) {
     const d = pairOff(g);
-    return [{ x: mid - d, w: g.two, o: 1 }, off(), { x: mid + d, w: g.two, o: s === 7 ? 1 : 0 }];
+    return [{ x: mid - d, w: g.two, o: 1 }, off(), { x: mid + d, w: g.two, o: s === 6 ? 1 : 0 }];
   }
-  if (s === 9) return [off(), on, off()];
-  if (s === 10 || s === 14) {
+  if (s === 8) return [off(), on, off()];
+  if (s === 9 || s === 13) {
     const d = g.three + (g.small ? 12 : 32);
     return [{ x: mid - d, w: g.three, o: 1 }, { x: mid, w: g.three, o: 1 }, { x: mid + d, w: g.three, o: 1 }];
   }
-  if (s === 11) return [on, off(), off()];
-  if (s === 12) return [off(), on, off()];
-  if (s === 13) return [off(), off(), on];
+  if (s === 10) return [on, off(), off()];
+  if (s === 11) return [off(), on, off()];
+  if (s === 12) return [off(), off(), on];
   return [off(), off(), off()];
 }
-const mode = (s: number) => (s === 10 || s === 14 ? 1 : 0); // three across: sit higher, notes below
+const mode = (s: number) => (s === 9 || s === 13 ? 1 : 0); // three across: sit higher, notes below
 
 function phoneBox(g: Geo, p: P, m: number) {
   const h = (p.w * PH) / PW;
@@ -108,13 +86,11 @@ function phoneBox(g: Geo, p: P, m: number) {
   return { left: p.x - p.w / 2, top, k: p.w / PW, h };
 }
 
-type Dot = { x: number; y: number; r: number; a: number; gold: number; ring: number };
-
 /* the report's four heatmaps: side by side first, then Discover steps up beside its screen */
 type H = { x: number; y: number; h: number; o: number };
 function heatAt(g: Geo, s: number, i: number): H {
-  if (i === 1 && s >= 6) return { x: g.r.x + g.r.w / 2 + pairOff(g), y: g.r.y + g.r.h / 2, h: g.two / HEAT_W, o: s === 6 ? 1 : 0 };
-  const o = s === 5 ? 1 : 0;
+  if (i === 1 && s >= 5) return { x: g.r.x + g.r.w / 2 + pairOff(g), y: g.r.y + g.r.h / 2, h: g.two / HEAT_W, o: s === 5 ? 1 : 0 };
+  const o = s === 4 ? 1 : 0;
   if (g.small) {
     const row = (g.r.h - 44) / 2;
     const h = Math.min(row - 30, g.r.w * 0.92);
@@ -133,70 +109,7 @@ function sheetBox(g: Geo, i: number) {
   return { x: g.r.x, y: g.r.y + (g.small ? 4 : (g.r.h - h) / 2), w: g.r.w, h };
 }
 
-/* one dot at one moment. A hundred of them, one per shopper in a hundred */
-function dotAt(i: number, s: number, t: number, g: Geo, box: (k: 0 | 1 | 2, x: number, y: number) => [number, number, number]): Dot {
-  const cell = i % 100;
-  const rank = ORDER[cell];
-  const first = i < 100;
-  const side = Math.min(g.r.w, g.r.h) * (g.small ? 0.94 : 0.86);
-  const gap = side / 10;
-  const base = (): Dot => ({
-    x: (g.small ? g.r.x + g.r.w / 2 : g.r.x + Math.max(side / 2, g.r.w * 0.44)) - side / 2 + gap * ((cell % 10) + 0.5),
-    y: g.r.y + g.r.h / 2 - side / 2 + gap * (Math.floor(cell / 10) + 0.5),
-    r: gap * 0.2,
-    a: first ? 1 : 0,
-    gold: 0,
-    ring: 0,
-  });
-  const onPhone = (k: 0 | 1 | 2, at: [number, number], a = 1): Dot => {
-    const [x, y, z] = box(k, at[0], at[1]);
-    return { x, y, r: Math.max(5, 15 * z), a, gold: 1, ring: 1 };
-  };
-  if (s <= 3) {
-    const lit = rank < [100, 63, 23, 10][s];
-    const d = base();
-    return { ...d, a: first ? (lit ? 1 : 0.13) : 0, r: lit ? d.r * (s === 3 ? 1.35 : 1) : d.r * 0.8, gold: s === 3 && lit ? 1 : 0 };
-  }
-  if (s === 4) {
-    // everyone pours into the funnel, each to the step they got to
-    const b = sheetBox(g, 0);
-    const pad = g.small ? 20 : 40;
-    const band = first ? (rank < 10 ? 3 : rank < 23 ? 2 : rank < 63 ? 1 : 0) : 0;
-    const spread = [0.3, 0.2, 0.08, 0.06][band];
-    const w = (b.w - pad * 2) * (g.small ? 0.36 : 0.42);
-    return { x: b.x + pad + w * (0.5 + (((cell * 37) % 100) / 50 - 1) * spread), y: b.y + pad + (b.h - pad * 2) * ([0.13, 0.4, 0.66, 0.86][band] + (((cell * 61) % 100) / 100 - 0.5) * 0.08), r: 3, a: 0, gold: 0, ring: 0 };
-  }
-  if (s === 5 || s === 6 || s === 7) {
-    if (first && rank < 10) return onPhone(0, TAPS[rank], s === 6 ? 1 : 0);
-    const d = base();
-    return { ...d, a: 0, y: d.y + 40 };
-  }
-  const lead = first && rank === 0;
-  const others = (): Dot => ({ ...onPhone(1, CODE, 0), r: 2 });
-  if (s === 8) return others();
-  if (s === 9) {
-    if (!lead) return others();
-    const f = seg(t, 9.56, 9.74);
-    return onPhone(1, [lerp(CODE[0], DISCOUNT[0], f), lerp(CODE[1], DISCOUNT[1], f)]);
-  }
-  if (s === 10 || s === 14) {
-    if (!first || rank > 2) return others();
-    const spots: [number, number][] = s === 10 ? [[238, 408], CODE, [150, 238]] : [[132, 298], APPLIED, [132, 366]];
-    return onPhone(rank as 0 | 1 | 2, spots[rank]);
-  }
-  if (s === 11) return lead ? onPhone(0, [132, 298]) : others();
-  if (s === 12) {
-    if (!lead) return others();
-    const f = seg(t, 12.6, 12.78);
-    return onPhone(1, [lerp(CODE[0], APPLIED[0], f), lerp(CODE[1], APPLIED[1], f)]);
-  }
-  return lead ? onPhone(2, [132, 366]) : others();
-}
-
-/* a ring that opens where a shopper taps */
-const TAP_AT = [9.42, 12.38];
-
-function paint(root: HTMLElement, cv: HTMLCanvasElement, t: number) {
+function paint(root: HTMLElement, t: number) {
   const W = root.clientWidth;
   const H = root.clientHeight;
   if (!W || !H) return;
@@ -214,8 +127,8 @@ function paint(root: HTMLElement, cv: HTMLCanvasElement, t: number) {
     const from = phoneBox(g0, a.o || !b.o ? a : { ...b, w: b.w * 0.94 }, mode(a.o || !b.o ? prev : s));
     const to = phoneBox(g, b.o || !a.o ? b : { ...a, w: a.w * 0.94 }, mode(b.o || !a.o ? s : prev));
     // swapping in the same spot, the new screen fades in over the old one, with no dark gap
-    const swap = s === 12 || s === 13;
-    const o = a.o === b.o ? b.o : b.o ? (s === 6 ? clamp(f * 2.5 - 1.5) : clamp(f * 1.8 - (swap ? 0 : 0.4))) : 1 - clamp(swap ? f * 2.6 - 1.6 : f * 1.8);
+    const swap = s === 11 || s === 12;
+    const o = a.o === b.o ? b.o : b.o ? (s === 5 ? clamp(f * 2.5 - 1.5) : clamp(f * 1.8 - (swap ? 0 : 0.4))) : 1 - clamp(swap ? f * 2.6 - 1.6 : f * 1.8);
     return { left: lerp(from.left, to.left, f), top: lerp(from.top, to.top, f), k: lerp(from.k, to.k, f), h: lerp(from.h, to.h, f), w: lerp(from.k, to.k, f) * PW, o };
   });
   const phones = root.querySelectorAll<HTMLElement>('[data-phone]');
@@ -225,15 +138,22 @@ function paint(root: HTMLElement, cv: HTMLCanvasElement, t: number) {
     el.style.opacity = String(b.o);
     el.style.transform = `translate(${b.left}px, ${b.top}px) scale(${b.k})`;
   });
+  // what each phone shows, and where the light sits on it. Swaps happen while a phone is away or moving
   const vars: [number, string, number][] = [
-    [0, '--new', seg(t, 11.36, 11.62)],
-    [0, '--match', seg(t, 7.36, 7.56)],
-    [2, '--match', seg(t, 7.36, 7.56) * (1 - seg(t, 8, 8.3))],
-    [1, '--bask', seg(t, 9.54, 9.72) * (1 - seg(t, 10, 10.24)) + seg(t, 12.58, 12.76)],
-    [1, '--ok', seg(t, 12.42, 12.54)],
-    [2, '--gone', seg(t, 13.38, 13.64)],
+    [0, '--fix', seg(t, 10.06, 10.26)],
+    [0, '--y', seg(t, 10.36, 10.74)],
+    [0, '--spot-a', seg(t, 6.3, 6.5) * (1 - seg(t, 10, 10.12))],
+    [0, '--spot-b', seg(t, 10.72, 10.86)],
+    [1, '--fix', seg(t, 10.5, 10.6)],
+    [1, '--ok', seg(t, 11.58, 11.66)],
+    [1, '--spot-a', seg(t, 8.36, 8.54)],
+    [1, '--spot-b', seg(t, 11.36, 11.52)],
+    [2, '--filter', seg(t, 7.5, 7.6)],
+    [2, '--fix', seg(t, 10.5, 10.6)],
+    [2, '--spot-a', seg(t, 6.3, 6.5)],
+    [2, '--spot-c', seg(t, 9.36, 9.54)],
+    [2, '--spot-b', seg(t, 12.36, 12.54)],
   ];
-  vars[1][2] *= 1 - seg(t, 8, 8.3);
   vars.forEach(([i, k, v]) => phones[i].style.setProperty(k, v.toFixed(4)));
 
   // words
@@ -242,6 +162,7 @@ function paint(root: HTMLElement, cv: HTMLCanvasElement, t: number) {
     el.style.visibility = o < 0.01 ? 'hidden' : 'visible';
     el.style.opacity = String(o);
     el.style.transform = `translateY(${(1 - o) * (t < i + 0.5 ? 22 : -22)}px)`;
+    el.style.setProperty('--lit', `${Math.round(seg(t, i + 0.28, i + 0.5) * 100)}%`);
   });
 
   // labels that belong to the picture
@@ -252,23 +173,29 @@ function paint(root: HTMLElement, cv: HTMLCanvasElement, t: number) {
       place(el, i);
     });
   const hold = (a: number, b: number) => seg(t, a + 0.24, a + 0.4) * (1 - seg(t, b, b + 0.12));
-  show('[data-pair]', hold(7, 8), (el, i) => {
+  show('[data-pair]', hold(6, 7), (el, i) => {
     const b = boxes[i ? 2 : 0];
     el.style.transform = `translate(${b.left}px, ${b.top + b.h + 14}px)`;
     el.style.width = `${b.w}px`;
   });
   root.querySelectorAll<HTMLElement>('[data-sheet]').forEach((el, i) => {
-    const at = i ? 8 : 4;
-    const o = seg(t, at + (i ? 0.06 : 0.17), at + (i ? 0.26 : 0.32)) * (1 - seg(t, at + 0.99, at + 1.12));
+    const o = i ? seg(t, 7.06, 7.26) * (1 - seg(t, 7.99, 8.12)) : 1 - seg(t, 3.99, 4.12);
     const b = sheetBox(g, i);
     el.style.visibility = o < 0.01 ? 'hidden' : 'visible';
     el.style.opacity = String(o);
     if (o < 0.01) return;
     el.style.width = `${b.w}px`;
     el.style.height = `${b.h}px`;
-    el.style.transform = `translate(${b.x}px, ${b.y + (1 - o) * (t < at + 0.5 ? 30 : -20)}px)`;
-    el.style.setProperty('--fill', String(clamp((t - 4.24) / 0.4)));
-    el.style.setProperty('--col', String(seg(t, 8.2, 8.5)));
+    el.style.transform = `translate(${b.x}px, ${b.y + (1 - o) * (i && t < 7.5 ? 30 : -20)}px)`;
+    if (i) {
+      el.style.setProperty('--col', String(seg(t, 7.2, 7.5)));
+      return;
+    }
+    const [y0, h0] = BAND_SPOT[Math.min(3, prev)];
+    const [y1, h1] = BAND_SPOT[Math.min(3, s)];
+    el.style.setProperty('--spot', String(seg(t, 0.42, 0.6)));
+    el.style.setProperty('--spot-y', `${lerp(y0, y1, f)}%`);
+    el.style.setProperty('--spot-h', `${lerp(h0, h1, f)}%`);
   });
   root.querySelectorAll<HTMLElement>('[data-heat]').forEach((el, i) => {
     const a = heatAt(g0, prev, i);
@@ -282,25 +209,25 @@ function paint(root: HTMLElement, cv: HTMLCanvasElement, t: number) {
     el.style.width = `${h * HEAT_W}px`;
     el.style.transform = `translate(${lerp(a.x, b.x, f) - (h * HEAT_W) / 2}px, ${lerp(a.y, b.y, f) - h / 2 + (a.o === b.o ? 0 : (1 - o) * 24)}px)`;
   });
-  const maps = hold(5, 6);
+  const maps = hold(4, 5);
   show('[data-heat-name]', maps, (el, i) => {
-    const b = heatAt(g, 5, i);
+    const b = heatAt(g, 4, i);
     el.style.width = `${b.h * HEAT_W + 20}px`;
     el.style.transform = `translate(${b.x - (b.h * HEAT_W) / 2 - 10}px, ${b.y + b.h / 2 + (g.small ? 5 : 12)}px)`;
   });
-  const last = heatAt(g, 5, 3);
+  const last = heatAt(g, 4, 3);
   show('[data-legend]', maps, (el) => {
     const w = Math.min(g.r.w, 420);
     el.style.width = `${w}px`;
     el.style.transform = `translate(${g.r.x + (g.r.w - w) / 2}px, ${last.y + last.h / 2 + (g.small ? 32 : 54)}px)`;
   });
-  show('[data-side]', hold(6, 7), (el, i) => {
+  show('[data-side]', hold(5, 6), (el, i) => {
     const b = boxes[0];
     const w = b.w + (g.small ? 8 : 20);
     el.style.width = `${w}px`;
     el.style.transform = `translate(${g.r.x + g.r.w / 2 + (i ? 1 : -1) * pairOff(g) - w / 2}px, ${b.top + b.h + 14}px)`;
   });
-  const notes = Math.max(hold(10, 11), hold(14, 99));
+  const notes = Math.max(hold(9, 10), hold(13, 99));
   show('[data-note]', notes, (el, i) => {
     const b = boxes[i];
     if (g.small) {
@@ -311,67 +238,23 @@ function paint(root: HTMLElement, cv: HTMLCanvasElement, t: number) {
       el.style.transform = `translate(${b.left - 12}px, ${b.top + b.h + 22}px)`;
     }
   });
-  root.style.setProperty('--fixed', String(seg(t, 14.3, 14.5)));
-
-  // dots
-  const dpr = Math.min(2, window.devicePixelRatio || 1);
-  if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) {
-    cv.width = Math.round(W * dpr);
-    cv.height = Math.round(H * dpr);
-  }
-  const c = cv.getContext('2d');
-  if (!c) return;
-  c.setTransform(dpr, 0, 0, dpr, 0, 0);
-  c.clearRect(0, 0, W, H);
-  // a point on a phone, wherever the phone is right now
-  const at = (k: 0 | 1 | 2, x: number, y: number): [number, number, number] => [boxes[k].left + x * boxes[k].k, boxes[k].top + y * boxes[k].k, boxes[k].k];
-  for (let i = 99; i >= 0; i--) {
-    const u = s === 0 ? 1 : ease(clamp(((t - s) / MOVE) * 1.3 - (ORDER[i % 100] / 100) * 0.3));
-    const p = dotAt(i, prev, Math.min(t, prev + 0.999), g0, at);
-    const q = dotAt(i, s, t, g, at);
-    const a = lerp(p.a, q.a, u);
-    if (a < 0.01) continue;
-    const x = lerp(p.x, q.x, u);
-    const y = lerp(p.y, q.y, u);
-    const r = lerp(p.r, q.r, u);
-    const w = lerp(p.gold, q.gold, u);
-    const ring = lerp(p.ring, q.ring, u);
-    if (ring > 0.01) {
-      c.beginPath();
-      c.arc(x, y, r * 1.9, 0, 7);
-      c.fillStyle = `rgba(242,190,110,${0.38 * ring * a})`;
-      c.fill();
-    }
-    c.beginPath();
-    c.arc(x, y, r, 0, 7);
-    c.fillStyle = `rgba(${GOLD.map((v) => Math.round(lerp(255, v, w))).join(',')},${a})`;
-    c.fill();
-    if (ring > 0.01) {
-      c.lineWidth = Math.max(1.5, r * 0.2);
-      c.strokeStyle = `rgba(16,33,46,${ring * a})`;
-      c.stroke();
-    }
-  }
-  TAP_AT.forEach((z) => {
-    const e = (t - z) / 0.12;
-    if (e <= 0 || e >= 1) return;
-    const [x, y, k] = at(1, CODE[0], CODE[1]);
-    c.beginPath();
-    c.arc(x, y, (20 + e * 60) * k, 0, 7);
-    c.lineWidth = 3;
-    c.strokeStyle = `rgba(242,190,110,${1 - e})`;
-    c.stroke();
-  });
+  root.style.setProperty('--fixed', String(seg(t, 13.3, 13.5)));
 }
+
+/* the phrase the light lands on */
+const lit = { color: 'color-mix(in srgb, #F2BE6E var(--lit, 0%), white)', textShadow: '0 0 42px color-mix(in srgb, rgba(242,190,110,.6) var(--lit, 0%), transparent)' };
+const Lit = ({ t }: { t: string }) => (
+  <>
+    {t.split('*').map((x, i) => (i % 2 ? <span key={i} style={lit}>{x}</span> : x))}
+  </>
+);
 
 function Stage({ get, bind }: { get: () => number; bind?: (redraw: () => void) => void }) {
   const root = useRef<HTMLDivElement>(null);
-  const cv = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const r = root.current;
-    const c = cv.current;
-    if (!r || !c) return;
-    const draw = () => paint(r, c, get());
+    if (!r) return;
+    const draw = () => paint(r, get());
     bind?.(draw);
     draw();
     const ro = new ResizeObserver(draw);
@@ -382,12 +265,12 @@ function Stage({ get, bind }: { get: () => number; bind?: (redraw: () => void) =
     <div ref={root} aria-hidden className="relative h-full w-full">
       {MOMENTS.map((x) => (
         <div key={x.t} data-words className="absolute inset-x-0 top-0 flex h-[196px] flex-col justify-start lg:inset-y-0 lg:right-auto lg:h-auto lg:w-[36%] lg:justify-center" style={{ visibility: 'hidden' }}>
-          {x.big && <span className="block text-[72px] font-semibold leading-[0.85] tracking-[-0.05em] tabular-nums text-white lg:text-[clamp(120px,14vw,210px)]">{x.big}</span>}
-          <span className={`block text-balance font-semibold leading-[1.04] tracking-[-0.035em] text-white ${x.big ? 'mt-2 text-[26px] lg:mt-5 lg:text-[40px]' : 'text-[30px] sm:text-[38px] lg:text-[clamp(38px,4vw,58px)]'}`}>{x.t}</span>
+          {x.big && <span className="block text-[72px] font-semibold leading-[0.85] tracking-[-0.05em] tabular-nums lg:text-[clamp(88px,9.4vw,140px)]" style={lit}>{x.big}</span>}
+          <span className={`block text-balance font-semibold leading-[1.04] tracking-[-0.035em] text-white ${x.big ? 'mt-2 text-[26px] lg:mt-5 lg:text-[40px]' : 'text-[30px] sm:text-[38px] lg:text-[clamp(38px,4vw,58px)]'}`}><Lit t={x.t} /></span>
           <span className="mt-3 block max-w-[40ch] text-pretty text-[15px] sm:max-w-[60ch] sm:text-[17px] lg:max-w-[40ch] leading-snug text-white/70 lg:mt-6 lg:text-[19px] lg:leading-relaxed">{x.d}</span>
         </div>
       ))}
-      {[DiscoverScreen, BannerScreen, CatalogueScreen].map((Screen, i) => (
+      {[DiscoverScreen, OfferScreen, BrandScreen].map((Screen, i) => (
         <div key={i} data-phone className="absolute left-0 top-0 origin-top-left" style={{ width: PW, height: PH, visibility: 'hidden' }}>
           <Screen />
         </div>
@@ -412,7 +295,7 @@ function Stage({ get, bind }: { get: () => number; bind?: (redraw: () => void) =
         <i className="h-2 flex-1 rounded-full" style={{ background: 'linear-gradient(90deg, #03318C, #00E676, #F33A06)' }} />
         More taps
       </span>
-      {['The ten taps', 'The heatmap'].map((l) => (
+      {['The screen', 'The heatmap'].map((l) => (
         <span key={l} data-side className="absolute left-0 top-0 text-center text-[14px] font-semibold text-white lg:text-[15px]" style={{ visibility: 'hidden' }}>
           {l}
         </span>
@@ -430,7 +313,6 @@ function Stage({ get, bind }: { get: () => number; bind?: (redraw: () => void) =
           </span>
         </span>
       ))}
-      <canvas ref={cv} className="pointer-events-none absolute inset-0 h-full w-full" />
     </div>
   );
 }
@@ -441,7 +323,7 @@ const Read = ({ from, n, label }: { from: number; n: number; label: string }) =>
     <h2>{label}</h2>
     {MOMENTS.slice(from, from + n).map((m) => (
       <div key={m.t}>
-        <h3>{[m.big, m.t].filter(Boolean).join(' ')}</h3>
+        <h3>{plain([m.big, m.t].filter(Boolean).join(' '))}</h3>
         <p>{m.d}</p>
         {m.chart === 'funnel' && <p>{FUNNEL.map((x) => `${x.k}: ${x.v}${x.lost ? `, ${x.lost}` : ''}`).join('. ')}.</p>}
         {m.chart === 'heat' && <p>{HEATMAPS.map((x) => `${x.k}: ${x.d}`).join(' ')}</p>}

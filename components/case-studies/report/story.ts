@@ -1,33 +1,34 @@
 import type { Chapter } from '../_shared/types';
 
 /* ── The usability report, told as one walk ──────────
-   Fifteen moments in one unbroken scroll. Every line answers the one
-   before it. Counts are from the Q4 2022 report; the dots round them to
-   people out of 100 and the text under each gives the exact figure. */
+   Fourteen moments in one unbroken scroll. Every line answers the one
+   before it. Counts are from the Q4 2022 report. A phrase between
+   asterisks is the one the light lands on. */
 export type Moment = { ch: 'problem' | 'why' | 'process' | 'solution' | 'why-this'; big?: string; t: string; d: string; chart?: 'funnel' | 'heat' | 'banners' };
 
 export const MOMENTS: Moment[] = [
-  { ch: 'problem', big: '100', t: 'shoppers open the catalogue.', d: 'The real number was 34,860, in Q4 2022. I drew them as 100, so each dot is about 350 people.' },
-  { ch: 'problem', big: '63', t: 'use a section slider.', d: '21,999 people. The new sliders were working.' },
-  { ch: 'problem', big: '23', t: 'get to a banner.', d: '8,122 people. More than three in four never do.' },
-  { ch: 'problem', big: '10', t: 'reach Discover.', d: '3,357 people. Discover was new, and nine in ten never saw it.' },
-  { ch: 'problem', chart: 'funnel', t: 'Nine in ten drop off before Discover.', d: 'This is the funnel from my report. Each step is measured against everyone who opened the catalogue.' },
-  { ch: 'why', chart: 'heat', t: 'Then I looked at where they tap.', d: 'These are the heatmaps from the same report. The catalogue is busy from top to bottom. Discover isn’t.' },
-  { ch: 'why', t: 'I followed the ten.', d: 'In Discover, they tapped the top of the page, the categories and the tab bar. Few went further than that.' },
-  { ch: 'why', t: 'Then I opened the catalogue next to it.', d: 'The same categories, in both places. Discover offered nothing the catalogue didn’t.' },
-  { ch: 'process', chart: 'banners', t: 'Was it only Discover?', d: 'I went back through the quarters. Fewer shoppers were opening banners too. Q2 had Ramadan and Eid campaigns, Q4 had none.' },
-  { ch: 'process', t: 'So I followed one shopper from a banner.', d: 'They copy the code. No message appears, and nothing changes in the basket.' },
-  { ch: 'process', t: 'I pinned each finding to its screen.', d: 'The numbers show where people stop. The screens show why. Together they became a list of fixes.' },
-  { ch: 'solution', t: 'Give Discover something of its own.', d: 'New sections, built from what shoppers search for and the ads they open.' },
-  { ch: 'solution', t: 'Apply the code for them.', d: 'It goes straight to the basket, with a clear message that it worked.' },
-  { ch: 'solution', t: 'Hide brands with nothing to buy.', d: 'Or move them to the end of the filter, so the first brands people see have products.' },
-  { ch: 'why-this', t: 'Every fix starts with something I saw.', d: 'Each one points back to a tap, a code or an empty brand. That’s why these three.' },
+  { ch: 'problem', big: '34,860', t: 'shoppers opened the catalogue.', d: 'That was Q4 2022. This is the funnel from my report, and it starts with them.', chart: 'funnel' },
+  { ch: 'problem', big: '21,999', t: 'used a section slider.', d: '63.1% of them. The new sliders were working.' },
+  { ch: 'problem', big: '8,122', t: 'got to a banner.', d: '23.3%. More than three in four never did.' },
+  { ch: 'problem', big: '3,357', t: 'reached Discover.', d: '9.63%. Discover was new, and nine in ten never saw it.' },
+  { ch: 'why', chart: 'heat', t: 'Then I looked at *where they tap.*', d: 'These are the heatmaps from the same report. The catalogue is busy from top to bottom. Discover isn’t.' },
+  { ch: 'why', t: 'Most of Discover *stayed quiet.*', d: 'They tapped the top of the page, some of the categories and the tab bar. Few went further than that.' },
+  { ch: 'why', t: 'Then I opened *the catalogue next to it.*', d: 'Category tiles here, category tiles there. Discover offered nothing the catalogue didn’t.' },
+  { ch: 'process', chart: 'banners', t: 'Was it *only Discover?*', d: 'I went back through the quarters. Fewer shoppers were opening banners too. Q2 had Ramadan and Eid campaigns, Q4 had none.' },
+  { ch: 'process', t: 'So I followed one shopper *from a banner.*', d: 'It gives them a code. They copy it. No message appears, and nothing changes in the basket.' },
+  { ch: 'process', t: 'I put each finding *on its screen.*', d: 'The numbers show where people stop. The screens show why. Together they became a list of fixes.' },
+  { ch: 'solution', t: 'Give Discover *something of its own.*', d: 'Sections built around each shopper: what they order often, and “because you bought it before”.' },
+  { ch: 'solution', t: 'Apply the code *for them.*', d: 'One tap on the offer and it says it’s on. Nothing to copy, nothing to guess.' },
+  { ch: 'solution', t: 'Hide brands *with nothing to buy.*', d: 'Each brand in the filter shows how many products it has, so nobody lands on an empty one.' },
+  { ch: 'why-this', t: 'Every fix starts with *something I saw.*', d: 'Each one points back to a quiet page, a code or an empty brand. That’s why these three.' },
 ];
 
+export const plain = (t: string) => t.replace(/\*/g, '');
+
 export const FINDINGS: { saw: string; fix: string }[] = [
-  { saw: 'Few taps beyond the categories', fix: 'Sections from what they search for' },
-  { saw: 'Code copied, nothing happens', fix: 'Code applied, with a message' },
-  { saw: 'Brands with nothing to buy', fix: 'Brands with products come first' },
+  { saw: 'Few taps beyond the categories', fix: 'Sections for each shopper' },
+  { saw: 'Code copied, nothing happens', fix: 'One tap, and it says it’s on' },
+  { saw: 'Brands with nothing to buy', fix: 'Product counts on every brand' },
 ];
 
 /* the report's funnel, out of the 34,860 who opened the catalogue */

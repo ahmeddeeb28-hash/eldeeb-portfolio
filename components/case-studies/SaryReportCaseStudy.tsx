@@ -8,11 +8,9 @@ import type { CaseStudyComponentProps } from './_shared/types';
 import { ReportFilm } from './report/ReportFilm';
 
 /* ── Sary · Usability performance report ─────────────
-   One unbroken scroll: a hundred shoppers open the catalogue, ten reach
-   Discover, and following them leads to three fixes. The dots and the
-   three phones stay from the first question to the last answer, and
-   the report's own funnel, heatmaps and banner chart join them on the
-   same stage. See report/story.ts for the words.
+   One unbroken scroll through real material: the report's own funnel,
+   heatmaps and banner chart, the app as it was, and the designs that
+   answered it. See report/story.ts for the words.
    Source: the two "Usability Performance Report" Figma files, Q4 2022. */
 
 const ACCENT = '#F2BE6E';
@@ -20,7 +18,7 @@ const ACCENT = '#F2BE6E';
 const CHAPTERS = spine([
   ['overview', 'Overview', 'One report, every quarter.'],
   ['problem', 'Problem', 'Where shoppers stop.'],
-  ['why', 'Why', 'What the ten found.'],
+  ['why', 'Why', 'Where they tap.'],
   ['process', 'Process', 'Following one shopper.'],
   ['solution', 'Solution', 'Three fixes.'],
   ['why-this', 'Why this', 'What each fix rests on.'],
@@ -67,7 +65,7 @@ export function SaryReportCaseStudy({ onBack, onNext }: CaseStudyComponentProps)
             <p>A report only matters if it changes what the team does next. Putting the numbers next to the screens is what turned a quarterly deck into a list of fixes.</p>
           </Learnings>
           <p className="mt-16 max-w-3xl text-xs leading-relaxed text-white/50">
-            Figures are from Sary’s Q4 2022 report. The dots round them to people out of 100. The funnel and banner charts are redrawn from the report, and the heatmaps are the originals. The other screens are redrawn in English with sample products, prices and codes, and the ten taps are placed from the report’s Discover heatmap.
+            Figures are from Sary’s Q4 2022 report. The funnel and banner chart are redrawn from it, and the heatmaps are the originals. The app screens are screenshots from that report, except the brand filter, which is from the 2023 one. The catalogue screen and the three fixes are my own Sary designs from Figma, and the fixes came after the report.
           </p>
         </section>
       </div>

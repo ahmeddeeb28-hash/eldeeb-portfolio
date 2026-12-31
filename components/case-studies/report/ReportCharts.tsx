@@ -3,8 +3,9 @@ import { BANNERS, FUNNEL } from './story';
 
 /* ── The report's own charts ─────────────────────────
    Drawn after the Q4 2022 board in Figma: same shapes, same colours,
-   on the same white sheet. The film moves them; each fills in with a
-   CSS variable (--fill, --col). */
+   on the same white sheet. The film moves them; the columns grow with a
+   CSS variable (--col), and the funnel's spotlight sits where
+   --spot-y and --spot-h put it. */
 
 const NAVY = '#1F3A8F';
 
@@ -27,7 +28,7 @@ const y = (v: number) => `${((v - 46) / 310) * 100}%`;
 export const FunnelSheet = () => (
   <Sheet className="p-5 lg:p-10">
     <div className="relative h-full">
-      <div className="absolute inset-y-0 left-0 w-[36%] lg:w-[42%]" style={{ clipPath: 'inset(-4px -4px calc((1 - var(--fill, 1)) * 100%) -4px)' }}>
+      <div className="absolute inset-y-0 left-0 w-[36%] lg:w-[42%]">
         <svg viewBox="56 46 303 310" preserveAspectRatio="none" className="h-full w-full">
           {BANDS.map((b) => (
             <path key={b.mid} d={b.d} fill={b.fill} />
@@ -41,16 +42,26 @@ export const FunnelSheet = () => (
         ))}
       </div>
       {FUNNEL.map((f, i) => (
-        <div key={f.k} className="absolute left-[41%] -right-2 -translate-y-1/2 lg:left-[47%] xl:left-[52%]" style={{ top: y(BANDS[i].mid), opacity: `clamp(0, calc(var(--fill, 1) * 5 - ${i + 0.6}), 1)` }}>
+        <div key={f.k} className="absolute left-[41%] -right-2 -translate-y-1/2 lg:left-[47%] xl:left-[52%]" style={{ top: y(BANDS[i].mid)}}>
           <span className="block text-[14px] leading-tight sm:text-[17px] xl:text-[22px]">
             {f.k} <b className="font-semibold tabular-nums">({f.v})</b>
           </span>
           {f.lost && <span className="mt-0.5 block whitespace-nowrap text-[12px] font-medium leading-snug tabular-nums text-[#C8341B] sm:text-[14px] xl:text-[15px]">{f.lost}</span>}
         </div>
       ))}
+      {/* the light on the step being told; the rest of the sheet goes dark */}
+      <div className="absolute -inset-x-3 rounded-[14px] border-[3px] border-[#F2BE6E] lg:-inset-x-6 lg:rounded-[18px]" style={{ top: 'var(--spot-y, 0%)', height: 'var(--spot-h, 22%)', opacity: 'var(--spot, 0)', boxShadow: '0 0 0 2000px rgba(6,10,16,.58), 0 0 40px 6px rgba(242,190,110,.55)' }} />
     </div>
   </Sheet>
 );
+
+/* top and height of each band, in % of the chart */
+export const BAND_SPOT: [number, number][] = [
+  [1, 23.5],
+  [25.5, 30],
+  [56.5, 18.5],
+  [76, 23],
+];
 
 const Tile = ({ q, v, n, on, tag }: { q: string; v: string; n: string; on?: boolean; tag?: ReactNode }) => (
   <div className="min-w-0">
