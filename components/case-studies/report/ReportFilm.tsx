@@ -4,7 +4,7 @@ import { CaseScrollRoot } from '../_shared/CaseShell';
 import { PIN_TOP, useMedia } from '../_shared/ScrollStory';
 import type { Chapter } from '../_shared/types';
 import { BannerScreen, CatalogueScreen, DiscoverScreen, PH, PW } from './ReportScreens';
-import { FINDINGS, MOMENTS, PARTS, QUARTERS } from './story';
+import { FINDINGS, LINES, MEASURES, MOMENTS, PARTS, POINTS, STEPS, TREND } from './story';
 
 /* ── The film ────────────────────────────────────────
    One stage for the whole report. A hundred dots stand for the shoppers
@@ -14,7 +14,7 @@ import { FINDINGS, MOMENTS, PARTS, QUARTERS } from './story';
 
    Everything is a plain function of `t`, the moment the scroll is at, so
    it plays backwards the same way. Reduced motion and very short screens
-   get the same thirteen pictures standing still, one under another. */
+   get the same pictures standing still, one under another. */
 
 const N = MOMENTS.length;
 const GOLD = [242, 190, 110];
@@ -80,22 +80,22 @@ function phonesAt(g: Geo, s: number): [P, P, P] {
   const near = nearX(g);
   const off = (o = 0): P => ({ x: near, w: g.one * 0.92, o });
   const on: P = { x: near, w: g.one, o: 1 };
-  if (s === 4) return [on, off(), { x: mid + g.two, w: g.two, o: 0 }];
-  if (s === 5) {
+  if (s === 5) return [on, off(), { x: mid + g.two, w: g.two, o: 0 }];
+  if (s === 6) {
     const d = g.two / 2 + (g.small ? 9 : 24);
     return [{ x: mid - d, w: g.two, o: 1 }, off(), { x: mid + d, w: g.two, o: 1 }];
   }
-  if (s === 7) return [off(), on, off()];
-  if (s === 8 || s === 12) {
+  if (s === 8) return [off(), on, off()];
+  if (s === 9 || s === 13) {
     const d = g.three + (g.small ? 12 : 32);
     return [{ x: mid - d, w: g.three, o: 1 }, { x: mid, w: g.three, o: 1 }, { x: mid + d, w: g.three, o: 1 }];
   }
-  if (s === 9) return [on, off(), off()];
-  if (s === 10) return [off(), on, off()];
-  if (s === 11) return [off(), off(), on];
+  if (s === 10) return [on, off(), off()];
+  if (s === 11) return [off(), on, off()];
+  if (s === 12) return [off(), off(), on];
   return [off(), off(), off()];
 }
-const mode = (s: number) => (s === 8 || s === 12 ? 1 : 0); // three across: sit higher, notes below
+const mode = (s: number) => (s === 9 || s === 13 ? 1 : 0); // three across: sit higher, notes below
 
 function phoneBox(g: Geo, p: P, m: number) {
   const h = (p.w * PH) / PW;
@@ -104,6 +104,47 @@ function phoneBox(g: Geo, p: P, m: number) {
 }
 
 type Dot = { x: number; y: number; r: number; a: number; gold: number; ring: number };
+
+/* where the three charts sit */
+function barsBox(g: Geo) {
+  const left = g.small ? 42 : 48;
+  const w = g.r.w - left;
+  const h0 = g.r.h - (g.small ? 116 : 150);
+  const cell = Math.min(h0 / 20, (w / 4) * 0.17);
+  const h = cell * 20;
+  return { x: g.r.x + left, y: g.r.y + (g.small ? 26 : 36) + (h0 - h) / 2, w, h, cell, room: w / 4 };
+}
+const TOP = 50; // the lines are read against 0 to 50%
+function trendBox(g: Geo) {
+  const left = g.small ? 42 : 48;
+  const h = Math.min(g.r.h - (g.small ? 70 : 110), g.small ? 380 : 560);
+  return { x: g.r.x + left, y: g.r.y + (g.r.h - h) / 2 - 10, w: g.r.w - left, h };
+}
+function trendAt(g: Geo, q: number, v: number): [number, number] {
+  const b = trendBox(g);
+  return [b.x + (b.w / 3) * (q + 0.5), b.y + b.h * (1 - v / TOP)];
+}
+function measuresBox(g: Geo) {
+  const cell = g.r.w / 50;
+  const label = g.small ? 60 : 64;
+  const room = Math.min(g.r.h / 3, label + cell * 2 + (g.small ? (g.r.h > 400 ? 48 : 16) : 76));
+  return { x: g.r.x, y: g.r.y + (g.r.h - room * 3) / 2 + (g.small ? 0 : 20), cell, label, room };
+}
+
+/* a quiet scale behind a chart */
+function scale(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, max: number, step: number, a: number) {
+  if (a < 0.01) return;
+  c.font = '500 12px Inter, system-ui, sans-serif';
+  c.textBaseline = 'middle';
+  c.textAlign = 'right';
+  for (let v = 0; v <= max; v += step) {
+    const ly = Math.round(y + h * (1 - v / max)) + 0.5;
+    c.fillStyle = `rgba(255,255,255,${(v ? 0.1 : 0.32) * a})`;
+    c.fillRect(x, ly - 0.5, w, 1);
+    c.fillStyle = `rgba(255,255,255,${0.6 * a})`;
+    c.fillText(`${v}%`, x - 8, ly);
+  }
+}
 
 /* one dot at one moment. 300 dots exist; the last 200 hide behind the first
    hundred until the three quarters need them */
@@ -130,42 +171,64 @@ function dotAt(i: number, s: number, t: number, g: Geo, box: (k: 0 | 1 | 2, x: n
     const d = base();
     return { ...d, a: first ? (lit ? 1 : 0.13) : 0, r: lit ? d.r * (s === 3 ? 1.35 : 1) : d.r * 0.8, gold: s === 3 && lit ? 1 : 0 };
   }
-  if (s === 4 || s === 5) {
-    if (first && rank < 10) return onPhone(0, TAPS[rank], s === 4 ? 1 : 0);
+  if (s === 4) {
+    // four columns of dots, one dot for each shopper in a hundred
+    let col = -1;
+    let slot = 0;
+    if (first) [col, slot] = rank < 10 ? [3, rank] : [0, rank];
+    else if (i < 110) [col, slot] = [0, i - 100];
+    else if (i < 173) [col, slot] = [1, i - 110];
+    else if (i < 196) [col, slot] = [2, i - 173];
+    if (col < 0) return { ...base(), a: 0 };
+    const b = barsBox(g);
+    return { x: b.x + b.room * (col + 0.5) + (slot % 5 - 2) * b.cell, y: b.y + b.h - (Math.floor(slot / 5) + 0.5) * b.cell, r: b.cell * 0.36, a: 1, gold: col === 3 ? 1 : 0, ring: 0 };
+  }
+  if (s === 5 || s === 6) {
+    if (first && rank < 10) return onPhone(0, TAPS[rank], s === 5 ? 1 : 0);
     const d = base();
     return { ...d, a: 0, y: d.y + 40 };
   }
-  if (s === 6) {
-    const q = Math.floor(i / 100);
-    const room = g.r.w / 3;
-    const sq = Math.min(room * 0.84, g.r.h * 0.6);
-    const c = sq / 10;
-    const lit = rank < QUARTERS[q].n;
-    return { x: g.r.x + room * (q + 0.5) - sq / 2 + c * ((cell % 10) + 0.5), y: g.r.y + (g.r.h - sq) / 2 + c * (Math.floor(cell / 10) + 0.5), r: c * (lit ? 0.3 : 0.2), a: lit ? 1 : 0.2, gold: lit ? 1 : 0, ring: 0 };
+  if (s === 7) {
+    // 200 dots draw the banner line, 100 the pop-up line
+    const banner = i < 200;
+    const line = banner ? TREND.banner : TREND.popup;
+    const steps = line.length - 1;
+    const u = banner ? (Math.min(i, 198) / 198) * steps : ((i - 200) / 99) * steps;
+    const k = Math.min(steps - 1, Math.floor(u));
+    const [x, y] = trendAt(g, line[k].q + (u - k) * (line[k + 1].q - line[k].q), lerp(line[k].v, line[k + 1].v, u - k));
+    const point = Math.abs(u - Math.round(u)) < 0.003;
+    return { x, y, r: point ? (g.small ? 6 : 8) : g.small ? 1.3 : 1.9, a: 1, gold: banner ? 1 : 0, ring: 0 };
+  }
+  if (s === 14) {
+    // three starting points, a hundred dots each
+    const m = Math.floor(i / 100);
+    const b = measuresBox(g);
+    const lit = cell < MEASURES[m].n;
+    return { x: b.x + ((cell % 50) + 0.5) * b.cell, y: b.y + b.room * m + b.label + (Math.floor(cell / 50) + 0.5) * b.cell, r: b.cell * (lit ? 0.38 : 0.26), a: lit ? 1 : 0.24, gold: lit ? 1 : 0, ring: 0 };
   }
   const lead = first && rank === 0;
   const others = (): Dot => ({ ...onPhone(1, CODE, 0), r: 2 });
-  if (s === 7) {
+  if (s === 8) {
     if (!lead) return others();
-    const f = seg(t, 7.56, 7.74);
+    const f = seg(t, 8.56, 8.74);
     return onPhone(1, [lerp(CODE[0], DISCOUNT[0], f), lerp(CODE[1], DISCOUNT[1], f)]);
   }
-  if (s === 8 || s === 12) {
+  if (s === 9 || s === 13) {
     if (!first || rank > 2) return others();
-    const spots: [number, number][] = s === 8 ? [[238, 408], CODE, [150, 238]] : [[132, 298], APPLIED, [132, 366]];
+    const spots: [number, number][] = s === 9 ? [[238, 408], CODE, [150, 238]] : [[132, 298], APPLIED, [132, 366]];
     return onPhone(rank as 0 | 1 | 2, spots[rank]);
   }
-  if (s === 9) return lead ? onPhone(0, [132, 298]) : others();
-  if (s === 10) {
+  if (s === 10) return lead ? onPhone(0, [132, 298]) : others();
+  if (s === 11) {
     if (!lead) return others();
-    const f = seg(t, 10.6, 10.78);
+    const f = seg(t, 11.6, 11.78);
     return onPhone(1, [lerp(CODE[0], APPLIED[0], f), lerp(CODE[1], APPLIED[1], f)]);
   }
   return lead ? onPhone(2, [132, 366]) : others();
 }
 
 /* a ring that opens where a shopper taps */
-const TAP_AT = [7.42, 10.38];
+const TAP_AT = [8.42, 11.38];
 
 function paint(root: HTMLElement, cv: HTMLCanvasElement, t: number) {
   const W = root.clientWidth;
@@ -185,7 +248,7 @@ function paint(root: HTMLElement, cv: HTMLCanvasElement, t: number) {
     const from = phoneBox(g0, a.o || !b.o ? a : { ...b, w: b.w * 0.94 }, mode(a.o || !b.o ? prev : s));
     const to = phoneBox(g, b.o || !a.o ? b : { ...a, w: a.w * 0.94 }, mode(b.o || !a.o ? s : prev));
     // swapping in the same spot, the new screen fades in over the old one, with no dark gap
-    const swap = s === 10 || s === 11;
+    const swap = s === 11 || s === 12;
     const o = a.o === b.o ? b.o : b.o ? clamp(f * 1.8 - (swap ? 0 : 0.4)) : 1 - clamp(swap ? f * 2.6 - 1.6 : f * 1.8);
     return { left: lerp(from.left, to.left, f), top: lerp(from.top, to.top, f), k: lerp(from.k, to.k, f), h: lerp(from.h, to.h, f), w: lerp(from.k, to.k, f) * PW, o };
   });
@@ -197,14 +260,14 @@ function paint(root: HTMLElement, cv: HTMLCanvasElement, t: number) {
     el.style.transform = `translate(${b.left}px, ${b.top}px) scale(${b.k})`;
   });
   const vars: [number, string, number][] = [
-    [0, '--new', seg(t, 9.36, 9.62)],
-    [0, '--match', seg(t, 5.36, 5.56)],
-    [2, '--match', seg(t, 5.36, 5.56) * (1 - seg(t, 6, 6.3))],
-    [1, '--bask', seg(t, 7.54, 7.72) * (1 - seg(t, 8, 8.24)) + seg(t, 10.58, 10.76)],
-    [1, '--ok', seg(t, 10.42, 10.54)],
-    [2, '--gone', seg(t, 11.38, 11.64)],
+    [0, '--new', seg(t, 10.36, 10.62)],
+    [0, '--match', seg(t, 6.36, 6.56)],
+    [2, '--match', seg(t, 6.36, 6.56) * (1 - seg(t, 7, 7.3))],
+    [1, '--bask', seg(t, 8.54, 8.72) * (1 - seg(t, 9, 9.24)) + seg(t, 11.58, 11.76)],
+    [1, '--ok', seg(t, 11.42, 11.54)],
+    [2, '--gone', seg(t, 12.38, 12.64)],
   ];
-  vars[1][2] *= 1 - seg(t, 6, 6.3);
+  vars[1][2] *= 1 - seg(t, 7, 7.3);
   vars.forEach(([i, k, v]) => phones[i].style.setProperty(k, v.toFixed(4)));
 
   // words
@@ -223,18 +286,44 @@ function paint(root: HTMLElement, cv: HTMLCanvasElement, t: number) {
       place(el, i);
     });
   const hold = (a: number, b: number) => seg(t, a + 0.24, a + 0.4) * (1 - seg(t, b, b + 0.12));
-  show('[data-pair]', hold(5, 6), (el, i) => {
+  show('[data-pair]', hold(6, 7), (el, i) => {
     const b = boxes[i ? 2 : 0];
     el.style.transform = `translate(${b.left}px, ${b.top + b.h + 14}px)`;
     el.style.width = `${b.w}px`;
   });
-  const room = g.r.w / 3;
-  const sq = Math.min(room * 0.84, g.r.h * 0.6);
-  show('[data-quarter]', hold(6, 7), (el, i) => {
-    el.style.width = `${room}px`;
-    el.style.transform = `translate(${g.r.x + room * i}px, ${g.r.y + (g.r.h + sq) / 2 + 12}px)`;
+  const bars = hold(4, 5);
+  const bb = barsBox(g);
+  show('[data-bar]', bars, (el, i) => {
+    el.style.width = `${bb.room}px`;
+    el.style.transform = `translate(${bb.x + bb.room * i}px, ${bb.y + bb.h + 12}px)`;
   });
-  const notes = Math.max(hold(8, 9), hold(12, 99));
+  show('[data-rate]', bars, (el, i) => {
+    el.style.width = `${bb.room}px`;
+    el.style.transform = `translate(${bb.x + bb.room * i}px, ${bb.y + bb.h - Math.ceil([100, 63, 23, 10][i] / 5) * bb.cell - (g.small ? 26 : 38)}px)`;
+  });
+  const lines = hold(7, 8);
+  show('[data-point]', lines, (el, i) => {
+    const pt = POINTS[i];
+    const [x, y] = trendAt(g, pt.q, pt.v);
+    el.style.width = `${trendBox(g).w / 3}px`;
+    el.style.transform = `translate(${x - trendBox(g).w / 6}px, ${y + (g.small ? 12 : 16)}px)`;
+  });
+  show('[data-axis]', lines, (el, i) => {
+    const t0 = trendBox(g);
+    el.style.width = `${t0.w / 3}px`;
+    el.style.transform = `translate(${t0.x + (t0.w / 3) * i}px, ${t0.y + t0.h + 10}px)`;
+  });
+  show('[data-line]', lines, (el, i) => {
+    const [x, y] = i ? trendAt(g, 1, 40.8) : trendAt(g, 0, 16.7);
+    el.style.transform = `translate(${x - (i ? (g.small ? 28 : 0) : trendBox(g).w / 6 - 6)}px, ${y - (g.small ? 34 : 46)}px)`;
+  });
+  const mb = measuresBox(g);
+  show('[data-measure]', hold(14, 99), (el, i) => {
+    el.style.width = `${g.r.w}px`;
+    el.style.height = `${mb.label - 12}px`;
+    el.style.transform = `translate(${mb.x}px, ${mb.y + mb.room * i}px)`;
+  });
+  const notes = Math.max(hold(9, 10), hold(13, 14));
   show('[data-note]', notes, (el, i) => {
     const b = boxes[i];
     if (g.small) {
@@ -245,7 +334,7 @@ function paint(root: HTMLElement, cv: HTMLCanvasElement, t: number) {
       el.style.transform = `translate(${b.left - 12}px, ${b.top + b.h + 22}px)`;
     }
   });
-  root.style.setProperty('--fixed', String(seg(t, 12.3, 12.5)));
+  root.style.setProperty('--fixed', String(seg(t, 13.3, 13.5)));
 
   // dots
   const dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -257,6 +346,8 @@ function paint(root: HTMLElement, cv: HTMLCanvasElement, t: number) {
   if (!c) return;
   c.setTransform(dpr, 0, 0, dpr, 0, 0);
   c.clearRect(0, 0, W, H);
+  scale(c, bb.x, bb.y, bb.w, bb.h, 100, 25, bars);
+  scale(c, trendBox(g).x, trendBox(g).y, trendBox(g).w, trendBox(g).h, TOP, 10, lines);
   // a point on a phone, wherever the phone is right now
   const at = (k: 0 | 1 | 2, x: number, y: number): [number, number, number] => [boxes[k].left + x * boxes[k].k, boxes[k].top + y * boxes[k].k, boxes[k].k];
   for (let i = 299; i >= 0; i--) {
@@ -331,10 +422,40 @@ function Stage({ get, bind }: { get: () => number; bind?: (redraw: () => void) =
           {l}
         </span>
       ))}
-      {QUARTERS.map((q) => (
-        <span key={q.q} data-quarter className="absolute left-0 top-0 text-center" style={{ visibility: 'hidden' }}>
-          <span className="block text-[22px] font-semibold tracking-[-0.03em] tabular-nums text-white lg:text-[34px]">{q.v}</span>
-          <span className="block text-[13px] text-white/70 lg:text-[15px]">opened a banner in {q.q}</span>
+      {STEPS.map((x) => (
+        <span key={x.k} data-bar className="absolute left-0 top-0 px-1 text-center text-[13px] leading-snug lg:text-[16px]" style={{ visibility: 'hidden' }}>
+          <span className="block font-semibold text-white">{x.k}</span>
+          <span className="block tabular-nums text-white/70">{x.n}</span>
+        </span>
+      ))}
+      {STEPS.map((x, i) => (
+        <span key={x.k} data-rate className={`absolute left-0 top-0 text-center text-[17px] font-semibold leading-none tracking-[-0.03em] tabular-nums lg:text-[28px] ${i === 3 ? 'text-[#F2BE6E]' : 'text-white'}`} style={{ visibility: 'hidden' }}>
+          {x.v}
+        </span>
+      ))}
+      {POINTS.map((x) => (
+        <span key={x.t + x.q} data-point className="absolute left-0 top-0 text-center" style={{ visibility: 'hidden' }}>
+          <span className={`block text-[19px] font-semibold leading-tight tracking-[-0.03em] tabular-nums lg:text-[28px] ${x.gold ? 'text-[#F2BE6E]' : 'text-white'}`}>{x.v}%</span>
+          <span className="mt-0.5 inline-block bg-[#0A0A0A] px-1 text-[12px] leading-snug tabular-nums text-white/70 lg:text-[14px]">{x.n}</span>
+        </span>
+      ))}
+      {['Q2', 'Q3', 'Q4'].map((q) => (
+        <span key={q} data-axis className="absolute left-0 top-0 text-center text-[13px] font-semibold text-white/80 lg:text-[15px]" style={{ visibility: 'hidden' }}>
+          {q} 2022
+        </span>
+      ))}
+      {LINES.map((x, i) => (
+        <span key={x} data-line className={`absolute left-0 top-0 bg-[#0A0A0A] pr-1.5 whitespace-nowrap text-[14px] font-semibold lg:text-[17px] ${i ? 'text-white' : 'text-[#F2BE6E]'}`} style={{ visibility: 'hidden' }}>
+          {x}
+        </span>
+      ))}
+      {MEASURES.map((x) => (
+        <span key={x.k} data-measure className="absolute left-0 top-0 flex items-end justify-between gap-4" style={{ visibility: 'hidden' }}>
+          <span>
+            <span className="block text-[15px] font-semibold leading-tight text-white lg:text-[22px]">{x.k}</span>
+            <span className="block text-[13px] leading-snug text-white/70 lg:text-[15px]">{x.d}</span>
+          </span>
+          <span className={`shrink-0 font-semibold leading-none tracking-[-0.03em] tabular-nums ${x.v ? 'text-[24px] text-[#F2BE6E] lg:text-[36px]' : 'text-[14px] text-white/70 lg:text-[17px]'}`}>{x.v ?? 'No number yet'}</span>
         </span>
       ))}
       {FINDINGS.map((x, i) => (
@@ -363,8 +484,10 @@ const Read = ({ from, n, label }: { from: number; n: number; label: string }) =>
       <div key={m.t}>
         <h3>{[m.big, m.t].filter(Boolean).join(' ')}</h3>
         <p>{m.d}</p>
-        {m.t === MOMENTS[6].t && <p>{QUARTERS.map((q) => `${q.q}: ${q.v} opened a banner`).join('. ')}.</p>}
-        {m.ch === 'why-this' && (
+        {m.chart === 'steps' && <p>{STEPS.map((x) => `${x.k}: ${x.v}, ${x.n} shoppers`).join('. ')}.</p>}
+        {m.chart === 'trend' && <p>{POINTS.map((x) => `${x.t}, Q${x.q + 2}: ${x.v}%, ${x.n}`).join('. ')}.</p>}
+        {m.chart === 'measures' && <p>{MEASURES.map((x) => `${x.k}: ${x.v ?? 'no number yet'}. ${x.d}`).join('. ')}.</p>}
+        {m.ch === 'why-this' && !m.chart && (
           <ul>
             {FINDINGS.map((f) => (
               <li key={f.saw}>
