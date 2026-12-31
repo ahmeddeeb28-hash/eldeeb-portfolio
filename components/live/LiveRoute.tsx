@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { memo, useMemo, useReducer, useRef } from 'react';
 import { Check, ChevronLeft, ChevronsRight, Headset, Map as MapIcon, Navigation, RotateCcw, Store, X } from 'lucide-react';
-import { approach, clamp, Finger, LiveProps, SH, Stage, useFocus, useFrames, useScrub } from './LiveKit';
+import { approach, clamp, Finger, LiveProps, SH, Stage, useFocus, useFrames, usePageScrolling, useScrub } from './LiveKit';
 
 /* ── Sary driver app: the trip, live ─────────────────
    Built from the Go to customer, Cart and Skip screens. It opens on
@@ -344,6 +344,9 @@ export function LiveRoute({ playing, still, onFocus, scrub }: LiveProps) {
   });
   /* on the scroll it goes straight from start to handover, without the skip
      detour. How long that takes comes from running it once. */
+  /* the map keeps its drawn picture while the page moves, and is drawn sharp
+     again once it rests */
+  const moving = usePageScrolling() && !!scrub;
   const reset = () => Object.assign(s, first(), { auto: true, skipPeek: true });
   const length = useRef(0);
   useScrub(scrub, {
@@ -669,7 +672,7 @@ export function LiveRoute({ playing, still, onFocus, scrub }: LiveProps) {
               onPointerUp={mapUp}
               onPointerCancel={mapUp}
             >
-              <div className="absolute left-0 top-0" style={{ transformOrigin: '0 0', transform: `translate(${ax}px, ${ay}px) rotateX(${c.tilt}deg) rotate(${-c.th}deg) scale(${c.zoom}) translate(${-c.cx}px, ${-c.cy}px)` }}>
+              <div className="absolute left-0 top-0" style={{ transformOrigin: '0 0', willChange: moving ? 'transform' : undefined, transform: `translate(${ax}px, ${ay}px) rotateX(${c.tilt}deg) rotate(${-c.th}deg) scale(${c.zoom}) translate(${-c.cx}px, ${-c.cy}px)` }}>
                 {/* street names turn over when the van heads east, so none reads upside down */}
                 <MapArt east={c.th > 45} />
                 <svg className="absolute" style={{ left: G0, top: G0, overflow: 'visible' }} width={G1 - G0} height={G1 - G0} viewBox={`${G0} ${G0} ${G1 - G0} ${G1 - G0}`}>
