@@ -1,21 +1,24 @@
 import { motion, useTransform, type MotionValue } from 'motion/react';
-import { useRef } from 'react';
+import { Fragment, useRef } from 'react';
 import { useLang } from '../../lib/i18n';
 import { Grain } from './Grain';
 import { clamp01, useStill, useTrack } from './scenes';
 
 /* ── What the header goes on to say ──────────────────
-   Three messages in the middle of a dark screen, words only. Each line
-   rises out of nothing, then a warm light crosses the second one and turns
-   it from grey to white, the way the headline above fills. The lines come
-   from the header and My Story. */
+   Three messages in the middle of a dark screen, words only. They arrive
+   dim, then light up one word at a time: colour sweeps through the letters
+   and the letters themselves glow. Most settle to white; the words that
+   matter keep their colour. The industries use the same colours as the
+   brands wall below. The lines come from the header and My Story. */
 
-type Message = { title: [string, string]; quiet: [string, string] };
+type Message = { title: [string, string]; quiet: [string, string]; keep: Record<string, string> };
+
+const GOLD = '#F2BE6E';
 
 const MESSAGES: Message[] = [
-  { title: ['I lead design teams.', 'أقود فرق التصميم.'], quiet: ['I still design the hard parts myself.', 'وما زلت أصمم الأجزاء الصعبة بنفسي.'] },
-  { title: ['E-commerce, fintech, SaaS,', 'التجارة الإلكترونية والتقنية المالية ومنصات الأعمال'], quiet: ['AI and games.', 'والذكاء الاصطناعي والألعاب.'] },
-  { title: ['With teams across', 'مع فرق في'], quiet: ['Europe and the Gulf.', 'أوروبا والخليج.'] },
+  { title: ['I lead design teams.', 'أقود فرق التصميم.'], quiet: ['I still design the hard parts myself.', 'وما زلت أصمم الأجزاء الصعبة بنفسي.'], keep: { hard: GOLD, parts: GOLD } },
+  { title: ['E-commerce, fintech, SaaS,', 'التجارة الإلكترونية والتقنية المالية ومنصات الأعمال'], quiet: ['AI and games.', 'والذكاء الاصطناعي والألعاب.'], keep: { 'E-commerce,': '#F5A524', 'fintech,': '#34D399', 'SaaS,': '#9A94FF', AI: '#60A5FA', 'games.': '#F472B6' } },
+  { title: ['With teams across', 'مع فرق في'], quiet: ['Europe and the Gulf.', 'أوروبا والخليج.'], keep: { Europe: GOLD, 'Gulf.': GOLD } },
 ];
 const N = MESSAGES.length;
 
@@ -23,24 +26,36 @@ const TYPE = { fontSize: 'clamp(2.75rem, 7.4vw, 8rem)', lineHeight: 1.04, textWr
 const ease = (v: number) => 1 - Math.pow(1 - clamp01(v), 4);
 const GREY = '#979088';
 
-/* a line that rises out of its own edge, and leaves the same way */
-function Line({ t, late, first, last, light, children }: { t: MotionValue<number>; late: number; first: boolean; last: boolean; light?: boolean; children: string }) {
-  const y = useTransform(t, (v) => {
-    const come = first ? 1 : ease((v - late) / 0.24);
-    const go = last ? 0 : Math.pow(clamp01((v - 0.86 - late * 0.5) / 0.14), 2);
-    return `${(1 - come) * 112 - go * 112}%`;
+/* Word n of `of`. The glow is a blurred copy of the word itself, so only its
+   opacity moves while scrolling. */
+function Word({ t, n, of, first, last, tint, children }: { t: MotionValue<number>; n: number; of: number; first: boolean; last: boolean; tint?: string; children: string }) {
+  const c = tint ?? GOLD;
+  const here = useTransform(t, (v) => (first ? 1 : ease((v - (n / of) * 0.1) / 0.16)));
+  const gone = useTransform(t, (v) => (last ? 0 : Math.pow(clamp01((v - 0.88 - (n / of) * 0.04) / 0.08), 2)));
+  const opacity = useTransform([here, gone], ([h, g]: number[]) => h * (1 - g));
+  const y = useTransform([here, gone], ([h, g]: number[]) => `${(1 - h) * 0.45 - g * 0.35}em`);
+  // how far the light has gone through this word
+  const from = first ? 0.06 : 0.2;
+  const k = useTransform(t, (v) => clamp01((((v - from) / 0.56) * of - n) / 1.5));
+  const backgroundImage = useTransform(k, (v) => {
+    const at = -30 + v * 190;
+    const lit = tint ? `color-mix(in srgb, ${c} 88%, #fff)` : '#fff';
+    return `linear-gradient(100deg, ${lit} ${(at - 34).toFixed(1)}%, color-mix(in srgb, ${c} 78%, #fff) ${at.toFixed(1)}%, ${GREY} ${(at + 26).toFixed(1)}%)`;
   });
-  // the light's edge, from before the first letter to past the last
-  const lit = useTransform(t, (v) => {
-    const at = -14 + clamp01((v - (first ? 0.12 : 0.26)) / 0.42) * 128;
-    return `linear-gradient(100deg, #fff ${at - 12}%, #DCBE8C ${at}%, ${GREY} ${at + 12}%)`;
+  const glow = useTransform(k, (v) => {
+    const flare = Math.sin(Math.PI * clamp01(v * 1.05));
+    return Math.max(flare, tint ? 0.62 * clamp01(v * 1.6) : 0.12 * clamp01(v * 1.6));
   });
   return (
-    <span className="block overflow-hidden pb-[0.16em] -mb-[0.16em] px-[0.06em]">
-      <motion.span className={`block pb-[0.16em] -mb-[0.16em] ${light ? 'bg-clip-text text-transparent' : 'text-white'}`} style={light ? { y, backgroundImage: lit } : { y }}>
+    <motion.span className="relative inline-block will-change-[opacity,transform]" style={{ opacity, y }}>
+      <motion.span aria-hidden className="pointer-events-none absolute inset-0 select-none whitespace-nowrap blur-[0.2em] will-change-[opacity]" style={{ color: c, opacity: glow }}>
         {children}
       </motion.span>
-    </span>
+      {/* the padding keeps descenders and tight letters inside the painted box */}
+      <motion.span className="relative -mx-[0.06em] -my-[0.14em] inline-block bg-clip-text px-[0.06em] py-[0.14em] text-transparent" style={{ backgroundImage }}>
+        {children}
+      </motion.span>
+    </motion.span>
   );
 }
 
@@ -49,13 +64,23 @@ function Scene({ m, i, p }: { m: Message; i: number; p: MotionValue<number> }) {
   const t = useTransform(p, (v) => v * N - i);
   // out of its turn it isn't painted at all
   const visibility = useTransform(t, (v) => ((v > 0 || i === 0) && (v < 1 || i === N - 1) ? 'visible' : 'hidden'));
-  const scale = useTransform(t, [0, 1], [0.97, 1.03]);
+  const lines = [tr(...m.title).split(' '), tr(...m.quiet).split(' ')];
+  const of = lines[0].length + lines[1].length;
   return (
     <motion.div className="absolute inset-0 grid place-items-center px-5" style={{ visibility }}>
-      <motion.h2 className="w-full text-center" style={{ ...TYPE, scale }}>
-        <Line t={t} late={0} first={i === 0} last={i === N - 1}>{tr(...m.title)}</Line>
-        <Line t={t} late={0.06} first={i === 0} last={i === N - 1} light>{tr(...m.quiet)}</Line>
-      </motion.h2>
+      <h2 className="w-full text-center" style={TYPE}>
+        {lines.map((words, l) => (
+          <span key={l} className="block" style={{ textWrap: 'balance' }}>
+            {words.map((w, x) => (
+              <Fragment key={x}>
+                <Word t={t} n={l * lines[0].length + x} of={of} first={i === 0} last={i === N - 1} tint={m.keep[w]}>
+                  {w}
+                </Word>{' '}
+              </Fragment>
+            ))}
+          </span>
+        ))}
+      </h2>
     </motion.div>
   );
 }
@@ -65,9 +90,6 @@ export function HeroMessages() {
   const still = useStill();
   const track = useRef<HTMLElement>(null);
   const p = useTrack(track);
-  // the header's light, crossing the screen once with each message
-  const lightX = useTransform(p, (v) => `${-34 + clamp01(((Math.min(v * N, N - 0.001) % 1) - 0.1) / 0.75) * 68}vw`);
-  const light = useTransform(p, (v) => Math.sin(Math.PI * clamp01(((Math.min(v * N, N - 0.001) % 1) + 0.12) / 1.12)) * 0.65 + 0.35);
 
   if (still)
     return (
@@ -83,10 +105,7 @@ export function HeroMessages() {
   return (
     <section ref={track} data-track-area="hero-messages" className="relative h-[340svh] bg-black">
       <div className="sticky top-0 h-[100svh] overflow-hidden">
-        <div aria-hidden className="absolute inset-0" style={{ background: 'radial-gradient(60% 48% at 18% 108%, rgba(196,98,48,0.46), transparent 72%), radial-gradient(56% 48% at 88% -8%, rgba(74,118,206,0.44), transparent 72%)' }} />
-        <motion.div aria-hidden className="absolute inset-0 grid place-items-center" style={{ x: lightX, opacity: light }}>
-          <div className="h-[80vmin] w-[96vmin] flex-none" style={{ background: 'radial-gradient(closest-side, rgba(226,176,104,0.44), rgba(206,140,76,0.18) 50%, transparent)' }} />
-        </motion.div>
+        <div aria-hidden className="absolute inset-0" style={{ background: 'radial-gradient(60% 48% at 18% 108%, rgba(196,98,48,0.34), transparent 72%), radial-gradient(56% 48% at 88% -8%, rgba(74,118,206,0.34), transparent 72%)' }} />
         <Grain />
         {MESSAGES.map((m, i) => (
           <Scene key={m.title[0]} m={m} i={i} p={p} />
