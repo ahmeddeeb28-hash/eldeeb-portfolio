@@ -6,21 +6,22 @@ import { clamp01, useStill, useTrack } from './scenes';
 
 /* ── What the header goes on to say ──────────────────
    Three messages in the middle of a dark screen, words only. They arrive
-   dim, then light up one word at a time: colour sweeps through the letters
-   and the letters themselves glow. Most settle to white; the words that
-   matter keep their colour. The industries use the same colours as the
-   brands wall below. The lines come from the header and My Story. */
+   dim, then light up one word at a time: a warm gold light passes through
+   the letters and they glow. Most words settle to white; the ones that
+   matter stay gold. Gold is the only colour. The lines come from the
+   header and My Story. */
 
-type Message = { title: [string, string]; quiet: [string, string]; keep: Record<string, string> };
+type Message = { title: [string, string]; quiet: [string, string]; gold: string[] };
 
 const GOLD = '#F2BE6E';
 
 const MESSAGES: Message[] = [
-  { title: ['I lead design teams.', 'أقود فرق التصميم.'], quiet: ['I still design the hard parts myself.', 'وما زلت أصمم الأجزاء الصعبة بنفسي.'], keep: { hard: GOLD, parts: GOLD } },
-  { title: ['E-commerce, fintech, SaaS,', 'التجارة الإلكترونية والتقنية المالية ومنصات الأعمال'], quiet: ['AI and games.', 'والذكاء الاصطناعي والألعاب.'], keep: { 'E-commerce,': '#F5A524', 'fintech,': '#34D399', 'SaaS,': '#9A94FF', AI: '#60A5FA', 'games.': '#F472B6' } },
-  { title: ['With teams across', 'مع فرق في'], quiet: ['Europe and the Gulf.', 'أوروبا والخليج.'], keep: { Europe: GOLD, 'Gulf.': GOLD } },
+  { title: ['I lead design teams.', 'أقود فرق التصميم.'], quiet: ['I still design the hard parts myself.', 'وما زلت أصمم الأجزاء الصعبة بنفسي.'], gold: ['hard', 'parts'] },
+  { title: ['E-commerce, fintech, SaaS,', 'التجارة الإلكترونية والتقنية المالية ومنصات الأعمال'], quiet: ['AI and games.', 'والذكاء الاصطناعي والألعاب.'], gold: ['E-commerce,', 'fintech,', 'SaaS,', 'AI', 'games.'] },
+  { title: ['With teams across', 'مع فرق في'], quiet: ['Europe and the Gulf.', 'أوروبا والخليج.'], gold: ['Europe', 'Gulf.'] },
 ];
 const N = MESSAGES.length;
+const LIT = `color-mix(in srgb, ${GOLD} 84%, #fff)`;
 
 const TYPE = { fontSize: 'clamp(2.75rem, 7.4vw, 8rem)', lineHeight: 1.04, textWrap: 'balance' as const };
 const ease = (v: number) => 1 - Math.pow(1 - clamp01(v), 4);
@@ -28,8 +29,7 @@ const GREY = '#979088';
 
 /* Word n of `of`. The glow is a blurred copy of the word itself, so only its
    opacity moves while scrolling. */
-function Word({ t, n, of, first, last, tint, children }: { t: MotionValue<number>; n: number; of: number; first: boolean; last: boolean; tint?: string; children: string }) {
-  const c = tint ?? GOLD;
+function Word({ t, n, of, first, last, gold, children }: { t: MotionValue<number>; n: number; of: number; first: boolean; last: boolean; gold: boolean; children: string }) {
   const here = useTransform(t, (v) => (first ? 1 : ease((v - (n / of) * 0.1) / 0.16)));
   const gone = useTransform(t, (v) => (last ? 0 : Math.pow(clamp01((v - 0.88 - (n / of) * 0.04) / 0.08), 2)));
   const opacity = useTransform([here, gone], ([h, g]: number[]) => h * (1 - g));
@@ -39,16 +39,12 @@ function Word({ t, n, of, first, last, tint, children }: { t: MotionValue<number
   const k = useTransform(t, (v) => clamp01((((v - from) / 0.56) * of - n) / 1.5));
   const backgroundImage = useTransform(k, (v) => {
     const at = -30 + v * 190;
-    const lit = tint ? `color-mix(in srgb, ${c} 88%, #fff)` : '#fff';
-    return `linear-gradient(100deg, ${lit} ${(at - 34).toFixed(1)}%, color-mix(in srgb, ${c} 78%, #fff) ${at.toFixed(1)}%, ${GREY} ${(at + 26).toFixed(1)}%)`;
+    return `linear-gradient(100deg, ${gold ? LIT : '#fff'} ${(at - 34).toFixed(1)}%, ${LIT} ${at.toFixed(1)}%, ${GREY} ${(at + 26).toFixed(1)}%)`;
   });
-  const glow = useTransform(k, (v) => {
-    const flare = Math.sin(Math.PI * clamp01(v * 1.05));
-    return Math.max(flare, tint ? 0.62 * clamp01(v * 1.6) : 0.12 * clamp01(v * 1.6));
-  });
+  const glow = useTransform(k, (v) => Math.max(Math.sin(Math.PI * clamp01(v * 1.05)), (gold ? 0.55 : 0.1) * clamp01(v * 1.6)));
   return (
     <motion.span className="relative inline-block will-change-[opacity,transform]" style={{ opacity, y }}>
-      <motion.span aria-hidden className="pointer-events-none absolute inset-0 select-none whitespace-nowrap blur-[0.2em] will-change-[opacity]" style={{ color: c, opacity: glow }}>
+      <motion.span aria-hidden className="pointer-events-none absolute inset-0 select-none whitespace-nowrap blur-[0.2em] will-change-[opacity]" style={{ color: GOLD, opacity: glow }}>
         {children}
       </motion.span>
       {/* the padding keeps descenders and tight letters inside the painted box */}
@@ -73,7 +69,7 @@ function Scene({ m, i, p }: { m: Message; i: number; p: MotionValue<number> }) {
           <span key={l} className="block" style={{ textWrap: 'balance' }}>
             {words.map((w, x) => (
               <Fragment key={x}>
-                <Word t={t} n={l * lines[0].length + x} of={of} first={i === 0} last={i === N - 1} tint={m.keep[w]}>
+                <Word t={t} n={l * lines[0].length + x} of={of} first={i === 0} last={i === N - 1} gold={m.gold.includes(w)}>
                   {w}
                 </Word>{' '}
               </Fragment>

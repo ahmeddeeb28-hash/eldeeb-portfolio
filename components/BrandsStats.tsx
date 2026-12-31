@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { motion, useMotionValueEvent, useTransform, type MotionValue } from 'motion/react';
 import { useLang } from '../lib/i18n';
 import { SectionHeader } from './SectionHeader';
@@ -30,23 +30,30 @@ const BRANDS: Brand[] = [
   { name: 'Shafra', src: '/images/brands/shafra.svg', ratio: 3.31, size: 1.04, in: ['health'] },
   { name: 'Nafas', src: '/images/brands/nafas.svg', ratio: 4.51, size: 0.96, in: ['health'] },
 ];
-const INDUSTRIES: { id: Industry; label: [string, string]; tint: string }[] = [
-  { id: 'commerce', label: ['E-commerce', 'تجارة إلكترونية'], tint: '#F5A524' },
-  { id: 'saas', label: ['SaaS', 'منصات أعمال'], tint: '#8B85FF' },
-  { id: 'fintech', label: ['Fintech', 'تقنية مالية'], tint: '#34D399' },
-  { id: 'property', label: ['Real estate', 'عقارات'], tint: '#2DD4DF' },
-  { id: 'cars', label: ['Automotive', 'سيارات'], tint: '#F87171' },
-  { id: 'telecom', label: ['Telecom', 'اتصالات'], tint: '#C084FC' },
-  { id: 'health', label: ['Health & fitness', 'صحة ولياقة'], tint: '#F472B6' },
-  { id: 'media', label: ['Media & education', 'إعلام وتعليم'], tint: '#60A5FA' },
+const INDUSTRIES: { id: Industry; label: [string, string] }[] = [
+  { id: 'commerce', label: ['E-commerce', 'تجارة إلكترونية'] },
+  { id: 'saas', label: ['SaaS', 'منصات أعمال'] },
+  { id: 'fintech', label: ['Fintech', 'تقنية مالية'] },
+  { id: 'property', label: ['Real estate', 'عقارات'] },
+  { id: 'cars', label: ['Automotive', 'سيارات'] },
+  { id: 'telecom', label: ['Telecom', 'اتصالات'] },
+  { id: 'health', label: ['Health & fitness', 'صحة ولياقة'] },
+  { id: 'media', label: ['Media & education', 'إعلام وتعليم'] },
 ];
 
 /* ── One calm wall ───────────────────────────────────
    Small logos of one visual weight, natural gaps, nothing drawn on them.
    Scrolling brings them into focus from the middle outwards. Then the line
-   above names each industry in turn: its logos stay white, the others
-   step back, and the light behind takes the industry's colour. It ends with
-   every logo bright. Pointing at a name, or pressing it, picks it. */
+   above names each industry in turn. Every industry is a planet on one
+   orbit: the current one comes closer and brightens, its logos stay white
+   and the others step back. Stone and starlight, with the header's gold
+   on the current name only, so the logos stay the loudest thing. It ends with every logo bright. Pointing
+   at a planet, or pressing it, picks it. */
+/* faint stars, kept away from the middle where the logos are */
+const STARS = Array.from({ length: 64 }, (_, i) => {
+  const r = (k: number) => Math.abs(Math.sin(i * 91.7 + k * 217.3) * 43758.5453) % 1;
+  return { x: r(1) * 100, y: r(2) * 100, s: 1 + r(3) * 1.1, o: 0.14 + r(4) * 0.4 };
+});
 const WIDE = [5, 4, 5];
 const NARROW = [3, 3, 3, 2, 3];
 /* on phones the long ministry logo shares a row with one other */
@@ -66,7 +73,7 @@ function Logo({ brand, away, p, still, dim }: { brand: Brand; away: number; p: M
         src={brand.src}
         alt={brand.name}
         draggable={false}
-        className={`block h-auto max-w-none transition-opacity duration-700 [--s:clamp(36px,10.4vw,52px)] md:[--s:clamp(50px,4.5vw,86px)] ${dim ? 'opacity-[0.32]' : 'opacity-100'}`}
+        className={`block h-auto max-w-none transition-opacity duration-700 [--s:clamp(34px,min(10.4vw,5.6svh),52px)] md:[--s:clamp(50px,4.5vw,86px)] ${dim ? 'opacity-[0.32]' : 'opacity-100'}`}
         style={{ width: `calc(var(--s) * ${(Math.sqrt(brand.ratio) * (brand.size ?? 1)).toFixed(2)})`, aspectRatio: brand.ratio }}
       />
     </motion.li>
@@ -126,29 +133,33 @@ export function BrandsStats() {
   return (
     <section ref={track} id="brands" className={`relative bg-black ${still ? 'overflow-hidden py-24' : 'h-[320svh]'}`}>
       <div className={still ? '' : 'sticky top-0 flex h-[100svh] flex-col justify-center overflow-hidden pt-[64px]'}>
-        {/* the header's dusk light, low behind the wall, tinted by the industry */}
+        {/* the sky: a few stars, and dawn on the edge of a planet below */}
         <motion.div aria-hidden className="pointer-events-none absolute inset-0" style={still ? undefined : { opacity: light }}>
-          <div className="absolute inset-0 transition-opacity duration-1000" style={{ opacity: active ? 0.35 : 1, background: 'radial-gradient(60% 46% at 24% 108%, rgba(196,98,48,0.46), transparent 74%), radial-gradient(56% 46% at 80% 110%, rgba(74,118,206,0.42), transparent 74%)' }} />
-          {INDUSTRIES.map((x) => (
-            <div key={x.id} className="absolute inset-0 transition-opacity duration-1000" style={{ opacity: active === x.id ? 1 : 0, background: `radial-gradient(74% 52% at 50% 112%, color-mix(in srgb, ${x.tint} 40%, transparent), transparent 76%)` }} />
+          {STARS.map((d, i) => (
+            <span key={i} className="absolute rounded-full bg-white" style={{ left: `${d.x}%`, top: `${d.y}%`, width: d.s, height: d.s, opacity: d.o }} />
           ))}
+          <div className="absolute inset-x-0 bottom-0 h-[34%]" style={{ background: 'radial-gradient(75% 100% at 50% 112%, rgba(214,186,146,0.26), rgba(150,140,140,0.08) 52%, transparent 74%)' }} />
+          <div className="absolute left-1/2 top-[calc(100%-clamp(24px,5.2svh,64px))] aspect-square w-[max(260vw,2200px)] -translate-x-1/2 rounded-full bg-[#060607]" style={{ boxShadow: '0 -1px 0 rgba(255,238,214,0.5), 0 -3px 22px rgba(236,207,160,0.28), inset 0 14px 60px -10px rgba(236,207,160,0.2)' }} />
           <Grain />
         </motion.div>
 
-        <SectionHeader title={tr('Brands I’ve', 'علامات تجارية')} flourish={<span className="text-white/60">{tr('designed for.', 'صمّمت لها.')}</span>} marginBottom={'clamp(12px, 3.4svh, 36px)'} style={{ width: '100%', position: 'relative' }} />
+        <SectionHeader title={tr('Brands I’ve', 'علامات تجارية')} flourish={<span className="text-white/60">{tr('designed for.', 'صمّمت لها.')}</span>} marginBottom={'clamp(4px, 1.6svh, 20px)'} style={{ width: '100%', position: 'relative' }} />
 
-        {/* the industries, large and above the wall, so the eye meets the name
-            before the logos answer it. On smaller screens it is one strip that
-            keeps the current name in the middle. */}
+        {/* the industries: planets on one orbit above the wall. On smaller
+            screens it is a strip that keeps the current one in the middle. */}
         <motion.div
           ref={strip}
           role="group"
           aria-label={tr('Show brands by industry', 'اعرض العلامات حسب المجال')}
-          className="relative mb-[clamp(26px,7svh,80px)] flex w-full overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden max-lg:px-[50%] max-lg:[mask-image:linear-gradient(90deg,transparent,#000_16%,#000_84%,transparent)] lg:justify-center lg:gap-x-[clamp(0px,0.5vw,12px)]"
+          className="relative mx-auto mb-[clamp(10px,3.2svh,40px)] lg:mb-[clamp(40px,7.4svh,84px)] flex w-full max-w-[1360px] overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden max-lg:px-[50%] max-lg:pt-3 max-lg:[mask-image:linear-gradient(90deg,transparent,#000_16%,#000_84%,transparent)] lg:overflow-visible lg:px-8"
           style={still ? undefined : { opacity: line }}
         >
-          {INDUSTRIES.map((x) => {
+          <svg aria-hidden viewBox="0 0 100 20" preserveAspectRatio="none" className="pointer-events-none absolute inset-x-0 top-[calc(var(--h)/2)] hidden h-[26px] w-full [--h:clamp(64px,11svh,108px)] lg:block">
+            <path d="M0 20Q50 -20 100 20" fill="none" stroke="rgba(255,255,255,0.16)" vectorEffect="non-scaling-stroke" />
+          </svg>
+          {INDUSTRIES.map((x, k) => {
             const on = x.id === active;
+            const u = (k + 0.5) / INDUSTRIES.length;
             return (
               <button
                 key={x.id}
@@ -158,22 +169,29 @@ export function BrandsStats() {
                 onClick={() => setPicked(picked === x.id ? null : x.id)}
                 onPointerEnter={(e) => e.pointerType === 'mouse' && setHover(x.id)}
                 onPointerLeave={() => setHover(null)}
-                className="relative min-h-[56px] lg:[--f:1.72vw] flex-none whitespace-nowrap rounded-lg px-3 pb-2 font-semibold tracking-[-0.025em] outline-none transition-[color,text-shadow] duration-500 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white"
-                style={{
-                  fontFamily: "'Inter Tight', Inter, system-ui, sans-serif",
-                  fontSize: 'clamp(18px, var(--f, 22px), 32px)',
-                  color: on ? `color-mix(in srgb, ${x.tint} 82%, #fff)` : 'rgba(255,255,255,0.58)',
-                  textShadow: on ? `0 0 1.1em color-mix(in srgb, ${x.tint} 75%, transparent)` : 'none',
-                }}
+                className="group relative flex w-[152px] flex-none flex-col items-center rounded-2xl pb-2 outline-none [--h:clamp(64px,11svh,108px)] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white lg:w-auto lg:flex-1 lg:basis-0 lg:translate-y-[var(--arc)]"
+                style={{ '--arc': `${(26 * (1 - 4 * u * (1 - u))).toFixed(1)}px` } as CSSProperties}
               >
-                {tr(...x.label)}
-                <span aria-hidden className="absolute inset-x-3 bottom-1 h-[3px] origin-left rounded-full transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none rtl:origin-right" style={{ backgroundColor: x.tint, transform: `scaleX(${on ? 1 : 0})` }} />
+                <span className="relative block h-[var(--h)] w-full">
+                  <img
+                    src={`/images/planets/${x.id}.webp`}
+                    alt=""
+                    width={300}
+                    height={300}
+                    draggable={false}
+                    className="absolute left-1/2 top-1/2 -ml-[calc(var(--h)*0.8)] -mt-[calc(var(--h)*0.8)] h-[calc(var(--h)*1.6)] w-[calc(var(--h)*1.6)] max-w-none transition-[transform,opacity,filter] duration-[900ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+                    style={{ transform: `scale(${on ? 0.94 : 0.46})`, opacity: on || !active ? 1 : 0.5 }}
+                  />
+                </span>
+                <span className={`whitespace-nowrap text-[17px] font-semibold tracking-[-0.015em] transition-colors duration-500 lg:text-[clamp(15px,1.28vw,22px)] ${on ? 'text-[#F4C988] [text-shadow:0_0_0.9em_rgba(242,190,110,0.7)]' : active ? 'text-white/55 group-hover:text-white' : 'text-white/75 group-hover:text-white'}`} style={{ fontFamily: "'Inter Tight', Inter, system-ui, sans-serif" }}>
+                  {tr(...x.label)}
+                </span>
               </button>
             );
           })}
         </motion.div>
 
-        <div dir="ltr" className="relative flex flex-col gap-y-[clamp(18px,5.6svh,64px)]">
+        <div dir="ltr" className="relative flex flex-col gap-y-[clamp(14px,4.6svh,60px)]">
           {rows.map((row, r) => (
             <ul key={r} className="flex items-center justify-center gap-x-[clamp(22px,7.4vw,44px)] px-4 md:gap-x-[clamp(40px,5.4vw,104px)] md:px-10">
               {row.map((b, c) => {
