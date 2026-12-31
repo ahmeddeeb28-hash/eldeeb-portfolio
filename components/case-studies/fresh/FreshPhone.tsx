@@ -1,5 +1,6 @@
 import { motion, AnimatePresence, useInView, useReducedMotion } from 'motion/react';
 import { createContext, useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useStill } from '../_shared/Live';
 
 /* ── fresh phone ─────────────────────────────────────
    The "Order placed" screens rebuilt in code from the
@@ -237,6 +238,7 @@ function Glow({ strong }: { strong?: boolean }) {
 }
 
 function Disc({ faded }: { faded?: boolean }) {
+  const still = useStill(); // a scene's pause button stops these loops too
   return (
     <div
       style={{
@@ -254,8 +256,8 @@ function Disc({ faded }: { faded?: boolean }) {
       }}
     >
       <motion.span
-        animate={{ scale: [0.5, 1.6], opacity: [1, 0] }}
-        transition={{ duration: 1.6, repeat: Infinity, ease: 'easeOut' }}
+        animate={still ? { scale: 1, opacity: 0.5 } : { scale: [0.5, 1.6], opacity: [1, 0] }}
+        transition={still ? { duration: 0 } : { duration: 1.6, repeat: Infinity, ease: 'easeOut' }}
         style={{
           position: 'absolute',
           left: '50%',
@@ -268,8 +270,8 @@ function Disc({ faded }: { faded?: boolean }) {
         }}
       />
       <motion.span
-        animate={{ y: [0, -4, 0] }}
-        transition={{ duration: 1.6, repeat: Infinity, ease: 'easeInOut' }}
+        animate={{ y: still ? 0 : [0, -4, 0] }}
+        transition={still ? { duration: 0 } : { duration: 1.6, repeat: Infinity, ease: 'easeInOut' }}
         style={{
           position: 'absolute',
           left: '50%',

@@ -47,7 +47,7 @@ export function SaryCover() {
         style={{ background: NAVY, boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.12)', height: w ? height : 560 }}
       >
         <div className="absolute inset-x-0 top-6 md:top-9 z-10 flex flex-col items-center text-center">
-          <img src="/images/brands/image 8.png" alt="Sary" className="h-6 md:h-8 w-auto brightness-0 invert" />
+          <img src="/images/brands/sary.svg" alt="Sary" className="h-6 md:h-8 w-auto" />
         </div>
         {w > 0 &&
           phones.map((p) => (

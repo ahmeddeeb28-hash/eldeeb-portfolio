@@ -2,7 +2,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useReducer, useRef } from 'react';
 import { Check, Minus, Plus, X, Zap } from 'lucide-react';
 import { FreshScreen, type PhoneState } from '../case-studies/fresh/FreshPhone';
-import { clamp, ease, Finger, LiveProps, SH, SW, Stage, useFocus, useFrames } from './LiveKit';
+import { along, clamp, ease, Finger, LiveProps, SH, SW, Stage, useFocus, useFrames, useScrub } from './LiveKit';
 
 /* ── fresh: live basket ───────────────────────────────
    Starts inside the Grocery home, on its fresh picks. It adds tomatoes,
@@ -43,7 +43,7 @@ const ITEMS: Item[] = [
   { id: 'baguette', home: 'grocery', x: 554, y: 4538, name: 'Sourdough baguette', sub: 'Baked today', store: 'Tesco · Mercer St', price: 1.1, img: F + 'it-baguette.webp' },
 ];
 const BAR = { x: 44, y: SH - 78 };
-const START = 4187 * K - 520; // opens on the Grocery home's fresh picks
+const START = 4187 * K - 538; // opens on the Grocery home's fresh picks
 const money = (v: number) => `$${v.toFixed(2)}`;
 
 type Sheet = 'closed' | 'open' | 'placing' | 'placed';
@@ -58,7 +58,7 @@ function placedState(t: number): { state: PhoneState; progress: number } {
   return { state: 'placed', progress: 1 };
 }
 
-export function LiveBasket({ playing, still, full, onFocus }: LiveProps & { full?: boolean }) {
+export function LiveBasket({ playing, still, full, onFocus, scrub }: LiveProps & { full?: boolean }) {
   const [, render] = useReducer((x: number) => x + 1, 0);
   const s = useRef({
     home: 'grocery' as Home,
@@ -136,7 +136,7 @@ export function LiveBasket({ playing, still, full, onFocus }: LiveProps & { full
     { at: 21.6, run: reset },
   ];
 
-  useFrames(playing, (dt) => {
+  const tick = (dt: number) => {
     s.t += dt;
     s.idle += dt;
     s.sheetT += dt;
@@ -156,7 +156,18 @@ export function LiveBasket({ playing, still, full, onFocus }: LiveProps & { full
     }
     if (s.sheet === 'placing' && s.sheetT > 0.35) Object.assign(s, { sheet: 'placed', sheetT: 0 });
     if (s.sheet === 'placed' && s.sheetT > PLACED_FOR) Object.assign(s, { sheet: 'closed', sheetT: 0 });
+  };
+  useFrames(playing && !scrub, (dt) => {
+    tick(dt);
     render();
+  });
+  /* on the scroll the five second undo window passes quicker than the taps */
+  useScrub(scrub, {
+    reset: () => (reset(), Object.assign(s, { sheetT: 0, bump: 0, dir: 1, press: false })),
+    step: tick,
+    render,
+    rewound: () => (s.flies = []),
+    seconds: (p) => along([[0, 0.6], [0.62, 9.2], [0.66, 9.6], [0.8, 14.5], [0.88, 16.6], [1, 18.6]], p),
   });
 
   /* pointer scrolling */
@@ -275,6 +286,21 @@ export function LiveBasket({ playing, still, full, onFocus }: LiveProps & { full
               </AnimatePresence>
             </div>
 
+            {/* the phone's status bar stays put while the page runs under it */}
+            {scrub && (
+              <div className="pointer-events-none absolute inset-x-0 top-0 z-[12] flex h-[54px] items-center justify-between bg-white px-[44px] pt-[4px] text-[16px] font-semibold text-[#121614]">
+                <span>13:13</span>
+                <svg width="52" height="13" viewBox="0 0 52 13" fill={INK} aria-hidden>
+                  {[0, 1, 2, 3].map((n) => (
+                    <rect key={n} x={n * 5} y={9 - n * 3} width="3.4" height={3 + n * 3} rx="1" />
+                  ))}
+                  <rect x="26.5" y="0.5" width="22" height="12" rx="3.5" fill="none" stroke={INK} opacity="0.4" />
+                  <rect x="28.5" y="2.5" width="18" height="8" rx="2" />
+                  <rect x="50" y="4.5" width="1.6" height="4" rx="0.8" opacity="0.4" />
+                </svg>
+              </div>
+            )}
+
             {/* items flying into the basket */}
             {s.flies.map((f) => (
               <motion.img
@@ -305,7 +331,7 @@ export function LiveBasket({ playing, still, full, onFocus }: LiveProps & { full
               <motion.div key={s.bump} className="flex h-full items-center gap-3 px-3" initial={{ scale: 1.05 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 500, damping: 20 }}>
                 <div className="flex -space-x-3">
                   {lines.slice(-3).map((i) => (
-                    <motion.img key={i.id} src={i.img} alt="" draggable={false} layout className="h-11 w-11 rounded-full border-2 bg-[#F4F1EA] object-cover" style={{ borderColor: FG }} initial={{ scale: 0 }} animate={{ scale: 1 }} />
+                    <motion.img key={i.id} src={i.img} alt="" draggable={false} layout layoutDependency={lines.length} className="h-11 w-11 rounded-full border-2 bg-[#F4F1EA] object-cover" style={{ borderColor: FG }} initial={{ scale: 0 }} animate={{ scale: 1 }} />
                   ))}
                 </div>
                 <div className="min-w-0 flex-1">
@@ -357,7 +383,7 @@ export function LiveBasket({ playing, still, full, onFocus }: LiveProps & { full
                               {lines
                                 .filter((i) => i.store === st)
                                 .map((i) => (
-                                  <motion.div key={i.id} layout className="flex items-center gap-3 py-2" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, height: 0 }}>
+                                  <motion.div key={i.id} layout layoutDependency={lines.length} className="flex items-center gap-3 py-2" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, height: 0 }}>
                                     <img src={i.img} alt="" draggable={false} className="h-[54px] w-[54px] rounded-[14px] bg-[#F4F1EA] object-cover" />
                                     <div className="min-w-0 flex-1">
                                       <div className="truncate text-[16px] font-medium text-[#121614]">{i.name}</div>

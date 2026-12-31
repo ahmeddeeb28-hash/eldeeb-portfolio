@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
+import { useLive, useStill } from '../_shared/Live';
 import { C } from './SampoUI';
 
 /* ── Process boards ─────────────────────────────────
@@ -7,24 +8,26 @@ import { C } from './SampoUI';
    step rather than describing it: where the teams' views met, how
    success was measured along the merchant's path, how the prototype
    was built with Claude, what testing changed, and how the rules
-   were specified. Each plays through on its own; reduced motion
-   shows the settled state. */
+   were specified. Each plays through on its own; paused or with
+   reduced motion it holds still. On phones the parts of a board stack
+   instead of sitting side by side. */
 
 const ui = 'Inter, system-ui, -apple-system, sans-serif';
 const ease = [0.22, 1, 0.36, 1] as const;
 
 function useCycle(n: number, ms: number) {
-  const reduced = useReducedMotion();
+  const still = useStill();
+  const { on } = useLive();
   const [i, setI] = useState(0);
   const hold = useRef(0);
   useEffect(() => {
-    if (reduced) return;
+    if (still || !on) return;
     const t = window.setInterval(() => {
       if (Date.now() < hold.current) return;
       setI((x) => (x + 1) % n);
     }, ms);
     return () => window.clearInterval(t);
-  }, [n, ms, reduced]);
+  }, [n, ms, still, on]);
   const pick = (x: number) => {
     hold.current = Date.now() + 7000;
     setI(x);
@@ -48,6 +51,35 @@ export function TeamsBoard() {
     ['Engineering', 'The pricing logic works'],
   ];
   const ys = [17, 50, 83];
+  const { stacked } = useLive();
+  const gap = (
+    <>
+      <p className="mb-1 text-[11px] text-white/75">What nobody owned</p>
+      <p className="text-[16px] font-semibold leading-snug">Merchants can’t see how it decides.</p>
+    </>
+  );
+  if (stacked) {
+    return (
+      <Board>
+        <div className="grid w-full max-w-[360px]">
+          <div className="grid gap-2">
+            {teams.map(([t, saw]) => (
+              <div key={t} className="rounded-xl bg-white px-3.5 py-2.5" style={{ border: `1px solid ${C.line}` }}>
+                <p className="text-[14px] font-semibold">{t}</p>
+                <p className="text-[12.5px]" style={{ color: C.sub }}>
+                  {saw}
+                </p>
+              </div>
+            ))}
+          </div>
+          <span className="mx-auto h-6 w-[2px]" style={{ background: C.indigo }} aria-hidden />
+          <div className="rounded-2xl px-4 py-3.5 text-center text-white" style={{ background: C.indigo }}>
+            {gap}
+          </div>
+        </div>
+      </Board>
+    );
+  }
   return (
     <Board>
       <div className="grid h-[230px] w-full max-w-[600px] grid-cols-[auto_minmax(48px,1fr)_minmax(0,1.1fr)]">
@@ -88,8 +120,7 @@ export function TeamsBoard() {
             className="rounded-2xl px-4 py-3.5 text-white"
             style={{ background: C.indigo }}
           >
-            <p className="mb-1 text-[11px] text-white/60">What nobody owned</p>
-            <p className="text-[16px] font-semibold leading-snug">Merchants can’t see how it decides.</p>
+            {gap}
           </motion.div>
         </div>
       </div>
@@ -119,12 +150,12 @@ export function SuccessBoard() {
             aria-hidden
           />
           {PATH.map(([step], i) => (
-            <button key={step} type="button" onClick={() => pick(i)} className="relative flex flex-col items-center gap-2">
+            <button key={step} type="button" onClick={() => pick(i)} className="relative flex flex-col items-center gap-2 px-1">
               <span
                 className="h-5 w-5 rounded-full border-2 transition-colors duration-300"
                 style={{ background: i <= k ? C.indigo : '#fff', borderColor: i <= k ? C.indigo : C.line }}
               />
-              <span className="text-center text-[12px] font-semibold transition-colors duration-300" style={{ color: i === k ? C.ink : C.faint }}>
+              <span className="text-center text-[12px] font-semibold transition-colors duration-300" style={{ color: i === k ? C.ink : C.sub }}>
                 {step}
               </span>
             </button>
@@ -164,9 +195,9 @@ const PROMPTS = [
   'Make the risk of each mode obvious, and recommend Balanced.',
 ];
 const MINI = [
-  { k: 'Careful', off: '10%', risk: 'Low risk', c: C.careful, bars: [34, 28, 28] },
-  { k: 'Balanced', off: '15%', risk: 'Medium risk', c: C.balanced, bars: [55, 46, 40] },
-  { k: 'High Impact', off: '20%', risk: 'High risk', c: C.high, bars: [80, 62, 16] },
+  { k: 'Careful', off: '10%', risk: 'Low risk', c: C.careful, text: '#0F7A4E', bars: [34, 28, 28] },
+  { k: 'Balanced', off: '15%', risk: 'Medium risk', c: C.balanced, text: '#8A5A00', bars: [55, 46, 40] },
+  { k: 'High Impact', off: '20%', risk: 'High risk', c: C.high, text: C.high, bars: [80, 62, 16] },
 ];
 function useTyped(text: string, run: boolean, speed = 22) {
   const [n, setN] = useState(0);
@@ -179,22 +210,24 @@ function useTyped(text: string, run: boolean, speed = 22) {
   return text.slice(0, n);
 }
 export function PromptBoard() {
-  const reduced = useReducedMotion();
+  const still = useStill();
+  const { on, stacked } = useLive();
   // 0 typing first prompt, 1 screen builds, 2 typing second prompt, 3 screen updates
-  const [phase, setPhase] = useState(reduced ? 3 : 0);
+  const [step, setPhase] = useState(0);
+  const phase = still ? 3 : step;
   useEffect(() => {
-    if (reduced) return;
+    if (still || !on) return;
     const ms = [2600, 1800, 2000, 3200][phase];
     const t = window.setTimeout(() => setPhase((p) => (p + 1) % 4), ms);
     return () => window.clearTimeout(t);
-  }, [phase, reduced]);
+  }, [phase, still, on]);
   const p1 = useTyped(PROMPTS[0], phase === 0);
   const p2 = useTyped(PROMPTS[1], phase === 2);
   const built = phase >= 1;
   const refined = phase === 3;
   return (
     <Board>
-      <div className="grid w-full max-w-[640px] grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] items-center gap-5">
+      <div className={`grid w-full items-center gap-5 ${stacked ? 'max-w-[400px]' : 'max-w-[640px] grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]'}`}>
         <div className="grid gap-2.5">
           <p className="text-[11px] font-semibold" style={{ color: C.sub }}>
             My prompt to Claude
@@ -228,17 +261,17 @@ export function PromptBoard() {
                   <motion.span
                     initial={{ opacity: 0, y: -4 }}
                     animate={{ opacity: 1, y: 0 }}
-                    className="absolute -top-2 right-1.5 rounded-full px-1.5 text-[8px] font-bold text-white"
-                    style={{ background: C.balanced }}
+                    className="absolute -top-2 right-1.5 rounded-full px-1.5 text-[8px] font-bold"
+                    style={{ background: C.balanced, color: C.ink }}
                   >
                     Recommended
                   </motion.span>
                 )}
                 <p className="text-[10px] font-bold">{m.k}</p>
-                <p className="text-[10px] font-semibold" style={{ color: m.c }}>
+                <p className="text-[10px] font-semibold" style={{ color: m.text }}>
                   {m.off} off
                 </p>
-                <motion.p animate={{ opacity: refined ? 1 : 0, height: refined ? 'auto' : 0 }} className="overflow-hidden text-[9px]" style={{ color: C.sub }}>
+                <motion.p animate={{ opacity: refined ? 1 : 0, height: refined || stacked ? 'auto' : 0 }} className="overflow-hidden text-[9px]" style={{ color: C.sub }}>
                   {m.risk}
                 </motion.p>
                 <div className="mt-1.5 grid gap-1">
@@ -317,33 +350,35 @@ const FINDINGS: Finding[] = [
     flow: 'Mode picker',
     found: '“Balanced” meant different things on two screens.',
     before: (
-      <div className="flex gap-2 text-[11px]">
+      <div className="flex flex-wrap justify-center gap-2 text-[11px]">
         <span className="rounded-md bg-white px-2 py-1" style={{ border: `1px solid ${C.line}` }}>Balanced · high discounts</span>
         <span className="rounded-md bg-white px-2 py-1" style={{ border: `1px solid ${C.line}` }}>Balanced · 15% off</span>
       </div>
     ),
     after: (
       <div className="flex gap-2 text-[11px]">
-        <span className="rounded-md px-2 py-1 font-semibold" style={{ background: C.balancedBg, color: C.balanced }}>Balanced · 15% off · Medium risk</span>
+        <span className="rounded-md px-2 py-1 font-semibold" style={{ background: C.balancedBg, color: '#8A5A00' }}>Balanced · 15% off · Medium risk</span>
       </div>
     ),
   },
 ];
 export function TestingBoard() {
-  const reduced = useReducedMotion();
+  const still = useStill();
+  const { on, stacked } = useLive();
   const [k, pick] = useCycle(FINDINGS.length, 4200);
-  const [fixed, setFixed] = useState(!!reduced);
+  const [done, setFixed] = useState(false);
+  const fixed = still || done;
   useEffect(() => {
-    if (reduced) return;
+    if (still || !on) return;
     setFixed(false);
     const t = window.setTimeout(() => setFixed(true), 1900);
     return () => window.clearTimeout(t);
-  }, [k, reduced]);
+  }, [k, still, on]);
   const f = FINDINGS[k];
   return (
     <Board>
       <div className="w-full max-w-[460px]">
-        <div className="mb-3 flex gap-1.5">
+        <div className={`mb-3 flex gap-1.5 ${stacked ? 'flex-wrap' : ''}`}>
           {FINDINGS.map((x, i) => (
             <button
               key={x.flow}
@@ -357,7 +392,7 @@ export function TestingBoard() {
           ))}
         </div>
         <div className="rounded-2xl bg-white p-4" style={{ border: `1px solid ${C.line}` }}>
-          <div className="mb-4 h-[18px]">
+          <div className={`mb-4 ${stacked ? 'h-[38px]' : 'h-[18px]'}`}>
             <AnimatePresence mode="wait">
               <motion.p
                 key={`${k}-${fixed}`}
@@ -366,13 +401,13 @@ export function TestingBoard() {
                 exit={{ opacity: 0, y: -4 }}
                 transition={{ duration: 0.2 }}
                 className="text-[12px] font-semibold"
-                style={{ color: fixed ? C.careful : C.red }}
+                style={{ color: fixed ? '#0F7A4E' : C.red }}
               >
                 {fixed ? '✓ Fixed' : `Found in testing: ${f.found}`}
               </motion.p>
             </AnimatePresence>
           </div>
-          <div className="grid h-[44px] place-items-center">
+          <div className={`grid place-items-center ${stacked ? 'h-[64px]' : 'h-[44px]'}`}>
             <AnimatePresence mode="wait">
               <motion.div
                 key={`${k}-${fixed}`}
@@ -395,6 +430,7 @@ export function TestingBoard() {
 const SPEC = ['Primary action on the right', 'One primary per view', 'Destructive is named and red', 'Tertiary goes far left'];
 export function SpecBoard() {
   const [k, pick] = useCycle(SPEC.length, 2000);
+  const { stacked } = useLive();
   const mark = (i: number) => (
     <span
       className="absolute grid h-5 w-5 place-items-center rounded-full text-[10px] font-bold transition-all duration-300"
@@ -406,13 +442,15 @@ export function SpecBoard() {
   const ring = (i: number) => ({ outline: i === k ? `2px dashed ${C.red}` : '2px dashed transparent', outlineOffset: 3, transition: 'outline-color .3s' });
   return (
     <Board>
-      <div className="grid w-full max-w-[640px] grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)] items-center gap-6">
-        <div className="relative rounded-2xl bg-white p-4 shadow-[0_18px_40px_-24px_rgba(20,18,43,0.4)]" style={{ border: `1px solid ${C.line}` }}>
+      {/* side by side when there's room for the button row, else stacked */}
+      <div className={`flex w-full flex-wrap items-center gap-x-6 gap-y-4 ${stacked ? 'max-w-[400px]' : 'max-w-[640px]'}`}>
+        <div className="relative min-w-0 flex-[6_1_min(100%,340px)] rounded-2xl bg-white p-4 shadow-[0_18px_40px_-24px_rgba(20,18,43,0.4)]" style={{ border: `1px solid ${C.line}` }}>
           <p className="text-[14px] font-bold">Disable this strategy?</p>
           <p className="mb-5 mt-1 text-[11px]" style={{ color: C.sub }}>
             Prices go back to normal. Your results are kept.
           </p>
-          <div className="relative flex items-center gap-2">
+          {/* the real button row, drawn smaller on phones so the order holds */}
+          <div className={`relative flex items-center ${stacked ? 'gap-1.5 [&_.rounded-lg]:px-1.5 [&_.rounded-lg]:text-[10px]' : 'gap-2'}`}>
             <span className="relative" style={ring(3)}>
               {btn('Learn more', 'ghost')}
               <span className="absolute -left-2 -top-5">{mark(3)}</span>
@@ -429,14 +467,14 @@ export function SpecBoard() {
             </span>
           </div>
         </div>
-        <ol className="grid gap-1.5">
+        <ol className="grid flex-[4_1_200px] gap-1.5">
           {SPEC.map((r, i) => (
             <li key={r}>
               <button
                 type="button"
                 onClick={() => pick(i)}
                 className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-[12px] transition-colors duration-300"
-                style={{ background: i === k ? '#fff' : 'transparent', color: i === k ? C.ink : C.faint, fontWeight: i === k ? 600 : 500 }}
+                style={{ background: i === k ? '#fff' : 'transparent', color: i === k ? C.ink : C.sub, fontWeight: i === k ? 600 : 500 }}
               >
                 <span className="tabular-nums" style={{ color: C.red }}>
                   {i + 1}

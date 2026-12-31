@@ -12,6 +12,7 @@ import {
 import { ChevronsLeftRight } from 'lucide-react';
 import { useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { CaseScrollRoot } from './CaseShell';
+import { LiveContext } from './Live';
 import { ScrollSteps } from './ScrollSteps';
 
 /* ── Scroll stories ──────────────────────────────────
@@ -31,19 +32,21 @@ import { ScrollSteps } from './ScrollSteps';
 
 export const PIN_TOP = 128; // under the sticky chapter bar
 
-export function useNarrow() {
-  const [narrow, setNarrow] = useState(false);
+export function useMedia(query: string) {
+  const [match, setMatch] = useState(() => window.matchMedia(query).matches);
   useEffect(() => {
-    const m = window.matchMedia('(max-width: 1023px), (max-height: 640px)');
-    const on = () => setNarrow(m.matches);
+    const m = window.matchMedia(query);
+    const on = () => setMatch(m.matches);
     on();
     m.addEventListener('change', on);
     return () => m.removeEventListener('change', on);
-  }, []);
-  return narrow;
+  }, [query]);
+  return match;
 }
 
-function usePinned(n: number) {
+export const useNarrow = () => useMedia('(max-width: 1023px), (max-height: 640px)');
+
+export function usePinned(n: number) {
   const root = useContext(CaseScrollRoot);
   const wrap = useRef<HTMLDivElement>(null);
   const { scrollYProgress: p } = useScroll({ target: wrap, container: root ?? undefined, offset: ['start start', 'end end'] });
@@ -51,7 +54,7 @@ function usePinned(n: number) {
   return { wrap, pos };
 }
 
-const panel = { top: PIN_TOP, height: `calc(100svh - ${PIN_TOP + 24}px)` };
+export const panel = { top: PIN_TOP, height: `calc(100svh - ${PIN_TOP + 24}px)` };
 
 /* ── Steps ── */
 export type StoryStep = { t: string; d: string; visual: ReactNode };
@@ -62,7 +65,7 @@ export function PinnedSteps({ steps, accent, label = 'Process steps' }: { steps:
   return reduce || narrow ? <ScrollSteps steps={steps} accent={accent} label={label} /> : <StepsPinned steps={steps} accent={accent} />;
 }
 
-function StepsPinned({ steps, accent }: { steps: StoryStep[]; accent: string }) {
+export function StepsPinned({ steps, accent, paused = false, control }: { steps: StoryStep[]; accent: string; paused?: boolean; control?: ReactNode }) {
   const n = steps.length;
   const { wrap, pos } = usePinned(n);
   const [k, setK] = useState(0);
@@ -70,7 +73,7 @@ function StepsPinned({ steps, accent }: { steps: StoryStep[]; accent: string }) 
   return (
     <div ref={wrap} className="relative" style={{ height: `${n * 120}svh` }}>
       <div className="sticky flex flex-col" style={panel}>
-        <div className="mx-auto mb-8 flex w-full max-w-[820px] items-center gap-5 text-sm text-white/40">
+        <div className="mx-auto mb-8 flex w-full max-w-[820px] items-center gap-5 text-sm text-white/60">
           <span className="tabular-nums">
             <span className="text-white">{String(k + 1).padStart(2, '0')}</span> / {String(n).padStart(2, '0')}
           </span>
@@ -79,10 +82,11 @@ function StepsPinned({ steps, accent }: { steps: StoryStep[]; accent: string }) 
               <Seg key={x.t} i={i} pos={pos} accent={accent} />
             ))}
           </div>
+          {control}
         </div>
         <div className="relative min-h-0 flex-1">
           {steps.map((x, i) => (
-            <Step key={x.t} i={i} n={n} pos={pos} on={i === k} step={x} />
+            <Step key={x.t} i={i} n={n} pos={pos} on={i === k} step={x} paused={paused} />
           ))}
         </div>
       </div>
@@ -99,27 +103,30 @@ function Seg({ i, pos, accent }: { i: number; pos: MotionValue<number>; accent: 
   );
 }
 
-function Step({ i, n, pos, on, step }: { i: number; n: number; pos: MotionValue<number>; on: boolean; step: StoryStep }) {
+function Step({ i, n, pos, on, step, paused }: { i: number; n: number; pos: MotionValue<number>; on: boolean; step: StoryStep; paused: boolean }) {
   const first = i === 0;
   const last = i === n - 1;
-  // each step owns its own slice of the scroll, so two never show at once
-  const at = [i, i + 0.1, i + 0.82, i + 0.92];
+  // each step owns its own slice of the scroll, so two never show at once,
+  // and the change is short, so stopping between two rarely leaves an empty screen
+  const at = [i, i + 0.04, i + 0.92, i + 0.99];
   const opacity = useTransform(pos, at, [first ? 1 : 0, 1, 1, last ? 1 : 0]);
   const y = useTransform(pos, at, [first ? 0 : 60, 0, 0, last ? 0 : -60]);
-  const restO = useTransform(pos, [i + 0.12, i + 0.26], [first ? 1 : 0, 1]);
-  const restY = useTransform(pos, [i + 0.12, i + 0.26], [first ? 0 : 24, 0]);
+  const restO = useTransform(pos, [i + 0.02, i + 0.11], [first ? 1 : 0, 1]);
+  const restY = useTransform(pos, [i + 0.02, i + 0.11], [first ? 0 : 24, 0]);
   const words = step.t.split(' ');
   return (
-    <motion.div className="absolute inset-0 flex flex-col items-center text-center" style={{ opacity, y, pointerEvents: on ? 'auto' : 'none' }} aria-hidden={!on}>
+    <motion.div className="absolute inset-0 flex flex-col items-center text-center" style={{ opacity, y, pointerEvents: on ? 'auto' : 'none' }}>
       <h3 className="mb-7 max-w-[24ch] text-4xl font-semibold leading-[1.05] tracking-[-0.035em] text-white xl:text-[52px]" aria-label={step.t}>
         {words.map((w, j) => (
-          <ScrubWord key={j} pos={pos} at={i + 0.03 + (j / words.length) * 0.14} first={first}>
+          <ScrubWord key={j} pos={pos} at={i + 0.03 + (j / words.length) * 0.1} first={first}>
             {w}
           </ScrubWord>
         ))}
       </h3>
       <motion.div className="flex min-h-0 w-full max-w-[820px] flex-1 flex-col" style={{ opacity: restO, y: restY }}>
-        <div className="min-h-0 flex-1 overflow-hidden rounded-[18px] text-left">{step.visual}</div>
+        <div className="min-h-0 flex-1 overflow-hidden rounded-[18px] text-left">
+          <LiveContext.Provider value={{ on, paused, stacked: false }}>{step.visual}</LiveContext.Provider>
+        </div>
         <p className="mt-4 text-[17px] text-white/60">{step.d}</p>
       </motion.div>
     </motion.div>
@@ -171,7 +178,7 @@ export function PinnedCompare(props: CompareProps) {
   return reduce || narrow ? <CompareList {...props} /> : <ComparePinned {...props} />;
 }
 
-function CompareList({ items, accent, aspect, device = 'screen', label = 'Decision', keptLabel = 'Why we kept it' }: CompareProps) {
+function CompareList({ items, accent, aspect, device = 'screen', label = 'Decision', keptLabel = 'Why this' }: CompareProps) {
   return (
     <div className="space-y-24">
       {items.map((d) => (
@@ -209,7 +216,7 @@ function CompareList({ items, accent, aspect, device = 'screen', label = 'Decisi
   );
 }
 
-function ComparePinned({ items, accent, aspect, device = 'screen', label = 'Decision', keptLabel = 'Why we kept it' }: CompareProps) {
+function ComparePinned({ items, accent, aspect, device = 'screen', label = 'Decision', keptLabel = 'Why this' }: CompareProps) {
   const n = items.length;
   const { wrap, pos } = usePinned(n);
   const [k, setK] = useState(0);
@@ -438,7 +445,7 @@ function Seam({
    The cases listed on the left; the one in view opens to say what it
    does and how it is measured, and its screen shows on the right. The
    scroll moves through them; clicking one scrolls to it. */
-export type StoryCase = { id: string; title: string; what: string; measured?: string; node: ReactNode };
+export type StoryCase = { id: string; title: string; what: string; why?: string; measured?: string; node: ReactNode };
 
 export function PinnedCases({ cases, accent, label = 'Use cases', fallback }: { cases: StoryCase[]; accent: string; label?: string; fallback: ReactNode }) {
   const reduce = useReducedMotion();
@@ -504,6 +511,14 @@ function CasesPinned({ cases, accent, label }: { cases: StoryCase[]; accent: str
                         className="overflow-hidden"
                       >
                         <p className="pt-2 text-[16px] leading-snug text-white/75">{x.what}</p>
+                        {x.why && (
+                          <p className="pt-2 text-[16px] leading-snug text-white">
+                            <span className="font-semibold" style={{ color: accent }}>
+                              Why
+                            </span>{' '}
+                            {x.why}
+                          </p>
+                        )}
                         {x.measured && (
                           <p className="pt-3 text-[14px] text-white/45">
                             Measured by <span className="text-white/80">{x.measured}</span>

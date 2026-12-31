@@ -85,7 +85,7 @@ const allProjects = [
     category: 'Usability & Conversion · Sary',
     title: 'Sary: Usability Performance Report',
     summary:
-      'Only 9.63% of shoppers reached Discover. My quarterly report on funnels, conversion and heatmaps, rebuilt with AI as a live page.',
+      'Only 9.63% of shoppers reached Discover. My quarterly report on funnels, conversion and heatmaps, and the fixes that came out of it.',
     accentColor: 'rgba(150,190,235,0.9)',
     stage: 'report' as const,
     hasStudy: true,

@@ -2,14 +2,18 @@ import { motion } from 'motion/react';
 import { CaseShell } from './_shared/CaseShell';
 import { ChapterTitle } from './_shared/ChapterTitle';
 import { CaseIntro, LeadStats, Takeaway, Learnings } from './_shared/CaseLayout';
-import type { Chapter, CaseStudyComponentProps } from './_shared/types';
+import type { CaseStudyComponentProps } from './_shared/types';
 import { FreshPhone, LoopingPhone, type PhoneState } from './fresh/FreshPhone';
 import { FreshPlay } from './fresh/FreshPlay';
 import { MousePointerClick } from 'lucide-react';
 import { MarqueeGallery, type Screen } from './_shared/MarqueeGallery';
-import { CaseFilm, Eyebrow as BaseEyebrow, UseCaseExplorer, reveal, type UseCase as BaseUseCase } from './_shared/CaseBits';
-import { PinnedSteps, type StoryStep } from './_shared/ScrollStory';
-import { FocusWords } from './sampo/SampoMotion';
+import { CaseFilm, UseCaseExplorer, reveal, type UseCase as BaseUseCase } from './_shared/CaseBits';
+import { Board } from './_shared/Live';
+import { PinnedCompare, type StoryStep } from './_shared/ScrollStory';
+import { chapterOf, spine } from './_shared/spine';
+import { BeforePhone, ClockBoard, EdgeBoard, MeasureBoard, PAIRS, RulesBoard, StoryboardBoard } from './fresh/WhyThis';
+import { FocusWords } from './_shared/FocusWords';
+import { ProblemSteps } from './_shared/ProblemSteps';
 import { CancelBoard, MistakeBoard, SpinnerBoard, SupportBoard } from './fresh/ProblemStory';
 
 /* ── fresh · Order placed ────────────────────────────
@@ -31,16 +35,17 @@ const ACCENT = '#5FE0A2';
 const FILM = '/videos/fresh-order-placed.mp4';
 const POSTER = '/images/case-studies/fresh/film-poster.webp';
 
-const CHAPTERS: Chapter[] = [
-  { id: 'overview', num: '01', roman: 'I', label: 'Overview', beat: 'The screen after Pay.' },
-  { id: 'problem', num: '02', roman: 'II', label: 'Problem', beat: 'Where I saw it.' },
-  { id: 'insight', num: '03', roman: 'III', label: 'Insights', beat: 'What I learned.' },
-  { id: 'standards', num: '04', roman: 'IV', label: 'Standards', beat: 'Rules for every screen.' },
-  { id: 'screens', num: '05', roman: 'V', label: 'Screens', beat: 'Every state, side by side.' },
-  { id: 'cases', num: '06', roman: 'VI', label: 'Use cases', beat: 'Each state and its design.' },
-  { id: 'motion', num: '07', roman: 'VII', label: 'Motion', beat: 'Try the five seconds yourself.' },
-  { id: 'impact', num: '08', roman: 'VIII', label: 'Impact', beat: 'What gets measured.' },
-];
+const CHAPTERS = spine([
+  ['overview', 'Overview', 'The screen after Pay.'],
+  ['problem', 'Problem', 'Where I saw it.'],
+  ['why', 'Why', 'What I learned.'],
+  ['process', 'Process', 'From storyboard to pilot.'],
+  ['solution', 'Solution', 'Each state and its design.'],
+  ['why-this', 'Why this', 'What changed, and why it stayed.'],
+  ['screens', 'Screens', 'Every state, side by side.'],
+  ['impact', 'Impact', 'What gets measured.'],
+]);
+const at = (id: string) => chapterOf(CHAPTERS, id);
 
 /* Where the problem showed up. Summaries, not quotes. */
 
@@ -94,20 +99,35 @@ const TIMELINE = [
   { at: '5s', t: 'Tracking', d: 'Opens unless you’re still reading.' },
 ];
 
-/* each insight beside the screen that answers it */
-const insightPhone = (node: React.ReactNode) => <div className="flex h-full items-center justify-center">{node}</div>;
+/* each reason beside the screen people were left with */
+// the whole phone always shows: it scales down where the panel is short
+const insightPhone = (node: React.ReactNode) => <Board style={{ padding: '8px 0' }}>{node}</Board>;
 const INSIGHT_STEPS: StoryStep[] = [
-  { t: INSIGHTS[0].t, d: INSIGHTS[0].d, visual: insightPhone(<LoopingPhone width={210} only="placing" />) },
-  { t: INSIGHTS[1].t, d: INSIGHTS[1].d, visual: insightPhone(<FreshPhone state="edit-address" width={210} />) },
-  { t: INSIGHTS[2].t, d: INSIGHTS[2].d, visual: insightPhone(<FreshPhone state="edit-items" width={210} />) },
-  { t: INSIGHTS[3].t, d: INSIGHTS[3].d, visual: insightPhone(<FreshPhone state="late" width={210} />) },
+  { t: INSIGHTS[0].t, d: INSIGHTS[0].d, visual: insightPhone(<BeforePhone kind="spinner" />) },
+  { t: INSIGHTS[1].t, d: INSIGHTS[1].d, visual: insightPhone(<BeforePhone kind="mistake" />) },
+  { t: INSIGHTS[2].t, d: INSIGHTS[2].d, visual: insightPhone(<BeforePhone kind="cancel" />) },
+  { t: INSIGHTS[3].t, d: INSIGHTS[3].d, visual: insightPhone(<BeforePhone kind="silent" />) },
+];
+
+const KPIS = [
+  { k: 'Wrong-address cancels', dir: 'down', d: 'Fixed with Edit before a rider is assigned.' },
+  { k: 'Edits vs cancels', dir: 'up', d: 'More edits, fewer cancelled orders.' },
+  { k: 'Tickets about mistakes', dir: 'down', d: 'Wrong address and wrong item contacts.' },
+  { k: '“Where’s my food?”', dir: 'down', d: 'Clear next step and early late notices.' },
+  { k: 'Drop-offs while placing', dir: 'down', d: 'People leaving during the wait.' },
+  { k: 'Tracking opens', dir: 'up', d: 'People landing on live tracking.' },
+];
+
+// from the storyboard to the pilot
+const PROCESS: StoryStep[] = [
+  { t: 'I storyboarded the five seconds first.', d: 'Seven frames, from tapping Pay to an order on its way.', visual: <StoryboardBoard /> },
+  { t: 'Then I put everything on one clock.', d: 'The ring and the cancel window use the same five-second timer.', visual: <ClockBoard beats={TIMELINE} /> },
+  { t: 'I set six rules for every screen.', d: 'They cover the clock, editing, cancelling and what comes next.', visual: <RulesBoard rules={STANDARDS} /> },
+  { t: 'I designed the orders that don’t go to plan.', d: 'Cancelled, scheduled and late orders each say what happens next.', visual: <EdgeBoard /> },
+  { t: 'Each screen got a number to answer to.', d: 'The pilot is running. These are the numbers it’s measured by.', visual: <MeasureBoard kpis={KPIS} /> },
 ];
 
 type UseCase = BaseUseCase & { state: PhoneState; live?: boolean };
-
-const Eyebrow = ({ children, tone = ACCENT }: { children: React.ReactNode; tone?: string }) => (
-  <BaseEyebrow tone={tone}>{children}</BaseEyebrow>
-);
 
 const USE_CASES: UseCase[] = [
   {
@@ -200,14 +220,6 @@ const USE_CASES: UseCase[] = [
   },
 ];
 
-const KPIS = [
-  { k: 'Wrong-address cancels', dir: 'down', d: 'Fixed with Edit before a rider is assigned.' },
-  { k: 'Edits vs cancels', dir: 'up', d: 'More edits, fewer cancelled orders.' },
-  { k: 'Tickets about mistakes', dir: 'down', d: 'Wrong address and wrong item contacts.' },
-  { k: '“Where’s my food?”', dir: 'down', d: 'Clear next step and early late notices.' },
-  { k: 'Drop-offs while placing', dir: 'down', d: 'People leaving during the wait.' },
-  { k: 'Tracking opens', dir: 'up', d: 'People landing on live tracking.' },
-];
 
 /* Pilot results go here, e.g. { k: 'Wrong-address cancels', v: '−18%' }.
    Empty until there are real numbers. */
@@ -245,7 +257,7 @@ export function FreshOrderPlacedCaseStudy({ onBack, onNext }: CaseStudyComponent
     >
       <div className="max-w-5xl mx-auto px-6 pt-16">
         {/* ── 01 OVERVIEW ── */}
-        <ChapterTitle chapter={CHAPTERS[0]} />
+        <ChapterTitle chapter={at('overview')} />
         <section id="overview" className="mb-32 scroll-mt-24">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
@@ -284,67 +296,28 @@ export function FreshOrderPlacedCaseStudy({ onBack, onNext }: CaseStudyComponent
         </section>
 
         {/* ── 02 PROBLEM ── */}
-        <ChapterTitle chapter={CHAPTERS[1]} tone="red" />
+        <ChapterTitle chapter={at('problem')} tone="red" />
         <section id="problem" className="mb-32 scroll-mt-24">
           <FocusWords text="Right after Pay, people are watching the screen but can’t change anything." className="text-white text-3xl md:text-5xl font-semibold leading-[1.1] tracking-tight max-w-4xl mb-16" />
-          <PinnedSteps steps={PROBLEM} accent="#FF8A8A" label="The problem, step by step" />
+          <ProblemSteps steps={PROBLEM} />
           <FocusWords text="The question I had to answer: what should those seconds after Pay do for the person watching?" as="p" className="mt-16 text-white text-2xl md:text-[34px] font-semibold leading-[1.15] tracking-tight max-w-3xl" />
         </section>
 
-        {/* ── 03 INSIGHTS ── */}
-        <ChapterTitle chapter={CHAPTERS[2]} tone="teal" />
-        <section id="insight" className="mb-32 scroll-mt-24">
-          <PinnedSteps steps={INSIGHT_STEPS} accent={ACCENT} label="Insights" />
+        {/* ── 03 WHY ── */}
+        <ChapterTitle chapter={at('why')} tone="teal" />
+        <section id="why" className="mb-32 scroll-mt-24">
+          <ProblemSteps steps={INSIGHT_STEPS} accent={ACCENT} label="Why it happens" />
         </section>
 
-        {/* ── 04 STANDARDS ── */}
-        <ChapterTitle chapter={CHAPTERS[3]} />
-        <section id="standards" className="mb-32 scroll-mt-24">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 mb-20">
-            {STANDARDS.map((s, i) => (
-              <motion.div
-                key={s.t}
-                {...reveal}
-                transition={{ ...reveal.transition, delay: i * 0.05 }}
-                className="rounded-[24px] border border-white/5 bg-[#0D0D0D] p-7"
-              >
-                <span className="block w-8 h-[2px] rounded-full mb-6" style={{ background: ACCENT }} />
-                <p className="text-white text-lg font-bold tracking-tight mb-2">{s.t}</p>
-                <p className="text-white/50 text-sm leading-relaxed">{s.d}</p>
-              </motion.div>
-            ))}
-          </div>
-
-          <Eyebrow>Managing expectations, beat by beat</Eyebrow>
-          <ol className="grid grid-cols-2 md:grid-cols-6 gap-px rounded-2xl overflow-hidden border border-white/10 bg-white/10">
-            {TIMELINE.map((b, i) => (
-              <motion.li
-                key={b.t}
-                {...reveal}
-                transition={{ ...reveal.transition, delay: i * 0.05 }}
-                className="bg-[#0D0D0D] p-5"
-              >
-                <span className="block font-mono text-xs mb-3" style={{ color: ACCENT }}>
-                  {b.at}
-                </span>
-                <span className="block text-white text-sm font-bold mb-1">{b.t}</span>
-                <span className="block text-white/45 text-xs leading-relaxed">{b.d}</span>
-              </motion.li>
-            ))}
-          </ol>
-
+        {/* ── 04 PROCESS ── */}
+        <ChapterTitle chapter={at('process')} />
+        <section id="process" className="mb-32 scroll-mt-24">
+          <ProblemSteps steps={PROCESS} accent={ACCENT} label="The process, step by step" />
         </section>
 
-        {/* ── 05 SCREENS ── */}
-        <ChapterTitle chapter={CHAPTERS[4]} />
-      </div>
-      <section id="screens" className="mb-32 scroll-mt-24">
-        <MarqueeGallery columns={SCREENS} aspect={440 / 956} label="Every Order placed state, scrolling in columns" />
-      </section>
-      <div className="max-w-5xl mx-auto px-6 pb-24">
-        {/* ── 06 USE CASES ── */}
-        <ChapterTitle chapter={CHAPTERS[5]} />
-        <section id="cases" className="mb-32 scroll-mt-24">
+        {/* ── 05 SOLUTION ── */}
+        <ChapterTitle chapter={at('solution')} />
+        <section id="solution" className="mb-32 scroll-mt-24">
           <UseCaseExplorer
             cases={USE_CASES}
             accent={ACCENT}
@@ -352,11 +325,7 @@ export function FreshOrderPlacedCaseStudy({ onBack, onNext }: CaseStudyComponent
               c.live ? <LoopingPhone width={290} only="placing" /> : <FreshPhone state={c.state} width={290} />
             }
           />
-        </section>
-
-        {/* ── 07 MOTION ── */}
-        <ChapterTitle chapter={CHAPTERS[6]} />
-        <section id="motion" className="mb-32 scroll-mt-24">
+          <p className="mb-6 mt-24 text-white text-2xl md:text-[34px] font-semibold leading-[1.15] tracking-tight">Try the five seconds yourself.</p>
           {/* framed as a playground, so it reads as something to try before anyone taps */}
           <motion.div {...reveal} className="rounded-[28px] border border-white/10 bg-[#111214] overflow-hidden">
             <div className="flex items-center justify-between gap-4 px-5 md:px-7 py-4 border-b border-white/[0.06]">
@@ -375,8 +344,21 @@ export function FreshOrderPlacedCaseStudy({ onBack, onNext }: CaseStudyComponent
           </motion.div>
         </section>
 
+        {/* ── 06 WHY THIS ── */}
+        <ChapterTitle chapter={at('why-this')} />
+        <section id="why-this" className="mb-32 scroll-mt-24">
+          <PinnedCompare items={PAIRS} accent={ACCENT} aspect={440 / 956} device="phone" label="Change" />
+        </section>
+
+        {/* ── 07 SCREENS ── */}
+        <ChapterTitle chapter={at('screens')} />
+      </div>
+      <section id="screens" className="mb-32 scroll-mt-24">
+        <MarqueeGallery columns={SCREENS} aspect={440 / 956} label="Every Order placed state, scrolling in columns" />
+      </section>
+      <div className="max-w-5xl mx-auto px-6 pb-24">
         {/* ── 08 IMPACT ── */}
-        <ChapterTitle chapter={CHAPTERS[7]} />
+        <ChapterTitle chapter={at('impact')} />
         <section id="impact" className="mb-16 scroll-mt-24">
           <LeadStats lead={SHIPPED[0]} note="What shipped." rest={SHIPPED.slice(1)} accent={ACCENT} />
 

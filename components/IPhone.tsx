@@ -17,6 +17,21 @@ const SRC: Record<IPhoneFinish, string> = {
   'deep-blue': '/images/devices/iphone-17-pro-deep-blue.webp',
 };
 
+/** only the bezel, laid over a parent that is the screen itself */
+export function Bezel({ finish = 'silver', className = '' }: { finish?: IPhoneFinish; className?: string }) {
+  const at = (v: number, of: number) => `${(v / of) * 100}%`;
+  return (
+    <img
+      src={SRC[finish]}
+      alt=""
+      aria-hidden
+      draggable={false}
+      className={`pointer-events-none absolute max-w-none select-none ${className}`}
+      style={{ left: at(-SCREEN.x, SCREEN.w), top: at(-SCREEN.y, SCREEN.h), width: at(ART_W, SCREEN.w), height: at(ART_H, SCREEN.h) }}
+    />
+  );
+}
+
 /** the screen's width for a given phone width */
 export const iphoneScreenW = (width: number) => (width * SCREEN.w) / ART_W;
 /** phone width for a given height */

@@ -21,6 +21,7 @@ import {
   Repeat,
   Search,
   ShoppingCart,
+  Tag,
   Truck,
   User,
   Zap,
@@ -41,7 +42,10 @@ export type SaryState =
   | 'routine'
   | 'deals'
   | 'offers'
-  | 'supermarket';
+  | 'supermarket'
+  | 'foryou'
+  | 'coupon'
+  | 'brands';
 
 const IMG = '/images/case-studies/sary';
 const W = 390;
@@ -168,6 +172,24 @@ export function SaryPhone({
             <Nav on="Discover" />
           </>
         )}
+        {state === 'foryou' && (
+          <>
+            <ForYouScreen />
+            <Nav on="Discover" />
+          </>
+        )}
+        {state === 'coupon' && (
+          <>
+            <CouponScreen />
+            <Nav on="Home" />
+          </>
+        )}
+        {state === 'brands' && (
+          <>
+            <BrandsScreen />
+            <Nav on="Discover" />
+          </>
+        )}
         {state === 'offers' && (
           <>
             <OffersScreen />
@@ -215,6 +237,9 @@ const LABELS: Record<SaryState, string> = {
   routine: 'Weekly reminder turned on for Sundays',
   supermarket: 'Supermarket aisle: brands, favourite aisles and two running offers',
   offers: 'Offers: cashback, brand launches, seasonal deals and coupon codes, filtered by type',
+  foryou: 'Discover, with sections built from this store’s own orders',
+  coupon: 'Offers: one tap applies an offer and the basket confirms it',
+  brands: 'Snacks aisle: each brand shows how many products it has',
   deals: 'Discover tab: a campaign carousel, shop by business, and sponsored products for cafés',
 };
 
@@ -1691,6 +1716,311 @@ function OffersScreen() {
             alt={b.alt}
             style={{ width: SLIDE_W, height: SLIDE_W * (540 / 1140), borderRadius: 16, boxShadow: e1, display: 'block' }}
           />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+
+/* ── The usability report's three fixes ──────────────
+   Ahmad's catalogue designs (Figma, "Main Catalogue Hub Sections"), set in
+   English in this prototype's own components. The report film drives them
+   with CSS variables: --y scrolls Discover, --ok applies the offer, and
+   --spot-b lights the part that answers the finding. */
+const RPT = '/images/case-studies/sary-report/en';
+
+/* the light on the part being talked about; everything else on the phone goes dark */
+const Lit = ({ on = '--spot-b', pad = 8 }: { on?: string; pad?: number }) => (
+  <span
+    aria-hidden
+    style={{ position: 'absolute', inset: -pad, borderRadius: 20, border: '2px solid #F2BE6E', boxShadow: '0 0 0 1400px rgba(6,10,16,.5)', opacity: `var(${on}, 0)`, zIndex: 40, pointerEvents: 'none' }}
+  />
+);
+
+const Pills = ({ items }: { items: string[] }) => (
+  <div style={{ ...row, gap: 8, padding: '0 16px 16px', overflow: 'hidden' }}>
+    {items.map((c, i) => (
+      <span key={c} style={{ flex: 'none', height: 34, padding: '0 14px', borderRadius: 999, display: 'grid', placeItems: 'center', font: `700 13px ${ui}`, background: i ? '#fff' : S.navy, color: i ? S.sub : '#fff', boxShadow: i ? e1 : 'none' }}>
+        {c}
+      </span>
+    ))}
+  </div>
+);
+
+/* a heading without the "View all" pill */
+const Head2 = ({ t, s, end }: { t: string; s: string; end?: ReactNode }) => (
+  <div style={{ ...row, gap: 12, padding: '0 16px' }}>
+    <div style={{ flex: 1 }}>
+      <h4 style={{ font: `700 19px/1.25 ${display}`, margin: 0 }}>{t}</h4>
+      <p style={{ margin: '2px 0 0', color: S.sub, fontWeight: 500 }}>{s}</p>
+    </div>
+    {end}
+  </div>
+);
+
+/* Discover: sections that only this store gets */
+const OFTEN: [Sku, string][] = [['milk', 'Every week'], ['eggs', 'Every week'], ['nes', 'Every 2 weeks']];
+const BECAUSE: (CatP & { why: string })[] = [
+  { img: `${CAT}/monin-caramel.webp`, n: 'Monin Caramel Syrup', k: '700 ml', p: 'SAR 41.40', was: 'SAR 51.75', off: '20%', why: 'Goes with Nescafé Gold' },
+  { img: `${IMG}/yog.webp`, n: 'Almarai Greek Yogurt', k: '24 x 160 g', p: 'SAR 52.80', why: 'You buy Almarai milk' },
+  { img: `${CAT}/pepsi.webp`, n: 'Pepsi Can 330 ml', k: '30 cans', p: 'SAR 54.00', why: 'You buy Coca-Cola' },
+];
+const FORYOU_RUN = 300; // how far Discover scrolls to bring the second section up
+
+function ForYouScreen() {
+  return (
+    <>
+      <div style={{ position: 'absolute', left: 0, right: 0, top: 0, paddingTop: 168, transform: `translateY(calc(var(--y, 0) * -${FORYOU_RUN}px))` }}>
+        <Pills items={['For you', 'Offers', 'Brands', 'New in']} />
+        <SecHead t="You order these often" s="From your last 6 orders" />
+        <div style={{ display: 'flex', gap: 14, padding: '14px 16px 24px', overflow: 'hidden' }}>
+          {OFTEN.map(([id, every]) => (
+            <div key={id} style={{ flex: 'none', width: 136, display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <div style={{ position: 'relative', width: 136, height: 136, borderRadius: 16, background: '#fff', boxShadow: e1, display: 'grid', placeItems: 'center' }}>
+                <img src={`${IMG}/${id}.webp`} alt="" style={{ maxWidth: 104, maxHeight: 104, objectFit: 'contain' }} />
+                <span style={{ position: 'absolute', right: 10, bottom: 10, width: 32, height: 32, borderRadius: 10, background: '#fff', color: S.navy9, display: 'grid', placeItems: 'center', boxShadow: e2 }}>
+                  <Plus size={20} strokeWidth={1.5} />
+                </span>
+              </div>
+              <Chip tone="i" icon={<Repeat size={12} strokeWidth={2} />}>
+                {every}
+              </Chip>
+              <div>
+                <div style={{ font: `500 14px/20px ${ui}`, color: S.txt, height: 40, overflow: 'hidden' }}>{P[id].n}</div>
+                <div style={{ font: `500 13px/18px ${ui}`, color: S.meta }}>{P[id].k}</div>
+                <b style={{ display: 'block', font: `800 14px/18px ${ui}`, marginTop: 4 }}>{P[id].p}</b>
+              </div>
+            </div>
+          ))}
+        </div>
+        {/* the section the report asked for: each pick says which order it comes from */}
+        <div style={{ position: 'relative', paddingBottom: 6 }}>
+          <Lit pad={0} />
+          <div style={{ padding: '12px 0 0' }}>
+            <Head2 t="Because you bought it before" s="Each pick comes from one of your orders" />
+          </div>
+          <div style={{ display: 'flex', gap: 12, padding: '14px 16px 12px', overflow: 'hidden' }}>
+            {BECAUSE.map((p) => (
+              <div key={p.n} style={{ flex: 'none', width: 148 }}>
+                <div style={{ position: 'relative', height: 124, borderRadius: 16, background: S.surf, boxShadow: e1, display: 'grid', placeItems: 'center' }}>
+                  <img src={p.img} alt="" style={{ maxWidth: 92, maxHeight: 92, objectFit: 'contain' }} />
+                  {p.off && <span style={{ position: 'absolute', top: 8, left: 8, font: `800 11px/1 ${ui}`, color: '#fff', background: S.red, borderRadius: 6, padding: '4px 6px' }}>-{p.off}</span>}
+                  <span style={{ position: 'absolute', bottom: 8, right: 8, width: 32, height: 32, borderRadius: 10, background: '#fff', boxShadow: e1, display: 'grid', placeItems: 'center', color: S.navy }}>
+                    <Plus size={18} strokeWidth={2} />
+                  </span>
+                </div>
+                <div style={{ ...row, gap: 5, marginTop: 10, font: `700 12px/16px ${ui}`, color: S.mintInk, whiteSpace: 'nowrap' }}>
+                  <Repeat size={12} strokeWidth={2.25} />
+                  {p.why}
+                </div>
+                <div style={{ font: `600 14px/20px ${ui}`, color: S.txt, marginTop: 4, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.n}</div>
+                <div style={{ font: `500 12px/16px ${ui}`, color: S.meta }}>{p.k}</div>
+                <div style={{ ...row, gap: 6, marginTop: 4 }}>
+                  <b style={{ font: `800 14px/18px ${ui}`, color: S.ink }}>{p.p}</b>
+                  {p.was && <s style={{ font: `500 12px/16px ${ui}`, color: S.faint }}>{p.was}</s>}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+        <div style={{ height: 22 }} />
+        <SecHead t="Brands you buy" s="5 of 29 brands" />
+        <div style={{ display: 'flex', gap: 12, padding: '14px 16px 18px', overflow: 'hidden' }}>
+          {([['Almarai', `${RPT}/l-almarai.webp`], ['Nescafé', `${RPT}/l-nescafe.webp`], ...BRANDS.slice(0, 3)] as [string, string][]).map(([l, src]) => (
+            <div key={l} style={{ flex: 'none', width: 62, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
+              <span style={{ width: 62, height: 62, borderRadius: '50%', background: '#fff', boxShadow: e1, display: 'grid', placeItems: 'center', overflow: 'hidden' }}>
+                <img src={src} alt="" style={{ width: 50, height: 50, objectFit: 'contain', borderRadius: '50%' }} />
+              </span>
+              <span style={{ font: `600 12px/16px ${ui}`, color: S.txt, whiteSpace: 'nowrap' }}>{l}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+      {/* the bars above and below the scrolling page go dark with it */}
+      {[{ top: 0, height: 168 }, { bottom: 0, height: 96, borderRadius: '24px 24px 0 0' }].map((at, i) => (
+        <span key={i} aria-hidden style={{ position: 'absolute', left: 0, right: 0, ...at, background: 'rgba(6,10,16,.5)', opacity: 'var(--spot-b, 0)', zIndex: 23 }} />
+      ))}
+      <div style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 168, background: '#fff', zIndex: 5 }}>
+        <div style={{ ...row, gap: 12, padding: '58px 16px 10px' }}>
+          <h3 style={{ font: `700 22px/1.2 ${display}`, margin: 0, flex: 1 }}>Discover</h3>
+          <CartIcon n={3} />
+        </div>
+        <div style={{ margin: '0 16px', height: 48, borderRadius: 14, background: '#F8F8F9', ...row, padding: '0 14px', color: S.meta, fontWeight: 500 }}>
+          <Search size={20} strokeWidth={1.5} />
+          Search 4,000+ products
+        </div>
+      </div>
+    </>
+  );
+}
+
+/* Offers: one tap applies it, and both the card and the basket say so */
+const off = 'calc(1 - var(--ok, 0))';
+const on = 'var(--ok, 0)';
+/* Sary's own partner-offer widget (Figma, "Promocodes"): a tinted ticket in the offer's colour,
+   the value in that colour, a perforation, and Activate underneath. One tap turns it to Activated */
+const TICKET_W = 150;
+const TONES = {
+  teal: { bg: '#E4F5F3', line: '#25BFB0', ink: '#0B8A7E' },
+  green: { bg: '#E9F4E7', line: '#46AE5C', ink: '#2A8A42' },
+  red: { bg: '#FDEBE8', line: '#F0604C', ink: '#D23A26' },
+};
+function Ticket({ tone, icon, t, s: sub, live }: { tone: keyof typeof TONES; icon: ReactNode; t: string; s: string; live?: boolean }) {
+  const c = TONES[tone];
+  const foot = { position: 'absolute', left: 0, right: 0, bottom: 0, height: 44, ...row, gap: 6, justifyContent: 'center', font: `700 14px/1 ${ui}`, color: S.navy } as const;
+  const notch = (side: 'left' | 'right') => <span style={{ position: 'absolute', bottom: 34, [side]: -11, width: 20, height: 20, borderRadius: '50%', background: '#fff', border: `1.5px solid ${c.line}` }} />;
+  return (
+    <div style={{ position: 'relative', flex: 'none', width: TICKET_W, height: 170 }}>
+      {live && <Lit pad={6} />}
+      <div style={{ position: 'absolute', inset: 0, borderRadius: 14, overflow: 'hidden' }}>
+        <div style={{ position: 'absolute', inset: 0, borderRadius: 14, background: c.bg, border: `1.5px solid ${c.line}` }} />
+        <div style={{ position: 'relative', padding: '14px 10px 0', textAlign: 'center' }}>
+          <span style={{ width: 52, height: 52, borderRadius: '50%', display: 'grid', margin: '0 auto', placeItems: 'center', overflow: 'hidden', background: tone === 'teal' ? c.line : '#fff', color: '#fff' }}>{icon}</span>
+          <b style={{ display: 'block', font: `700 18px/22px ${display}`, color: c.ink, marginTop: 8, whiteSpace: 'nowrap' }}>{t}</b>
+          <span style={{ display: 'block', font: `500 12px/16px ${ui}`, color: S.txt, marginTop: 2, whiteSpace: 'nowrap' }}>{sub}</span>
+        </div>
+        <span style={{ position: 'absolute', left: 16, right: 16, bottom: 44, borderTop: '1.5px dashed rgba(26,42,68,.2)' }} />
+        {notch('left')}
+        {notch('right')}
+        <span style={{ ...foot, opacity: live ? off : 1 }}>
+          <span style={{ width: 18, height: 18, borderRadius: '50%', background: S.navy, color: '#fff', display: 'grid', placeItems: 'center' }}>
+            <Plus size={13} strokeWidth={3} />
+          </span>
+          Activate
+        </span>
+        {live && (
+          <span style={{ ...foot, opacity: on }}>
+            <span style={{ width: 18, height: 18, borderRadius: '50%', background: S.navy, color: '#fff', display: 'grid', placeItems: 'center' }}>
+              <Check size={12} strokeWidth={3.5} />
+            </span>
+            Activated
+          </span>
+        )}
+      </div>
+    </div>
+  );
+}
+
+const PRINGLES: [string, string, string, string, string?][] = [
+  ['Pringles Original', `${RPT}/pringles.webp`, 'SAR 90.20', 'SAR 15.03 each', 'SAR 112.75'],
+  ['Pringles Cheese', `${RPT}/p3.webp`, 'SAR 112.75', 'SAR 18.79 each'],
+  ['Pringles Paprika', `${RPT}/p5.webp`, 'SAR 90.20', 'SAR 15.03 each', 'SAR 112.75'],
+];
+function SnackRow({ n, src, p, each, was }: { n: string; src: string; p: string; each: string; was?: string }) {
+  return (
+    <div style={{ ...row, gap: 12, padding: '12px 0', borderBottom: `1px solid ${S.hair}` }}>
+      <span style={{ position: 'relative', flex: 'none', width: 64, height: 64, borderRadius: 12, background: S.surf, boxShadow: e1, display: 'grid', placeItems: 'center' }}>
+        <img src={src} alt="" style={{ maxWidth: 44, maxHeight: 52, objectFit: 'contain', mixBlendMode: 'multiply' }} />
+        {was && <span style={{ position: 'absolute', top: -5, left: -5, font: `800 10px/1 ${ui}`, color: '#fff', background: S.red, borderRadius: 6, padding: '4px 5px' }}>-20%</span>}
+      </span>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ font: `600 14px/20px ${ui}`, color: S.txt }}>{n}</div>
+        <div style={{ font: `500 12px/16px ${ui}`, color: S.meta }}>Carton · 6 cans · {each}</div>
+        <div style={{ ...row, gap: 6, marginTop: 2 }}>
+          <b style={{ font: `800 14px/18px ${ui}` }}>{p}</b>
+          {was && <s style={{ font: `500 12px/16px ${ui}`, color: S.faint }}>{was}</s>}
+        </div>
+      </div>
+      <span style={{ flex: 'none', width: 40, height: 40, borderRadius: 12, background: S.tonal, color: S.navy, display: 'grid', placeItems: 'center' }}>
+        <Plus size={20} strokeWidth={2} />
+      </span>
+    </div>
+  );
+}
+
+
+function CouponScreen() {
+  const line = { position: 'absolute', left: 0, top: 0, ...row, gap: 4, font: `700 12px/16px ${ui}`, whiteSpace: 'nowrap' } as const;
+  const sum = { position: 'absolute', left: 0, top: 0, font: `700 16px/22px ${ui}`, whiteSpace: 'nowrap' } as const;
+  return (
+    <div style={{ paddingTop: 50 }}>
+      <div style={{ ...row, gap: 12, padding: '8px 16px 14px' }}>
+        <span style={{ width: 32, height: 32, display: 'grid', placeItems: 'center' }}>
+          <ArrowLeft size={24} strokeWidth={1.5} />
+        </span>
+        <h3 style={{ font: `700 19px/1.2 ${display}`, margin: 0, flex: 1 }}>Offers</h3>
+        <CartIcon n={3} />
+      </div>
+      <Pills items={['For this order 3', 'Cashback', 'Brands', 'Seasonal']} />
+      <Head2 t="Offers from our partners" s="3 fit what’s in your basket" />
+      <div style={{ display: 'flex', gap: 10, padding: '14px 16px 0' }}>
+        <Ticket live tone="teal" icon={<Truck size={26} strokeWidth={1.75} />} t="Free delivery" s="On this whole order" />
+        <Ticket tone="green" icon={<img src={`${RPT}/l-tang.webp`} alt="" style={{ width: 52, height: 52 }} />} t="20% off" s="All Tang drink mixes" />
+        <Ticket tone="red" icon={<img src={`${RPT}/l-pringles.webp`} alt="" style={{ width: 52, height: 52 }} />} t="20% off" s="Pringles cartons" />
+      </div>
+      {/* the same fold shows what an offer buys */}
+      <div style={{ padding: '22px 0 0' }}>
+        <Head2 t="In these offers" s="20% off Pringles cartons" />
+        <div style={{ display: 'flex', gap: 10, padding: '12px 16px 0', overflow: 'hidden' }}>
+          {PRINGLES.filter((x) => x[4]).concat(PRINGLES.filter((x) => !x[4])).map(([n, img, p, , was]) => (
+            <CatCard key={n} img={img} n={n} k="Carton · 6 cans" p={p} was={was?.replace('SAR ', '')} off={was && '20%'} w={128} />
+          ))}
+        </div>
+      </div>
+      {/* Sary's own cart bar and button: the total and the delivery line answer the tap */}
+      <div style={{ position: 'absolute', left: 0, right: 0, bottom: 84, background: '#fff', borderRadius: '24px 24px 0 0', boxShadow: esheet, padding: '14px 16px 26px', ...row, gap: 12, zIndex: 21 }}>
+        <div style={{ flex: 1 }}>
+          <span style={{ position: 'relative', display: 'block', height: 22 }}>
+            <b style={{ ...sum, opacity: off }}>3 items · SAR 153.95</b>
+            <b style={{ ...sum, opacity: on }}>3 items · SAR 128.95</b>
+          </span>
+          <span style={{ position: 'relative', display: 'block', height: 16 }}>
+            <span style={{ ...line, color: S.sub, opacity: off }}>
+              <Truck size={14} strokeWidth={1.5} />
+              Delivery SAR 25.00
+            </span>
+            <span style={{ ...line, color: S.ok, opacity: on }}>
+              <Truck size={14} strokeWidth={1.5} />
+              Free delivery unlocked
+            </span>
+          </span>
+        </div>
+        <Btn style={{ height: 48 }}>View cart</Btn>
+      </div>
+    </div>
+  );
+}
+
+/* Snacks: a brand is only listed when it has something to buy, and says how much */
+const SNACK_BRANDS: [string, string, number][] = [
+  ['Pringles', `${RPT}/l-pringles.webp`, 8],
+  ['McVitie’s', `${RPT}/l-mcvities.webp`, 8],
+  ['Lay’s', `${RPT}/l-lays.webp`, 8],
+  ['Tang', `${RPT}/l-tang.webp`, 5],
+];
+
+function BrandsScreen() {
+  return (
+    <div>
+      <TopBar title="Snacks" />
+      <Pills items={['All 29', 'Chips 16', 'Biscuits 8', 'Drinks 5']} />
+      <Head2 t="Shop by brand" s="4 brands with products in stock" />
+      <div style={{ position: 'relative', margin: '14px 16px 0' }}>
+        <Lit />
+        <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+          {([['All', '', 29], ...SNACK_BRANDS] as [string, string, number][]).map(([l, src, n], i) => (
+            <div key={l} style={{ flex: 'none', width: 66, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+              <span style={{ width: 62, height: 62, borderRadius: '50%', background: i ? '#fff' : S.tonal, boxShadow: i === 1 ? `0 0 0 2px ${S.navy}` : e1, display: 'grid', placeItems: 'center', overflow: 'hidden', color: S.navy }}>
+                {src ? <img src={src} alt="" style={{ width: 54, height: 54, objectFit: 'contain', borderRadius: '50%' }} /> : <Package size={24} strokeWidth={1.5} />}
+              </span>
+              <span style={{ font: `${i === 1 ? 700 : 600} 12px/16px ${ui}`, color: i === 1 ? S.navy : S.txt, whiteSpace: 'nowrap', marginTop: 8 }}>{l}</span>
+              <span style={{ font: `500 11px/14px ${ui}`, color: i === 1 ? S.navy : S.meta, whiteSpace: 'nowrap' }}>{n} products</span>
+            </div>
+          ))}
+        </div>
+      </div>
+      <div style={{ ...row, gap: 8, margin: '18px 16px 0', padding: '10px 12px', borderRadius: 12, background: S.surf, font: `500 12px/16px ${ui}`, color: S.sub }}>
+        <Info size={16} strokeWidth={1.75} />
+        <span style={{ flex: 1 }}>2 out-of-stock brands are hidden</span>
+        <b style={{ font: `700 12px/16px ${ui}`, color: S.navy }}>Notify me</b>
+      </div>
+      <div style={{ padding: '20px 16px 0' }}>
+        <h4 style={{ font: `700 19px/1.25 ${display}`, margin: 0 }}>
+          Pringles <span style={{ font: `500 14px/1 ${ui}`, color: S.sub }}>· 8 products</span>
+        </h4>
+        {PRINGLES.map(([n, src, p, each, was]) => (
+          <SnackRow key={n} n={n} src={src} p={p} each={each} was={was} />
         ))}
       </div>
     </div>

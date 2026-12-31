@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { memo, useMemo, useReducer, useRef } from 'react';
 import { Check, ChevronLeft, ChevronsRight, Headset, Map as MapIcon, Navigation, RotateCcw, Store, X } from 'lucide-react';
-import { approach, clamp, Finger, LiveProps, SH, Stage, useFocus, useFrames } from './LiveKit';
+import { approach, clamp, Finger, LiveProps, SH, Stage, useFocus, useFrames, usePageScrolling, useScrub } from './LiveKit';
 
 /* ── Sary driver app: the trip, live ─────────────────
    Built from the Go to customer, Cart and Skip screens. It opens on
@@ -95,7 +95,7 @@ function rng(seed: number) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
-const MapArt = memo(function MapArt() {
+const MapArt = memo(function MapArt({ east }: { east: boolean }) {
   const blocks = useMemo(() => {
     const r = rng(11);
     const out: { x: number; y: number; w: number; h: number }[] = [];
@@ -128,7 +128,7 @@ const MapArt = memo(function MapArt() {
       <g fontFamily={FONT} fontSize={14} fill="#8D919C" stroke="#EDEEF1" strokeWidth={4} paintOrder="stroke" textAnchor="middle">
         {Object.entries(NAMES_X).map(([x, n]) =>
           [320, 880, 1280].map((y) => (
-            <text key={n + y} transform={`translate(${+x - 22} ${y}) rotate(-90)`}>
+            <text key={n + y} transform={`translate(${+x - 22} ${y}) rotate(${east ? 90 : -90})`}>
               {n}
             </text>
           )),
@@ -159,9 +159,9 @@ type Tab = 'delivery' | 'cart' | 'payment';
 const P = 900;
 const HOME_CAM = { cx: 612, cy: 960, th: 0, zoom: 0.62, tilt: 0, ay: 405 };
 
-export function LiveRoute({ playing, still, onFocus }: LiveProps) {
+export function LiveRoute({ playing, still, onFocus, scrub }: LiveProps) {
   const [, render] = useReducer((x: number) => x + 1, 0);
-  const s = useRef({
+  const first = () => ({
     phase: 'ready' as Phase,
     t: 0,
     tab: 'delivery' as Tab,
@@ -186,7 +186,8 @@ export function LiveRoute({ playing, still, onFocus }: LiveProps) {
     skipPeek: false,
     finger: null as { x: number; y: number } | null,
     press: false,
-  }).current;
+  });
+  const s = useRef(first()).current;
 
   const user = () => {
     s.auto = false;
@@ -196,7 +197,7 @@ export function LiveRoute({ playing, still, onFocus }: LiveProps) {
   const restart = () => Object.assign(s, { phase: 'reset', t: 0, swapped: false });
   const go = (x: number, y: number) => (s.finger = { x, y });
 
-  useFrames(playing, (dt) => {
+  const tick = (dt: number) => {
     s.t += dt;
     s.idle += dt;
     s.press = false;
@@ -336,7 +337,32 @@ export function LiveRoute({ playing, still, onFocus }: LiveProps) {
       s.pan.x = approach(s.pan.x, 0, 4, dt);
       s.pan.y = approach(s.pan.y, 0, 4, dt);
     }
+  };
+  useFrames(playing && !scrub, (dt) => {
+    tick(dt);
     render();
+  });
+  /* on the scroll it goes straight from start to handover, without the skip
+     detour. How long that takes comes from running it once. */
+  /* the map keeps its drawn picture while the page moves, and is drawn sharp
+     again once it rests */
+  const moving = usePageScrolling() && !!scrub;
+  const reset = () => Object.assign(s, first(), { auto: true, skipPeek: true });
+  const length = useRef(0);
+  useScrub(scrub, {
+    reset,
+    step: tick,
+    render,
+    seconds: (p) => {
+      if (!length.current) {
+        reset();
+        let n = 0;
+        while (s.phase !== 'done' && n < 60 * 60) (tick(1 / 60), n++);
+        length.current = n / 60 + 1.2;
+        reset();
+      }
+      return 0.6 + p * (length.current - 0.6);
+    },
   });
 
   /* projection, the same maths as the CSS transform on the map */
@@ -632,7 +658,7 @@ export function LiveRoute({ playing, still, onFocus }: LiveProps) {
   }
 
   return (
-    <Stage bg={NAVY}>
+    <Stage bg={NAVY} finish="deep-blue">
       {(scale) => {
         k.current = scale;
         return (
@@ -646,8 +672,9 @@ export function LiveRoute({ playing, still, onFocus }: LiveProps) {
               onPointerUp={mapUp}
               onPointerCancel={mapUp}
             >
-              <div className="absolute left-0 top-0" style={{ transformOrigin: '0 0', transform: `translate(${ax}px, ${ay}px) rotateX(${c.tilt}deg) rotate(${-c.th}deg) scale(${c.zoom}) translate(${-c.cx}px, ${-c.cy}px)` }}>
-                <MapArt />
+              <div className="absolute left-0 top-0" style={{ transformOrigin: '0 0', willChange: moving ? 'transform' : undefined, transform: `translate(${ax}px, ${ay}px) rotateX(${c.tilt}deg) rotate(${-c.th}deg) scale(${c.zoom}) translate(${-c.cx}px, ${-c.cy}px)` }}>
+                {/* street names turn over when the van heads east, so none reads upside down */}
+                <MapArt east={c.th > 45} />
                 <svg className="absolute" style={{ left: G0, top: G0, overflow: 'visible' }} width={G1 - G0} height={G1 - G0} viewBox={`${G0} ${G0} ${G1 - G0} ${G1 - G0}`}>
                   {ready ? (
                     <circle cx={STORE[0]} cy={STORE[1]} r={120} fill="rgba(245,184,0,0.2)" stroke={YELLOW} strokeWidth={4} strokeDasharray="14 10" />
@@ -680,7 +707,7 @@ export function LiveRoute({ playing, still, onFocus }: LiveProps) {
                 </span>
               </div>
             ) : (
-              <div className="pointer-events-none absolute z-[5] flex items-center gap-2 rounded-full bg-white py-1.5 pe-4 ps-1.5 shadow-[0_8px_18px_rgba(20,26,51,0.2)]" style={{ left: store.x, top: storeTop, transform: 'translate(-50%, -110%)' }}>
+              <div className="pointer-events-none absolute z-[5] flex items-center gap-2 whitespace-nowrap rounded-full bg-white py-1.5 pe-4 ps-1.5 shadow-[0_8px_18px_rgba(20,26,51,0.2)]" style={{ left: store.x, top: storeTop, transform: 'translate(-50%, -110%)' }}>
                 <span className="grid h-8 w-8 place-items-center rounded-full" style={{ background: there ? GREEN : '#22B573' }}>
                   <Store size={16} color="#fff" />
                 </span>
@@ -712,10 +739,16 @@ export function LiveRoute({ playing, still, onFocus }: LiveProps) {
 
             {s.fade > 0 && <div className="pointer-events-none absolute inset-0 z-[60] bg-[#EDEEF1]" style={{ opacity: s.fade }} />}
 
-            {/* status bar */}
-            <div className="pointer-events-none absolute inset-x-0 top-0 z-[20] flex h-[44px] items-center justify-between px-7 text-[15px] font-semibold text-[#141A33]">
+            {/* status bar, over a haze so the map never runs through it */}
+            <div className="pointer-events-none absolute inset-x-0 top-0 z-[19] h-[96px]" style={{ background: 'linear-gradient(#EDEEF1 42%, rgba(237,238,241,0))' }} />
+            <div className="pointer-events-none absolute inset-x-0 top-0 z-[20] flex h-[48px] items-center justify-between px-9 text-[15px] font-semibold text-[#141A33]">
               <span>9:41</span>
-              <span className="h-[11px] w-[22px] rounded-[3px] border-2 border-[#141A33]" />
+              <svg width="62" height="14" viewBox="0 0 62 14" fill={INK} aria-hidden>
+                <path d="M8 12.6 0.6 4.2a11 11 0 0 1 14.8 0Z" />
+                <path d="M34 1v12H21.5Z" />
+                <rect x="41" y="1.5" width="17" height="11" rx="3" />
+                <rect x="59" y="5" width="2" height="4" rx="1" />
+              </svg>
             </div>
 
             {/* order header with tabs */}
@@ -735,7 +768,7 @@ export function LiveRoute({ playing, still, onFocus }: LiveProps) {
               <div className="mt-2 grid h-[40px] grid-cols-3">
                 {(['delivery', 'cart', 'payment'] as Tab[]).map((t) => (
                   <button key={t} type="button" onClick={act(() => (s.tab = t))} className="relative flex items-center justify-center gap-1.5 text-[15px] font-medium" style={{ color: s.tab === t ? '#fff' : '#4A5070' }}>
-                    {s.tab === t && <motion.span layoutId="sary-tab" className="absolute inset-0 rounded-[12px]" style={{ background: NAVY }} transition={{ type: 'spring', stiffness: 420, damping: 34 }} />}
+                    {s.tab === t && <motion.span layoutId="sary-tab" layoutDependency={s.tab} className="absolute inset-0 rounded-[12px]" style={{ background: NAVY }} transition={{ type: 'spring', stiffness: 420, damping: 34 }} />}
                     <span className="relative capitalize">{t}</span>
                     {t === 'cart' && (
                       <span className="relative grid h-5 min-w-5 place-items-center rounded-full px-1 text-[11px] font-semibold" style={{ background: s.tab === t ? YELLOW : LAV, color: NAVY }}>
@@ -752,13 +785,13 @@ export function LiveRoute({ playing, still, onFocus }: LiveProps) {
               </div>
             </div>
 
-            {/* bottom card */}
-            <motion.div layout transition={{ type: 'spring', stiffness: 300, damping: 32 }} className="absolute bottom-[14px] left-4 right-4 z-[20] overflow-hidden rounded-[26px] bg-white shadow-[0_-10px_34px_-16px_rgba(20,26,51,0.35)]" style={{ padding: PAD }}>
-              <AnimatePresence mode="popLayout" initial={false}>
-                <motion.div key={cardKey} layout="position" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.28 }}>
-                  {card}
-                </motion.div>
-              </AnimatePresence>
+            {/* bottom card. The scene draws every frame, so layout is measured only
+                when the card itself changes */}
+            <motion.div layout layoutDependency={cardKey} transition={{ type: 'spring', stiffness: 300, damping: 32 }} className="absolute bottom-[14px] left-4 right-4 z-[20] overflow-hidden rounded-[26px] bg-white shadow-[0_-10px_34px_-16px_rgba(20,26,51,0.35)]" style={{ padding: PAD }}>
+              {/* no exit animation: scrolled back and forth quickly, it could leave the card empty */}
+              <motion.div key={cardKey} layout="position" layoutDependency={cardKey} initial={{ opacity: 0.25, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.28 }}>
+                {card}
+              </motion.div>
             </motion.div>
 
             {/* skip sheet */}
@@ -792,7 +825,7 @@ export function LiveRoute({ playing, still, onFocus }: LiveProps) {
                         style={{ background: s.pick === i ? LAV : '#fff', boxShadow: s.pick === i ? `inset 0 0 0 2px ${NAVY}` : 'inset 0 0 0 1.5px #E6E8F0' }}
                       >
                         <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full" style={{ boxShadow: `inset 0 0 0 2px ${s.pick === i ? NAVY : '#C7CBDB'}` }}>
-                          {s.pick === i && <motion.span layoutId="sary-radio" className="h-3 w-3 rounded-full" style={{ background: NAVY }} />}
+                          {s.pick === i && <motion.span layoutId="sary-radio" layoutDependency={s.pick} className="h-3 w-3 rounded-full" style={{ background: NAVY }} />}
                         </span>
                         <span>
                           <span className="block text-[15.5px] font-semibold text-[#141A33]">{r.t}</span>

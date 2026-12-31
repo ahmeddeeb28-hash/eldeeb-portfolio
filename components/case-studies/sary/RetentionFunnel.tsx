@@ -91,13 +91,20 @@ function tone(mode: Mode, i: number) {
   return { fill: 'rgba(255,255,255,0.6)', ribbon: 'rgba(255,255,255,0.07)' };
 }
 
-export function RetentionFunnel() {
+/* `stage` hands the focus to the scroll and holds the funnel on Before:
+   the Why chapter walks the week without giving the answer away */
+export const FUNNEL_STAGES = STAGES.length;
+export function RetentionFunnel({ stage }: { stage?: number } = {}) {
+  const held = stage !== undefined;
   const box = useRef<HTMLDivElement>(null);
   const inView = useInView(box, { margin: '-25% 0px' });
   const reduced = useReducedMotion();
   const [mode, setMode] = useState<Mode>('before');
   const [focus, setFocus] = useState(GATE);
-  const [auto, setAuto] = useState(true);
+  const [auto, setAuto] = useState(!held);
+  useEffect(() => {
+    if (stage !== undefined) setFocus(stage);
+  }, [stage]);
   const [run, setRun] = useState(0);
 
   const taps = useMotionValue(39);
@@ -147,7 +154,7 @@ export function RetentionFunnel() {
           <p className="text-[15px] font-semibold text-white">A returning store’s week</p>
           <p className="text-[13px] text-white/45">Bar height shows where stores dropped off. Drawn, not to scale.</p>
         </div>
-        <div className="flex items-center gap-2">
+        {!held && <div className="flex items-center gap-2">
           <div className="relative inline-flex rounded-full bg-white/[0.06] p-1" role="group" aria-label="Before or with Buy Again">
             {(['before', 'after'] as const).map((m) => (
               <button
@@ -179,7 +186,7 @@ export function RetentionFunnel() {
           >
             <RotateCcw className="h-4 w-4" />
           </button>
-        </div>
+        </div>}
       </div>
 
       <div className="grid items-center gap-6 px-3 pb-6 pt-7 sm:px-6 lg:grid-cols-[minmax(0,1fr)_220px] lg:gap-8">

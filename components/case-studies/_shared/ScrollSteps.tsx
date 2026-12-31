@@ -23,7 +23,7 @@ function scrollParent(el: HTMLElement | null): HTMLElement | null {
   return null;
 }
 
-export function ScrollSteps({ steps, accent, label }: { steps: Step[]; accent: string; label: string }) {
+export function ScrollSteps({ steps, accent, label, control }: { steps: Step[]; accent: string; label: string; control?: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(0);
   const fill = useMotionValue(0);
@@ -101,7 +101,7 @@ export function ScrollSteps({ steps, accent, label }: { steps: Step[]; accent: s
                   >
                     <span aria-hidden className="md:hidden block h-1 w-full rounded-full transition-colors" style={{ background: i <= active ? accent : 'rgba(255,255,255,0.12)' }} />
                     <span className="hidden md:block min-w-0">
-                      <span className={`block text-[15px] leading-snug transition-colors duration-300 ${on ? 'text-white font-medium' : done ? 'text-white/60' : 'text-white/35'}`}>{x.t}</span>
+                      <span className={`block text-[15px] leading-snug transition-colors duration-300 ${on ? 'text-white font-medium' : done ? 'text-white/75' : 'text-white/60'}`}>{x.t}</span>
                       <AnimatePresence initial={false}>
                         {on && x.out && (
                           <motion.span
@@ -150,9 +150,13 @@ export function ScrollSteps({ steps, accent, label }: { steps: Step[]; accent: s
               className="flex flex-col h-full"
             >
               {/* the visual and the text share the same inner edges */}
-              {s.visual && <div className="flex-1 min-h-0 rounded-[16px] overflow-hidden">{s.visual}</div>}
+              {/* a playing visual must not be read out on every frame */}
+              {s.visual && <div aria-live="off" className="flex-1 min-h-0 rounded-[16px] overflow-hidden">{s.visual}</div>}
               <div className={`px-1 md:px-2 ${s.visual ? 'pt-5 md:pt-6 pb-1' : 'mt-auto'}`}>
-                <h3 className="text-white text-xl md:text-3xl font-semibold tracking-[-0.03em] leading-tight mb-2 md:mb-3">{s.t}</h3>
+                <div className="mb-2 md:mb-3 flex items-start justify-between gap-4">
+                  <h3 className="text-white text-xl md:text-3xl font-semibold tracking-[-0.03em] leading-tight">{s.t}</h3>
+                  {control}
+                </div>
                 <p className="text-white/60 text-sm md:text-base leading-relaxed max-w-2xl">{s.d}</p>
                 {s.out && (
                   <div className="flex flex-wrap gap-2 mt-4 md:hidden">

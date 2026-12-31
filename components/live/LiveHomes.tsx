@@ -223,7 +223,26 @@ function useFreshFonts() {
   }, []);
 }
 
-export function LiveHomes({ playing, still, onFocus }: LiveProps) {
+/* the same tour laid out along the scroll: what is on screen from each point
+   on, and where the finger taps to get there */
+type Beat = { from: number; svc: number; cat: number; scroll: number; opening?: 'grow' | 'open' };
+const BEATS: Beat[] = [
+  { from: 0, svc: 0, cat: 0, scroll: 0 },
+  { from: 0.08, svc: 0, cat: 1, scroll: 0 },
+  { from: 0.17, svc: 0, cat: 2, scroll: 0 },
+  { from: 0.27, svc: 0, cat: 2, scroll: 0, opening: 'grow' },
+  { from: 0.35, svc: 1, cat: 0, scroll: 0, opening: 'open' },
+  { from: 0.42, svc: 1, cat: 0, scroll: 0 },
+  { from: 0.48, svc: 1, cat: 3, scroll: 0 },
+  { from: 0.56, svc: 1, cat: 3, scroll: 1 },
+  { from: 0.65, svc: 1, cat: 3, scroll: 0 },
+  { from: 0.71, svc: 1, cat: 3, scroll: 0, opening: 'grow' },
+  { from: 0.79, svc: 2, cat: 0, scroll: 0, opening: 'open' },
+  { from: 0.86, svc: 2, cat: 0, scroll: 0 },
+  { from: 0.92, svc: 2, cat: 0, scroll: 1 },
+];
+
+export function LiveHomes({ playing, still, onFocus, scrub }: LiveProps) {
   useFreshFonts();
   const [svc, setSvc] = useState(still ? 1 : 0);
   const [cat, setCat] = useState(0);
@@ -269,7 +288,7 @@ export function LiveHomes({ playing, still, onFocus }: LiveProps) {
   const state = useRef({ svc, cat });
   state.current = { svc, cat };
   useEffect(() => {
-    if (!playing || still) return;
+    if (!playing || still || scrub) return;
     let alive = true;
     const timers: number[] = [];
     const at = (ms: number, f: () => void) => timers.push(window.setTimeout(() => alive && f(), ms));
@@ -313,7 +332,48 @@ export function LiveHomes({ playing, still, onFocus }: LiveProps) {
       setFinger(null);
       setPress(false);
     };
-  }, [playing, still]);
+  }, [playing, still, scrub]);
+  useEffect(() => {
+    if (!scrub) return;
+    let was = -1;
+    let tap = '';
+    const run = (p: number) => {
+      let k = 0;
+      while (k + 1 < BEATS.length && p >= BEATS[k + 1].from) k++;
+      const b = BEATS[k];
+      const next = BEATS[k + 1];
+      if (k !== was) {
+        const old = BEATS[Math.max(0, was)];
+        setDir(b.svc >= old.svc ? 1 : -1);
+        setCatDir(b.cat >= old.cat ? 1 : -1);
+        setSvc(b.svc);
+        setCat(b.cat);
+        setScroll(b.scroll);
+        if (b.opening) opened.current = 1;
+        const to = b.opening === 'grow' ? b.svc + 1 : b.svc;
+        setOpening(b.opening ? { to, phase: b.opening, n: to } : null);
+        was = k;
+      }
+      /* the finger comes in just before the tap */
+      const gap = next ? next.from - p : 1;
+      const shows = !!next && next.opening !== 'open' && !b.opening && gap < 0.05;
+      const sig = shows ? k + (gap < 0.012 ? 'p' : '') : '';
+      if (sig === tap) return;
+      tap = sig;
+      setPress(sig.endsWith('p'));
+      setFinger(
+        !shows
+          ? null
+          : next.opening
+            ? { x: tabX(next.svc + 1) + 64, y: TABS_Y + 27 }
+            : next.scroll !== b.scroll
+              ? { x: 300, y: (next.scroll === 1) !== (gap < 0.012) ? 700 : 440 }
+              : { x: chipX(next.cat, next.cat >= 4 ? -CHIP : 0) + 47, y: BAND_Y + ROW_Y + 58 },
+      );
+    };
+    run(scrub.get());
+    return scrub.on('change', run);
+  }, [scrub]);
   const goSvcRef = useRef(goSvc);
   goSvcRef.current = goSvc;
   const goCatRef = useRef(goCat);
@@ -387,6 +447,7 @@ export function LiveHomes({ playing, still, onFocus }: LiveProps) {
                 {i === svc && (
                   <motion.span
                     layoutId="fresh-svc"
+                    layoutDependency={svc}
                     className="absolute inset-0 rounded-[18px]"
                     style={{ background: h.stops[0] }}
                     transition={{ type: 'spring', stiffness: 380, damping: 34 }}

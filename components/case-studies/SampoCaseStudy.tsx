@@ -5,13 +5,18 @@ import { CaseShell, CaseScrollRoot } from './_shared/CaseShell';
 import { ChapterTitle } from './_shared/ChapterTitle';
 import { CaseIntro } from './_shared/CaseLayout';
 import { CaseFilm, reveal } from './_shared/CaseBits';
+import { MotionToggle } from './_shared/Live';
 import { ScrollSteps } from './_shared/ScrollSteps';
+import { STACK_QUERY, StackedSteps } from './_shared/StackedSteps';
 import { PromptBoard, SpecBoard, SuccessBoard, TeamsBoard, TestingBoard } from './sampo/ProcessStory';
-import type { Chapter, CaseStudyComponentProps } from './_shared/types';
+import { ListBoard, type Tone } from './_shared/Boards';
+import { chapterOf, spine } from './_shared/spine';
+import type { CaseStudyComponentProps } from './_shared/types';
 import { FocusFilm, type FocusScene, type FocusStep } from './sampo/FocusFilm';
-import { FocusWords } from './sampo/SampoMotion';
+import { FocusWords } from './_shared/FocusWords';
+import { ProblemSteps } from './_shared/ProblemSteps';
 import { LeftOffBoard, PromiseBoard, SettingsBoard, SilentBoard } from './sampo/ProblemStory';
-import { PinnedSteps, type StoryStep } from './_shared/ScrollStory';
+import { useMedia, type StoryStep } from './_shared/ScrollStory';
 import { MarqueeGallery, desktopLayout, type Screen } from './_shared/MarqueeGallery';
 import { LiveStrategyView, ProductView, SimulationView } from './sampo/SampoMoreUI';
 import {
@@ -40,22 +45,17 @@ const ACCENT = '#8B85FF';
 const FILM = '/videos/sampo-pricing-film.mp4';
 const POSTER = '/images/case-studies/sampo/film-poster.webp';
 
-const CHAPTERS: Chapter[] = [
-  { id: 'overview', num: '01', roman: 'I', label: 'Overview', beat: 'What Sampo is, and what I did.' },
-  { id: 'problem', num: '02', roman: 'II', label: 'Problem', beat: '' },
-  { id: 'process', num: '03', roman: 'III', label: 'Process', beat: '' },
-  { id: 'decisions', num: '04', roman: 'IV', label: 'Before and after', beat: '' },
-  { id: 'screens', num: '05', roman: 'V', label: 'Screens', beat: '' },
-  { id: 'flows', num: '06', roman: 'VI', label: 'Flows', beat: '' },
-  { id: 'dashboard', num: '07', roman: 'VII', label: 'Dashboard', beat: 'How a merchant sees the results.' },
-];
-
-
-const PROBLEMS = [
-  { k: 'They couldn’t tell how it decided', d: 'Strategies were written like internal specs.' },
-  { k: 'They couldn’t try it safely', d: 'No preview and no way back, so doing nothing felt safest.' },
-  { k: 'They couldn’t tell if it worked', d: 'Once a strategy was live, nothing showed whether it was paying off.' },
-];
+const CHAPTERS = spine([
+  ['overview', 'Overview', 'What Sampo is, and what I did.'],
+  ['problem', 'Problem', 'Ready, and switched off.'],
+  ['why', 'Why', 'What merchants couldn’t see.'],
+  ['process', 'Process', 'From three teams to one plan.'],
+  ['solution', 'Solution', 'One flow per question.'],
+  ['why-this', 'Why this', 'What changed, and why it stayed.'],
+  ['screens', 'Screens', 'The main screens.'],
+  ['dashboard', 'Dashboard', 'How a merchant sees the results.'],
+]);
+const at = (id: string) => chapterOf(CHAPTERS, id);
 
 type Rung = {
   n: string;
@@ -222,6 +222,20 @@ const PROBLEM: StoryStep[] = [
   { t: 'Once live, it went quiet.', d: 'Nothing showed whether a strategy was working.', visual: <SilentBoard /> },
 ];
 
+// what a merchant asks before handing over their prices
+const QUESTIONS: [q: string, d: string][] = [
+  ['What does Sampo do?', 'Strategies were written like internal specs.'],
+  ['What will it do to my store?', 'One forecast, and no way to preview it.'],
+  ['Can I still back out?', 'No way back, so doing nothing felt safest.'],
+  ['Is it working?', 'Once a strategy was live, nothing showed whether it was paying off.'],
+];
+const ASK: Tone = { bg: '#F6F5FB', ink: '#120F33', sub: '#6B67A0', line: '#E2E0F0', on: '#4338CA', onInk: '#fff' };
+const WHY: StoryStep[] = QUESTIONS.map(([t, d], i) => ({
+  t,
+  d,
+  visual: <ListBoard tone={ASK} active={i} title="What a merchant asks first" items={QUESTIONS.map(([q], k) => ({ t: q, tag: k <= i ? 'No answer on screen' : undefined }))} />,
+}));
+
 // one picture per process step, in the order of PROCESS
 const PROCESS_VISUALS = [<TeamsBoard key="t" />, <SuccessBoard key="s" />, <PromptBoard key="p" />, <TestingBoard key="f" />, <SpecBoard key="r" />];
 
@@ -342,7 +356,7 @@ function DecisionsList() {
             {[
               ['The problem', d.saw],
               ['What I changed', d.chose],
-              ['Why we kept it', d.kept],
+              ['Why this', d.kept],
             ].map(([k, v], i) =>
               i === 2 ? (
                 <div key={k}>
@@ -471,7 +485,7 @@ function DecisionsPinned() {
                 style={{ background: 'rgba(139,133,255,0.10)', boxShadow: `inset 3px 0 0 ${ACCENT}` }}
               >
                 <p className="mb-1.5 text-[16px] font-semibold" style={{ color: ACCENT }}>
-                  Why we kept it
+                  Why this
                 </p>
                 <p className="text-[20px] font-semibold leading-snug text-white">{d.kept}</p>
               </motion.blockquote>
@@ -611,13 +625,20 @@ function Compare({ d, auto, reset, cmd, onSide }: { d: Decision; auto: number; r
    and the scroll does the work, continuously: the line on the left fills
    as you go, each step's words come in with the scroll, and its picture
    rises into place while the last one leaves. Nothing jumps on a
-   threshold, so every bit of scroll moves something. Phones, short
-   screens and reduced motion keep the stepped list. */
+   threshold, so every bit of scroll moves something. Phones get one
+   card per step; tablets, short screens and reduced motion keep the
+   stepped list. */
 function ProcessScene() {
   const reduce = useReducedMotion();
   const narrow = useNarrow();
+  const stack = useMedia(STACK_QUERY);
+  const [paused, setPaused] = useState(false);
+  const steps = PROCESS.map((x, i) => ({ ...x, visual: PROCESS_VISUALS[i] }));
+  if (stack) {
+    return <StackedSteps steps={steps} label="Process steps" paused={paused} control={reduce ? null : <MotionToggle paused={paused} onToggle={() => setPaused((p) => !p)} />} />;
+  }
   return reduce || narrow ? (
-    <ScrollSteps steps={PROCESS.map((x, i) => ({ ...x, visual: PROCESS_VISUALS[i] }))} accent={ACCENT} label="Process steps" />
+    <ScrollSteps steps={steps} accent={ACCENT} label="Process steps" />
   ) : (
     <ProcessPinned />
   );
@@ -758,7 +779,7 @@ export function SampoCaseStudy({ onBack, onNext }: CaseStudyComponentProps) {
       <div className="max-w-6xl mx-auto px-6 pt-16 pb-24">
         {/* ── 01 OVERVIEW ── */}
         <span aria-hidden data-tint="#0A0A0A" />
-        <ChapterTitle total="VII" chapter={CHAPTERS[0]} />
+        <ChapterTitle chapter={at('overview')} />
         <section id="overview" className="mb-32 scroll-mt-24">
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}>
             <CaseIntro
@@ -793,33 +814,50 @@ export function SampoCaseStudy({ onBack, onNext }: CaseStudyComponentProps) {
 
         {/* ── 02 PROBLEM ── */}
         <span aria-hidden data-tint="#100C33" />
-        <ChapterTitle total="VII" chapter={CHAPTERS[1]} tone="red" />
+        <ChapterTitle chapter={at('problem')} tone="red" />
         <section id="problem" className="mb-32 scroll-mt-24">
           <FocusWords text="Merchants didn’t turn the engine on, because they couldn’t see what it would do to their prices." className="text-white text-3xl md:text-5xl font-semibold leading-[1.1] tracking-tight max-w-4xl mb-16" />
-          <PinnedSteps steps={PROBLEM} accent="#FF8A8A" label="The problem, step by step" />
+          <ProblemSteps steps={PROBLEM} />
           <FocusWords text="The question we had to answer: how does a merchant see what Sampo will do, before trusting it with their prices?" as="p" className="mt-16 text-white text-2xl md:text-[34px] font-semibold leading-[1.15] tracking-tight max-w-3xl" />
         </section>
 
 
+        {/* ── 03 WHY ── */}
+        <ChapterTitle chapter={at('why')} />
+        <section id="why" className="mb-32 scroll-mt-24">
+          <FocusWords text="Merchants had questions, and the screen didn’t answer them." className="text-white text-3xl md:text-5xl font-semibold leading-[1.1] tracking-tight max-w-4xl mb-16" />
+          <ProblemSteps steps={WHY} accent={ACCENT} label="Why merchants left it off" />
+        </section>
+
         {/* ── 04 PROCESS ── */}
         <span aria-hidden data-tint="#0A0A0A" />
-        <ChapterTitle total="VII" chapter={CHAPTERS[2]} tone="teal" />
+        <ChapterTitle chapter={at('process')} tone="teal" />
         <section id="process" className="mb-32 scroll-mt-24">
           <ProcessScene />
         </section>
 
-        {/* ── 05 DECISIONS ── */}
+        {/* ── 05 SOLUTION ── */}
         <span aria-hidden data-tint="#0A0A0A" />
-        <ChapterTitle total="VII" chapter={CHAPTERS[3]} tone="teal" />
-        <section id="decisions" className="mb-32 scroll-mt-24">
+        <ChapterTitle chapter={at('solution')} tone="teal" />
+        <section id="solution" className="mb-32 scroll-mt-24">
+          <p className="text-white/55 text-base md:text-lg leading-relaxed max-w-2xl mb-10">
+            The five questions merchants ask before they trust it, one flow each. This is the prototype I built with Claude: watch a flow, or click the screen and use it.
+          </p>
+          <Flows />
+        </section>
+
+        {/* ── 06 WHY THIS ── */}
+        <span aria-hidden data-tint="#0A0A0A" />
+        <ChapterTitle chapter={at('why-this')} tone="teal" />
+        <section id="why-this" className="mb-32 scroll-mt-24">
           <Decisions />
         </section>
       </div>
 
-      {/* ── 06 SCREENS ── full width, like the Sary gallery */}
+      {/* ── 07 SCREENS ── full width, like the Sary gallery */}
       <div className="max-w-6xl mx-auto px-6">
         <span aria-hidden data-tint="#100C33" />
-        <ChapterTitle total="VII" chapter={CHAPTERS[4]} />
+        <ChapterTitle chapter={at('screens')} />
         <FocusWords text="The main screens" className="text-white text-3xl md:text-5xl font-semibold tracking-[-0.03em] mb-10 max-w-3xl" />
       </div>
       <section id="screens" className="mb-32 scroll-mt-24">
@@ -827,19 +865,9 @@ export function SampoCaseStudy({ onBack, onNext }: CaseStudyComponentProps) {
       </section>
 
       <div className="max-w-6xl mx-auto px-6 pb-24">
-        {/* ── 07 FLOWS ── */}
-        <span aria-hidden data-tint="#0A0A0A" />
-        <ChapterTitle total="VII" chapter={CHAPTERS[5]} tone="teal" />
-        <section id="flows" className="mb-32 scroll-mt-24">
-          <p className="text-white/55 text-base md:text-lg leading-relaxed max-w-2xl mb-10">
-            The five questions merchants ask before they trust it, one flow each. This is the prototype I built with Claude: watch a flow, or click the screen and use it.
-          </p>
-          <Flows />
-        </section>
-
         {/* ── 08 DASHBOARD ── */}
         <span aria-hidden data-tint="#0A0A0A" />
-        <ChapterTitle total="VII" chapter={CHAPTERS[6]} />
+        <ChapterTitle chapter={at('dashboard')} />
         <section id="dashboard" className="mb-16 scroll-mt-24">
           <Dashboard />
           <p className="text-white/45 text-sm mb-5 mt-16">One status, everywhere</p>

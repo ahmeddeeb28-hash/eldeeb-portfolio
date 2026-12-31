@@ -1,5 +1,6 @@
 import type React from 'react';
-import { motion } from 'motion/react';
+import { motion, type MotionValue } from 'motion/react';
+import { Bezel, type IPhoneFinish } from '../IPhone';
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 
 /* Shared bits for the live shots: a 1200 x 900 stage scaled to fit
@@ -27,7 +28,9 @@ export const PY = (H - PH) / 2;
 export const PK = PW / SW;
 export const FONT = 'Inter, system-ui, sans-serif';
 
-export type LiveProps = { playing: boolean; still?: boolean; onFocus?: (key: string) => void };
+/** `scrub`, 0 to 1, plays the scene from the outside (the scroll), in both
+    directions, instead of the clock */
+export type LiveProps = { playing: boolean; still?: boolean; onFocus?: (key: string) => void; scrub?: MotionValue<number> };
 
 /** tells the viewer which widget is on screen, once per change */
 export function useFocus(key: string, onFocus?: (key: string) => void) {
@@ -41,7 +44,7 @@ export const ease = (p: number) => (p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * 
 /* exponential approach, frame rate independent */
 export const approach = (cur: number, to: number, rate: number, dt: number) => cur + (to - cur) * (1 - Math.exp(-rate * dt));
 
-export function Stage({ bg, children }: { bg: string; children: (k: number) => React.ReactNode }) {
+export function Stage({ bg, finish, children }: { bg: string; finish?: IPhoneFinish; children: (k: number) => React.ReactNode }) {
   const bare = useContext(BareStage);
   const ref = useRef<HTMLDivElement>(null);
   const [s, setS] = useState(0);
@@ -52,6 +55,7 @@ export function Stage({ bg, children }: { bg: string; children: (k: number) => R
     /* fit the height when the box is taller than 4:3 (phones), so the
        phone fills the card and the empty sides are cropped */
     const set = () => {
+      if (!el.clientWidth) return; // hidden for now: keep the last size
       const k = Math.max(el.clientWidth / W, el.clientHeight / H);
       setS(k);
       setOff((el.clientWidth - W * k) / 2);
@@ -62,7 +66,7 @@ export function Stage({ bg, children }: { bg: string; children: (k: number) => R
     return () => ro.disconnect();
   }, []);
   return (
-    <div ref={ref} className="absolute inset-0 overflow-hidden" style={{ ...stageStyle(bare ? 'transparent' : bg), fontFamily: FONT }}>
+    <div ref={ref} className={`absolute inset-0 ${bare ? '' : 'overflow-hidden'}`} style={{ ...stageStyle(bare ? 'transparent' : bg), fontFamily: FONT }}>
       {s > 0 && (
         <div className="absolute top-0" style={{ left: off, width: W, height: H, transform: `scale(${s})`, transformOrigin: '0 0' }}>
           <div
@@ -73,13 +77,19 @@ export function Stage({ bg, children }: { bg: string; children: (k: number) => R
               width: PW,
               height: PH,
               borderRadius: '14% / 6.5%',
-              boxShadow: '0 0 0 9px #0A0C0F, 0 0 0 10px #5E6167, 0 60px 100px -40px rgba(0,0,0,0.6)',
+              /* on the bare stage the device is drawn around it */
+              boxShadow: bare ? 'none' : '0 60px 100px -40px rgba(0,0,0,0.6)',
             }}
           >
             <div className="absolute left-0 top-0" style={{ width: SW, height: SH, transform: `scale(${PK})`, transformOrigin: '0 0' }}>
               {children(s * PK)}
             </div>
           </div>
+          {!bare && (
+            <div className="pointer-events-none absolute" style={{ left: PX, top: PY, width: PW, height: PH }}>
+              <Bezel finish={finish} />
+            </div>
+          )}
         </div>
       )}
     </div>
@@ -144,6 +154,56 @@ export function useFrames(playing: boolean, step: (dt: number) => void) {
     return () => cancelAnimationFrame(raf);
   }, [playing]);
 }
+
+/* plays a stepped scene from a 0 to 1 value. Forward it steps on from where
+   it is; backward it starts over and runs up to that moment, so the same
+   scroll position always shows the same screen. `seconds` maps the value to
+   the scene's own time. */
+const TICK = 1 / 60;
+export function useScrub(scrub: MotionValue<number> | undefined, api: { reset: () => void; step: (dt: number) => void; seconds: (p: number) => number; rewound?: () => void; render: () => void }) {
+  const ref = useRef(api);
+  ref.current = api;
+  useEffect(() => {
+    if (!scrub) return;
+    let at = -1;
+    let raf = 0;
+    let drawn = -99;
+    const run = (now = 0) => {
+      raf = 0;
+      /* 60 a second is plenty for the app, even on a 120 Hz screen */
+      if (now && now - drawn < 14) return ask();
+      drawn = now;
+      const a = ref.current;
+      const to = Math.round(a.seconds(scrub.get()) / TICK);
+      if (to === at) return;
+      const back = at < 0 || to < at || to - at > 90;
+      if (at < 0 || to < at) {
+        a.reset();
+        at = 0;
+      }
+      for (; at < to; at++) a.step(TICK);
+      if (back) a.rewound?.();
+      a.render();
+    };
+    function ask() {
+      if (!raf) raf = requestAnimationFrame(run);
+    }
+    run();
+    const off = scrub.on('change', ask);
+    return () => {
+      off();
+      cancelAnimationFrame(raf);
+    };
+  }, [scrub]);
+}
+/** reads a value off a list of [position, value] points */
+export const along = (pts: [number, number][], p: number) => {
+  const k = pts.findIndex((q) => p <= q[0]);
+  if (k < 0) return pts[pts.length - 1][1];
+  if (k === 0) return pts[0][1];
+  const [a, b] = [pts[k - 1], pts[k]];
+  return a[1] + ((p - a[0]) / (b[0] - a[0])) * (b[1] - a[1]);
+};
 
 /* the demo finger: a soft touch that glides to a point and presses */
 export function Finger({ at, press }: { at: { x: number; y: number } | null; press: boolean }) {
