@@ -500,9 +500,13 @@ function Scrubbed({ parts }: { parts: ReturnType<typeof PARTS> }) {
   useMotionValueEvent(scrollYProgress, 'change', () => redraw.current());
   const stageH = `(100svh - ${PIN_TOP + 20}px)`;
   return (
-    <div ref={wrap} className={`${wide} [overflow-x:clip]`} style={wideStyle}>
-      <div className="sticky z-10" style={{ top: PIN_TOP, height: `calc${stageH}`, marginBottom: `calc(-1 * ${stageH})` }}>
-        <Stage get={get} bind={bind} />
+    <div ref={wrap} className={`relative ${wide} [overflow-x:clip]`} style={wideStyle}>
+      {/* a layer as tall as the film: the stage lets go exactly where the film ends. A negative
+          margin here would let it run on over the next chapter */}
+      <div className="pointer-events-none absolute inset-0">
+        <div className="sticky z-10" style={{ top: PIN_TOP, height: `calc${stageH}` }}>
+          <Stage get={get} bind={bind} />
+        </div>
       </div>
       {/* the chapters are lengths of the same scroll, so the bar on top still finds them */}
       {parts.map((p, i) => (
