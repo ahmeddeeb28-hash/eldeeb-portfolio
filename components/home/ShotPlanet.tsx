@@ -2,40 +2,23 @@ import { useEffect, useRef, type RefObject } from 'react';
 import type { MotionValue } from 'motion/react';
 
 /* ── The planet behind Shots ─────────────────────────
-   A real sphere, drawn live. Its surface is worked out once on the visitor's
-   own graphics card and wraps with no seam, so nothing is a stretched picture
-   and the edge stays sharp at any size. It turns all the time and faster with
-   the scroll. The light follows the pointer, a drag or a sweep spins it, and
-   a tap sends a wave of light across it. Changing app changes its colour.
-   With reduced motion it is one still frame; without WebGL, a plain disc. */
+   The Earth, drawn live as a real sphere in the colour of the app on stage.
+   Its map is NASA's Blue Marble with its land, water and heights (public
+   domain), packed into one picture: red is brightness, green is water, blue
+   is height. It turns all the time and faster with the scroll, pulls back
+   between two shots and comes close again while a demo plays. The light
+   follows the pointer, a drag spins it, and a tap sends a wave of light
+   across it. With reduced motion it is one still frame; without WebGL, the
+   stage simply stays dark. */
 
 const VERT = `#version 300 es
 void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0.,1.);}`;
 
-const NOISE = `
-float hash(ivec3 p){uvec3 q=uvec3(p)*uvec3(1597334673u,3812015801u,2798796415u);uint n=(q.x^q.y^q.z)*1597334673u;n^=n>>15;return float(n*2246822519u)*2.3283064e-10;}
-float noise(vec3 x){ivec3 i=ivec3(floor(x));vec3 f=fract(x);f=f*f*f*(f*(f*6.-15.)+10.);
-  #define C(a,b,c) hash(i+ivec3(a,b,c))
-  return mix(mix(mix(C(0,0,0),C(1,0,0),f.x),mix(C(0,1,0),C(1,1,0),f.x),f.y),mix(mix(C(0,0,1),C(1,0,1),f.x),mix(C(0,1,1),C(1,1,1),f.x),f.y),f.z);}`;
-
-/* the surface, unrolled: R is height, G is cloud */
-const BAKE = `#version 300 es
-precision highp float; precision highp int; uniform vec2 size; out vec4 o;
-${NOISE}
-float fbm(vec3 p,int n){float a=.5,s=0.,t=0.;for(int i=0;i<n;i++){s+=a*noise(p);t+=a;p=p*2.03+vec3(1.7,9.2,3.1);a*=.52;}return s/t;}
-void main(){vec2 u=gl_FragCoord.xy/size; float lon=u.x*6.2831853,lat=(u.y-.5)*3.1415927;
-  vec3 p=vec3(cos(lat)*sin(lon),sin(lat),cos(lat)*cos(lon));
-  vec3 s=p*vec3(1.5,2.3,1.5)+20.;
-  vec3 q=vec3(fbm(s,4),fbm(s+5.2,4),fbm(s+9.7,4))-.5;
-  vec3 r=vec3(fbm(s*1.3+q*2.6+1.7,4),fbm(s*1.3+q*2.6+8.3,4),0.)-.5;
-  float h=fbm(s*1.15+r*2.5,8), c=fbm(p*vec3(2.,4.2,2.)+30.+q*3.4,7);
-  o=vec4(smoothstep(.26,.74,h),smoothstep(.5,.78,c),0.,1.);}`;
-
 const FRAG = `#version 300 es
 precision highp float; precision highp int;
-uniform sampler2D map; uniform vec2 mid; uniform float R, spin, tilt, drift, lod, wave; uniform vec3 L, W, lo, md, hi; out vec4 o;
-${NOISE}
-vec2 at(vec3 p){return vec2(atan(p.x,p.z)/6.2831853,asin(clamp(p.y,-1.,1.))/3.1415927+.5);}
+uniform sampler2D map; uniform vec2 mid; uniform float R, spin, tilt, lod, wave; uniform vec3 L, W, lo, md, hi; out vec4 o;
+float hash(ivec3 p){uvec3 q=uvec3(p)*uvec3(1597334673u,3812015801u,2798796415u);uint n=(q.x^q.y^q.z)*1597334673u;n^=n>>15;return float(n*2246822519u)*2.3283064e-10;}
+vec2 at(vec3 p){return vec2(atan(p.x,p.z)/6.2831853+.5,.5-asin(clamp(p.y,-1.,1.))/3.1415927);}
 void main(){
   vec2 p=(gl_FragCoord.xy-mid)/R; float r=length(p), aa=1.5/R; vec3 c=vec3(0.); float a=0.;
   if(r<1.+aa){
@@ -44,21 +27,21 @@ void main(){
     mat3 M=mat3(cs,0.,ss,0.,1.,0.,-ss,0.,cs)*mat3(1.,0.,0.,0.,ct,st,0.,-st,ct);
     vec3 P=M*N; float l=lod+max(0.,-log2(max(z,.08)))*.6;
     float cl=max(.2,sqrt(max(0.,1.-P.y*P.y))); vec2 g=at(P);
-    float e=.0011*exp2(l*.8);
-    float h=textureLod(map,g,l).r;
-    vec2 d=vec2(textureLod(map,g+vec2(e/cl,0.),l).r-textureLod(map,g-vec2(e/cl,0.),l).r,textureLod(map,g+vec2(0.,e*2.),l).r-textureLod(map,g-vec2(0.,e*2.),l).r)/(e*12.566);
-    float fine=noise(P*70.+7.)*.6+noise(P*150.+3.)*.4-.5; h=clamp(h+fine*.13*smoothstep(.1,.5,z),0.,1.);
+    float e=.0009*exp2(l*.8);
+    vec3 t=textureLod(map,g,l).rgb;
+    float sea=smoothstep(.35,.65,t.g), lum=t.r, h=t.b;
+    vec2 d=vec2(textureLod(map,g+vec2(e/cl,0.),l).b-textureLod(map,g-vec2(e/cl,0.),l).b,textureLod(map,g-vec2(0.,e*2.),l).b-textureLod(map,g+vec2(0.,e*2.),l).b)/(e*12.566);
     vec3 E=normalize(vec3(P.z,0.,-P.x)+1e-5),U=cross(P,E);
-    vec3 n=normalize(N-transpose(M)*(E*d.x+U*d.y)*.05);
-    float cloud=textureLod(map,g+vec2(drift,0.),l).g;
-    float nl=dot(N,L), day=smoothstep(-.28,.5,nl), lam=max(0.,dot(n,L))*day;
-    vec3 base=mix(mix(lo,md,smoothstep(0.,.55,h)),hi,smoothstep(.55,1.,h)*.7);
-    base=mix(base,hi*1.15+.04,cloud*.42);
+    vec3 n=normalize(N-transpose(M)*(E*d.x+U*d.y)*.022*(1.-sea));
+    float nl=dot(N,L), day=smoothstep(-.3,.45,nl), lam=max(0.,dot(n,L))*day;
+    vec3 water=mix(lo,md,clamp(lum*3.2,0.,1.)*.75);
+    vec3 land=mix(md*1.3,hi,clamp(lum*1.5+h*.6+.08,0.,1.));
+    vec3 base=mix(land,water,sea);
     float ring=0.;
     if(wave<3.){float q=acos(clamp(dot(N,W),-1.,1.)); ring=exp(-pow((q-wave*1.25)/(.035+wave*.05),2.))*exp(-wave*1.5)*smoothstep(0.,.08,wave);}
-    c=base*(lam*1.5+.035)+hi*ring*(.35+h)*.9;
-    vec3 V=vec3(0.,0.,1.),H=normalize(L+V); float nh=max(0.,dot(n,H)), f=pow(1.-z,3.);
-    c+=(hi*.5+.5)*(pow(nh,48.)*.34*(1.-h*.7)+pow(nh,9.)*.07)*day;
+    c=base*(lam*1.75+.03)+hi*ring*(.3+.7*(1.-sea))*.9;
+    vec3 V=vec3(0.,0.,1.),H=normalize(L+V); float nh=max(0.,dot(N,H)), f=pow(1.-z,3.);
+    c+=(hi*.5+.5)*(pow(nh,60.)*.4+pow(nh,10.)*.08)*sea*day;
     c+=mix(hi,vec3(1.),.35)*f*(day*.95+.05)*.8;
     a=1.-smoothstep(1.-aa,1.+aa,r); c=pow(clamp(c,0.,1.),vec3(.4545));
   }
@@ -72,9 +55,14 @@ void main(){
 type C3 = [number, number, number];
 const g = (hex: string) => [1, 3, 5].map((i) => (parseInt(hex.slice(i, i + 2), 16) / 255) ** 2.2) as C3;
 const LOOKS = {
-  Sary: { lo: g('#0a1057'), md: g('#2a3bc4'), hi: g('#93a4ff'), at: 0 },
-  fresh: { lo: g('#04291b'), md: g('#138a5c'), hi: g('#a5efc6'), at: 2.4 },
+  Sary: { lo: g('#070c45'), md: g('#2536b8'), hi: g('#a9b6ff') },
+  fresh: { lo: g('#031f15'), md: g('#0f7d53'), hi: g('#b4f3d0') },
 };
+
+/** the side that faces us at the start: Arabia and Europe, where both apps live */
+const START = -0.6;
+/** how close the planet is: furthest at the change between two shots, closest in the middle of a demo */
+const zoomAt = (stops: number) => 1 - 0.26 * Math.cos(Math.PI * stops) ** 2;
 
 /** the drawn box is this much larger than the planet, so its glow ends inside it */
 const ROOM = 1.2;
@@ -106,36 +94,36 @@ export function ShotPlanet({ app, stage, travel, still, className = '' }: { app:
       if (import.meta.env.DEV) console.warn(gl.getProgramInfoLog(p));
       return null;
     };
-    const bake = build(BAKE);
     const ball = build(FRAG);
-    if (!bake || !ball) return;
+    if (!ball) return;
     gl.bindVertexArray(gl.createVertexArray());
-    const TW = 2048;
-    const TH = 1024;
-    const STRIPS = 16;
+    const TW = 3072;
     const tex = gl.createTexture();
-    gl.bindTexture(gl.TEXTURE_2D, tex);
-    gl.texStorage2D(gl.TEXTURE_2D, 12, gl.RGBA8, TW, TH);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    const fbo = gl.createFramebuffer();
-    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
-    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    let ready = false;
+    const map = new Image();
+    map.decoding = 'async';
+    map.onload = () => {
+      if (dead) return;
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB8, gl.RGB, gl.UNSIGNED_BYTE, map);
+      gl.generateMipmap(gl.TEXTURE_2D);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      ready = true;
+      wake();
+    };
     const loc: Record<string, WebGLUniformLocation | null> = {};
-    ['mid', 'R', 'spin', 'tilt', 'drift', 'lod', 'wave', 'L', 'W', 'lo', 'md', 'hi'].forEach((n) => (loc[n] = gl.getUniformLocation(ball, n)));
+    ['mid', 'R', 'spin', 'tilt', 'lod', 'wave', 'L', 'W', 'lo', 'md', 'hi'].forEach((n) => (loc[n] = gl.getUniformLocation(ball, n)));
 
-    let strip = 0;
     let raf = 0;
     let last = 0;
     let seen = false;
     let dead = false;
     let sharp = Math.min(2, window.devicePixelRatio || 1);
     let slow = 0;
-    const s = { spin: 0.4, v: 0, tilt: 0.28, tv: 0, drift: 0, light: [-0.55, 0.6] as [number, number], wave: 9, tap: [0, 0, 1] as C3, went: travel.get() };
+    const s = { spin: START, v: 0, tilt: 0.3, zoom: zoomAt(travel.get()), rush: 0, light: [-0.55, 0.6] as [number, number], wave: 9, tap: [0, 0, 1] as C3, went: travel.get() };
     const tint = { ...LOOKS[look.current], lo: [...LOOKS[look.current].lo] as C3, md: [...LOOKS[look.current].md] as C3, hi: [...LOOKS[look.current].hi] as C3 };
-    s.spin += tint.at;
     let pointer: [number, number] | null = null;
     let held: { x: number; y: number } | null = null;
 
@@ -145,14 +133,13 @@ export function ShotPlanet({ app, stage, travel, still, className = '' }: { app:
     };
     const paint = () => {
       const w = el.width;
-      const R = w / 2 / ROOM;
+      const R = (w / 2 / ROOM) * s.zoom;
       gl.viewport(0, 0, w, w);
       gl.useProgram(ball);
       gl.uniform2f(loc.mid, w / 2, w / 2);
       gl.uniform1f(loc.R, R);
       gl.uniform1f(loc.spin, s.spin % (Math.PI * 2));
       gl.uniform1f(loc.tilt, s.tilt);
-      gl.uniform1f(loc.drift, s.drift % 1);
       gl.uniform1f(loc.lod, Math.max(0, Math.log2(TW / (Math.PI * 2 * R))));
       gl.uniform1f(loc.wave, s.wave);
       const [x, y] = s.light;
@@ -168,24 +155,11 @@ export function ShotPlanet({ app, stage, travel, still, className = '' }: { app:
     const frame = (t: number) => {
       raf = 0;
       if (dead || !seen) return;
-      // the surface is worked out a strip at a time, so the page never waits for it
-      if (strip < STRIPS) {
-        gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
-        gl.viewport(0, 0, TW, TH);
-        gl.enable(gl.SCISSOR_TEST);
-        gl.scissor(0, (TH / STRIPS) * strip, TW, TH / STRIPS);
-        gl.useProgram(bake);
-        gl.uniform2f(gl.getUniformLocation(bake, 'size'), TW, TH);
-        gl.drawArrays(gl.TRIANGLES, 0, 3);
-        gl.disable(gl.SCISSOR_TEST);
-        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-        if (++strip === STRIPS) gl.generateMipmap(gl.TEXTURE_2D);
-        raf = requestAnimationFrame(frame);
-        return;
-      }
+      if (!ready) return;
       const to = LOOKS[look.current];
       if (still) {
         Object.assign(tint, to);
+        s.zoom = 1;
         size();
         paint();
         return;
@@ -203,14 +177,17 @@ export function ShotPlanet({ app, stage, travel, still, className = '' }: { app:
       const e = 1 - Math.exp(-dt * 4);
       (['lo', 'md', 'hi'] as const).forEach((k) => to[k].forEach((v, i) => (tint[k][i] += (v - tint[k][i]) * e)));
       const went = travel.get();
-      s.spin -= (went - s.went) * 1.1;
+      const moved = went - s.went;
+      s.spin -= moved * 1.1;
       s.went = went;
+      // it pulls back between two shots, and a little more while the scroll is fast
+      s.rush += (Math.min(1, Math.abs(moved) / Math.max(dt, 0.001) / 1.6) - s.rush) * (1 - Math.exp(-dt * 5));
+      s.zoom += (zoomAt(went) - s.rush * 0.07 - s.zoom) * (1 - Math.exp(-dt * 7));
       if (!held) {
         s.v += (0.075 - s.v) * (1 - Math.exp(-dt * 1.3));
         s.spin -= s.v * dt;
-        s.tilt += (0.28 - s.tilt) * (1 - Math.exp(-dt * 0.8));
+        s.tilt += (0.3 - s.tilt) * (1 - Math.exp(-dt * 0.8));
       }
-      s.drift += dt * 0.0035;
       s.wave += dt;
       // with no pointer the light drifts on its own
       const goal = pointer ?? [-0.55 + 0.3 * Math.sin(t / 4200), 0.6 + 0.12 * Math.sin(t / 3100)];
@@ -227,7 +204,14 @@ export function ShotPlanet({ app, stage, travel, still, className = '' }: { app:
     };
     redraw.current = wake;
 
-    const io = new IntersectionObserver(([x]) => ((seen = x.isIntersecting), wake()), { rootMargin: '30% 0px' });
+    const io = new IntersectionObserver(
+      ([x]) => {
+        seen = x.isIntersecting;
+        if (seen && !map.src) map.src = '/images/planets/earth.webp'; // fetched only when the section is near
+        wake();
+      },
+      { rootMargin: '60% 0px' },
+    );
     io.observe(area);
     const ro = new ResizeObserver(wake);
     ro.observe(el);
@@ -235,7 +219,7 @@ export function ShotPlanet({ app, stage, travel, still, className = '' }: { app:
     /* where the pointer is on the planet: 1 is its edge */
     const spot = (e: PointerEvent) => {
       const b = el.getBoundingClientRect();
-      const R = b.width / 2 / ROOM;
+      const R = (b.width / 2 / ROOM) * s.zoom;
       return { x: (e.clientX - b.left - b.width / 2) / R, y: -(e.clientY - b.top - b.height / 2) / R, R };
     };
     const free = (e: Event) => !(e.target as HTMLElement).closest('button, a, input');
