@@ -30,6 +30,7 @@ const ease = (v: number) => {
 const seg = (t: number, a: number, b: number) => ease((t - a) / (b - a));
 const lerp = (a: number, b: number, f: number) => a + (b - a) * f;
 
+const CHAP = 44; // the chapter's name sits above the words on a phone
 const HEAT_W = PW / PH; // a heatmap phone's width, for a height of 1
 
 type P = { x: number; w: number; o: number }; // centre x, width, opacity
@@ -38,7 +39,7 @@ type Geo = { W: number; H: number; small: boolean; r: { x: number; y: number; w:
 function measure(W: number, H: number, s: number): Geo {
   const small = !window.matchMedia('(min-width: 1024px)').matches;
   // stacked: the words with a big number need more room above the picture
-  const top = s < 4 ? 206 : 152;
+  const top = (s < 4 ? 206 : 152) + CHAP;
   const r = small ? { x: 0, y: top, w: W, h: H - top } : { x: W * 0.4, y: 0, w: W * 0.6, h: H };
   const fit = (h: number) => (h * PW) / (PH + 24);
   return {
@@ -155,6 +156,16 @@ function paint(root: HTMLElement, t: number) {
   ];
   vars.forEach(([i, k, v]) => phones[i].style.setProperty(k, v.toFixed(4)));
 
+  // the chapter's name: it arrives lit, then settles to white
+  root.querySelectorAll<HTMLElement>('[data-chap]').forEach((el, i, all) => {
+    const from = Number(el.dataset.from);
+    const o = (i === 0 ? 1 : seg(t, from + 0.04, from + 0.22)) * (i === all.length - 1 ? 1 : 1 - seg(t, Number(el.dataset.to) - 0.06, Number(el.dataset.to) + 0.03));
+    el.style.visibility = o < 0.01 ? 'hidden' : 'visible';
+    el.style.opacity = String(o);
+    el.style.transform = `translateY(${(1 - o) * (t < from + 0.5 ? 18 : -18)}px)`;
+    el.style.setProperty('--lit', `${Math.round((1 - seg(t, from + 0.5, from + 0.9)) * 100)}%`);
+  });
+
   // words
   root.querySelectorAll<HTMLElement>('[data-words]').forEach((el, i) => {
     const o = (i === 0 ? 1 : seg(t, i + 0.1, i + 0.26)) * (i === N - 1 ? 1 : 1 - seg(t, i + 0.93, i + 1.04));
@@ -241,6 +252,8 @@ function paint(root: HTMLElement, t: number) {
   root.style.setProperty('--fixed', String(seg(t, 13.3, 13.5)));
 }
 
+type Part = ReturnType<typeof PARTS>[number];
+
 /* the phrase the light lands on */
 const lit = { color: 'color-mix(in srgb, #F2BE6E var(--lit, 0%), white)', textShadow: '0 0 42px color-mix(in srgb, rgba(242,190,110,.6) var(--lit, 0%), transparent)' };
 const Lit = ({ t }: { t: string }) => (
@@ -249,7 +262,7 @@ const Lit = ({ t }: { t: string }) => (
   </>
 );
 
-function Stage({ get, bind }: { get: () => number; bind?: (redraw: () => void) => void }) {
+function Stage({ get, bind, parts }: { get: () => number; bind?: (redraw: () => void) => void; parts: Part[] }) {
   const root = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const r = root.current;
@@ -263,8 +276,14 @@ function Stage({ get, bind }: { get: () => number; bind?: (redraw: () => void) =
   }, [get, bind]);
   return (
     <div ref={root} aria-hidden className="relative h-full w-full">
+      {parts.map((p) => (
+        <div key={p.id} data-chap data-from={p.from} data-to={p.from + p.n} className="absolute inset-x-0 top-0 flex items-baseline gap-4" style={{ visibility: 'hidden' }}>
+          <span className="text-[32px] font-semibold leading-none tracking-[-0.04em] lg:text-[clamp(40px,7svh,68px)]" style={lit}>{p.label}</span>
+          <span className="hidden text-[17px] text-white/60 sm:block">{p.beat}</span>
+        </div>
+      ))}
       {MOMENTS.map((x) => (
-        <div key={x.t} data-words className="absolute inset-x-0 top-0 flex h-[196px] flex-col justify-start lg:inset-y-0 lg:right-auto lg:h-auto lg:w-[36%] lg:justify-center" style={{ visibility: 'hidden' }}>
+        <div key={x.t} data-words className="absolute inset-x-0 top-[44px] flex h-[196px] flex-col justify-start lg:bottom-0 lg:right-auto lg:top-[calc(clamp(40px,7svh,68px)+12px)] lg:h-auto lg:w-[36%] lg:justify-center" style={{ visibility: 'hidden' }}>
           {x.big && <span className="block text-[72px] font-semibold leading-[0.85] tracking-[-0.05em] tabular-nums lg:text-[clamp(88px,9.4vw,140px)]" style={lit}>{x.big}</span>}
           <span className={`block text-balance font-semibold leading-[1.04] tracking-[-0.035em] text-white ${x.big ? 'mt-2 text-[26px] lg:mt-5 lg:text-[40px]' : 'text-[30px] sm:text-[38px] lg:text-[clamp(38px,4vw,58px)]'}`}><Lit t={x.t} /></span>
           <span className="mt-3 block max-w-[40ch] text-pretty text-[15px] sm:max-w-[60ch] sm:text-[17px] lg:max-w-[40ch] leading-snug text-white/70 lg:mt-6 lg:text-[19px] lg:leading-relaxed">{x.d}</span>
@@ -360,7 +379,7 @@ export function ReportFilm({ chapters }: { chapters: Chapter[] }) {
             <Read {...p} />
             {Array.from({ length: p.n }, (_, i) => (
               <div key={i} className="mb-24 h-[700px]">
-                <Still at={p.from + i + 0.9} />
+                <Still at={p.from + i + 0.9} parts={parts} />
               </div>
             ))}
           </section>
@@ -370,12 +389,12 @@ export function ReportFilm({ chapters }: { chapters: Chapter[] }) {
   return <Scrubbed parts={parts} />;
 }
 
-function Still({ at }: { at: number }) {
+function Still({ at, parts }: { at: number; parts: Part[] }) {
   const [get] = useState(() => () => at);
-  return <Stage get={get} />;
+  return <Stage get={get} parts={parts} />;
 }
 
-function Scrubbed({ parts }: { parts: ReturnType<typeof PARTS> }) {
+function Scrubbed({ parts }: { parts: Part[] }) {
   const root = useContext(CaseScrollRoot);
   const wrap = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({ target: wrap, container: root ?? undefined, offset: [`start ${PIN_TOP}px`, 'end end'] });
@@ -390,7 +409,7 @@ function Scrubbed({ parts }: { parts: ReturnType<typeof PARTS> }) {
           margin here would let it run on over the next chapter */}
       <div className="pointer-events-none absolute inset-x-[var(--film-p)] inset-y-0">
         <div className="sticky z-10" style={{ top: PIN_TOP, height: `calc${stageH}` }}>
-          <Stage get={get} bind={bind} />
+          <Stage get={get} bind={bind} parts={parts} />
         </div>
       </div>
       {/* the chapters are lengths of the same scroll, so the bar on top still finds them */}

@@ -56,5 +56,13 @@ export const HEATMAPS = [
 /* chapter → its moments, in order */
 export const PARTS = (chapters: Chapter[]) =>
   chapters
-    .map((c) => ({ id: c.id, label: c.label, from: MOMENTS.findIndex((m) => m.ch === c.id), n: MOMENTS.filter((m) => m.ch === c.id).length }))
+    .map((c) => ({ id: c.id, label: c.label, beat: c.beat, from: MOMENTS.findIndex((m) => m.ch === c.id), n: MOMENTS.filter((m) => m.ch === c.id).length }))
     .filter((p) => p.n > 0);
+
+/* what the report changed: each line is something it found, then what the team got for it */
+export const IMPACT: { saw: string; n: string; fix: string }[] = [
+  { n: '9.63%', saw: 'of shoppers reached Discover', fix: 'Discover gets sections of its own' },
+  { n: '13.8%', saw: 'opened a banner, down from 16.7%', fix: 'Offers apply in one tap' },
+  { n: 'Empty', saw: 'brands sat in the filter with nothing to buy', fix: 'Every brand shows its product count' },
+];
+export const LEARNED = 'A report only matters if it changes what the team does next. Putting the numbers next to the screens is what turned a quarterly deck into a list of fixes.';

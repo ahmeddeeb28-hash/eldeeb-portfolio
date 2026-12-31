@@ -1733,7 +1733,7 @@ const RPT = '/images/case-studies/sary-report/en';
 const Lit = ({ on = '--spot-b', pad = 8 }: { on?: string; pad?: number }) => (
   <span
     aria-hidden
-    style={{ position: 'absolute', inset: -pad, borderRadius: 20, border: '3px solid #F2BE6E', boxShadow: '0 0 0 1400px rgba(6,10,16,.5), 0 0 30px 4px rgba(242,190,110,.5)', opacity: `var(${on}, 0)`, zIndex: 40, pointerEvents: 'none' }}
+    style={{ position: 'absolute', inset: -pad, borderRadius: 20, border: '2px solid #F2BE6E', boxShadow: '0 0 0 1400px rgba(6,10,16,.5)', opacity: `var(${on}, 0)`, zIndex: 40, pointerEvents: 'none' }}
   />
 );
 
@@ -1857,32 +1857,64 @@ function ForYouScreen() {
 /* Offers: one tap applies it, and both the card and the basket say so */
 const off = 'calc(1 - var(--ok, 0))';
 const on = 'var(--ok, 0)';
-function OfferCard({ icon, tint, t, s, live }: { icon: ReactNode; tint: string; t: string; s: string; live?: boolean }) {
+/* a coupon the size of a ticket stub: three fit across the fold, one tap applies it */
+const TICKET_W = 158;
+function Ticket({ icon, tint, ink, t, s, live }: { icon: ReactNode; tint: string; ink: string; t: string; s: string; live?: boolean }) {
+  const notch = (side: 'left' | 'right') => <span style={{ position: 'absolute', top: 76, [side]: -8, width: 16, height: 16, borderRadius: '50%', background: '#fff' }} />;
   return (
-    <div style={{ position: 'relative', borderRadius: 16, boxShadow: e1, background: '#fff' }}>
-      {live && <span style={{ position: 'absolute', inset: 0, borderRadius: 16, background: S.okBg, boxShadow: `inset 0 0 0 1.5px ${S.ok}`, opacity: on }} />}
-      {live && <Lit />}
-      <div style={{ position: 'relative', ...row, gap: 12, padding: 14 }}>
-        <span style={{ flex: 'none', width: 48, height: 48, borderRadius: 12, background: tint, display: 'grid', placeItems: 'center', overflow: 'hidden' }}>{icon}</span>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <b style={{ display: 'block', font: `700 15px/20px ${ui}` }}>{t}</b>
-          <span style={{ display: 'block', font: `500 12px/16px ${ui}`, color: S.sub }}>{s}</span>
+    <div style={{ position: 'relative', flex: 'none', width: TICKET_W, height: 126 }}>
+      {live && <Lit pad={6} />}
+      <div style={{ position: 'absolute', inset: 0, borderRadius: 16, background: tint, overflow: 'hidden' }}>
+        {live && <span style={{ position: 'absolute', inset: 0, background: S.okBg, opacity: on }} />}
+        <div style={{ position: 'relative', padding: '12px 14px 0' }}>
+          <span style={{ width: 28, height: 28, borderRadius: 9, background: '#fff', display: 'grid', placeItems: 'center', overflow: 'hidden', color: ink }}>{icon}</span>
+          <b style={{ display: 'block', font: `700 16px/20px ${display}`, color: S.ink, marginTop: 6, whiteSpace: 'nowrap' }}>{t}</b>
+          <span style={{ display: 'block', font: `500 11px/14px ${ui}`, color: S.sub, whiteSpace: 'nowrap' }}>{s}</span>
         </div>
-        <span style={{ position: 'relative', flex: 'none', width: 96, height: 40 }}>
-          <span style={{ position: 'absolute', inset: 0, borderRadius: 12, background: S.tonal, color: S.navy, font: `700 14px/40px ${ui}`, textAlign: 'center', opacity: live ? off : 1 }}>Apply</span>
-          {live && (
-            <span style={{ position: 'absolute', inset: 0, borderRadius: 12, background: S.ok, color: '#fff', font: `700 14px/1 ${ui}`, ...row, gap: 5, justifyContent: 'center', opacity: on }}>
-              <Check size={16} strokeWidth={2.5} />
-              Applied
-            </span>
-          )}
-        </span>
+        <span style={{ position: 'absolute', left: 14, right: 14, top: 84, borderTop: '1.5px dashed rgba(26,42,68,.18)' }} />
+        {notch('left')}
+        {notch('right')}
+        <span style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 41, ...row, gap: 5, justifyContent: 'center', font: `700 13px/1 ${ui}`, color: S.navy, opacity: live ? off : 1 }}>Apply</span>
+        {live && (
+          <span style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 41, ...row, gap: 5, justifyContent: 'center', font: `700 13px/1 ${ui}`, color: S.ok, opacity: on }}>
+            <Check size={15} strokeWidth={2.75} />
+            Applied
+          </span>
+        )}
       </div>
     </div>
   );
 }
 
+const PRINGLES: [string, string, string, string, string?][] = [
+  ['Pringles Original 130 g', `${RPT}/pringles.webp`, 'SAR 90.20', 'SAR 15.03 each', 'SAR 112.75'],
+  ['Pringles Cheese 130 g', `${RPT}/p3.webp`, 'SAR 112.75', 'SAR 18.79 each'],
+  ['Pringles Paprika 130 g', `${RPT}/p5.webp`, 'SAR 90.20', 'SAR 15.03 each', 'SAR 112.75'],
+];
+function SnackRow({ n, src, p, each, was }: { n: string; src: string; p: string; each: string; was?: string }) {
+  return (
+    <div style={{ ...row, gap: 12, padding: '12px 0', borderBottom: `1px solid ${S.hair}` }}>
+      <span style={{ position: 'relative', flex: 'none', width: 64, height: 64, borderRadius: 12, background: S.surf, boxShadow: e1, display: 'grid', placeItems: 'center' }}>
+        <img src={src} alt="" style={{ maxWidth: 44, maxHeight: 52, objectFit: 'contain', mixBlendMode: 'multiply' }} />
+        {was && <span style={{ position: 'absolute', top: -5, left: -5, font: `800 10px/1 ${ui}`, color: '#fff', background: S.red, borderRadius: 6, padding: '4px 5px' }}>-20%</span>}
+      </span>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ font: `600 14px/20px ${ui}`, color: S.txt }}>{n}</div>
+        <div style={{ font: `500 12px/16px ${ui}`, color: S.meta }}>Carton · 6 cans · {each}</div>
+        <div style={{ ...row, gap: 6, marginTop: 2 }}>
+          <b style={{ font: `800 14px/18px ${ui}` }}>{p}</b>
+          {was && <s style={{ font: `500 12px/16px ${ui}`, color: S.faint }}>{was}</s>}
+        </div>
+      </div>
+      <span style={{ flex: 'none', width: 40, height: 40, borderRadius: 12, background: S.tonal, color: S.navy, display: 'grid', placeItems: 'center' }}>
+        <Plus size={20} strokeWidth={2} />
+      </span>
+    </div>
+  );
+}
+
 function CouponScreen() {
+  const deals = PRINGLES.filter((x) => x[4]);
   return (
     <div style={{ paddingTop: 50 }}>
       <div style={{ ...row, gap: 12, padding: '8px 16px 14px' }}>
@@ -1893,12 +1925,21 @@ function CouponScreen() {
         <CartIcon n={3} />
       </div>
       <Pills items={['For this order 3', 'Cashback', 'Brands', 'Seasonal']} />
-      <img src={bannerSrc(BANNERS.cashback)} alt="" style={{ display: 'block', margin: '0 16px 22px', width: SLIDE_W, height: SLIDE_W * (540 / 1140), borderRadius: 16, boxShadow: e1 }} />
       <Head2 t="Ready to use" s="3 offers fit what’s in your basket" />
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: '14px 16px 0' }}>
-        <OfferCard live icon={<Truck size={24} strokeWidth={1.5} color={S.ok} />} tint={S.okBg} t="Free delivery" s="On this order · ends Sunday" />
-        <OfferCard icon={<img src={`${RPT}/l-tang.webp`} alt="" style={{ width: 48, height: 48 }} />} tint="#fff" t="20% off Tang" s="6 products · ends Sunday" />
-        <OfferCard icon={<Receipt size={24} strokeWidth={1.5} color={S.warn} />} tint={S.warnBg} t="SAR 100 back" s="On your 2nd order" />
+      {/* all three in one row: the third one peeks, so the row reads as swipeable */}
+      <div style={{ display: 'flex', gap: 10, padding: '14px 16px 0' }}>
+        <Ticket live icon={<Truck size={17} strokeWidth={1.75} />} tint={S.mint} ink={S.mintInk} t="Free delivery" s="This order · ends Sunday" />
+        <Ticket icon={<img src={`${RPT}/l-pringles.webp`} alt="" style={{ width: 28, height: 28 }} />} tint={S.info} ink={S.navy} t="20% off Pringles" s="2 products · ends Sunday" />
+        <Ticket icon={<Receipt size={17} strokeWidth={1.75} />} tint={S.warnBg} ink={S.warn} t="SAR 100 back" s="On your 2nd order" />
+      </div>
+      {/* the room the tall cards used to take now shows what the offers buy */}
+      <div style={{ padding: '24px 0 0' }}>
+        <Head2 t="In these offers" s="20% off Pringles · 2 products" />
+        <div style={{ padding: '4px 16px 0' }}>
+          {deals.map(([n, src, p, each, was]) => (
+            <SnackRow key={n} n={n} src={src} p={p} each={each} was={was} />
+          ))}
+        </div>
       </div>
       {/* the basket: the delivery fee goes when the offer is on */}
       <div style={{ position: 'absolute', left: 0, right: 0, bottom: 84, background: '#fff', borderRadius: '24px 24px 0 0', boxShadow: esheet, padding: '14px 16px 26px', ...row, gap: 12, zIndex: 21 }}>
@@ -1927,11 +1968,6 @@ const SNACK_BRANDS: [string, string, number][] = [
   ['McVitie’s', `${RPT}/l-mcvities.webp`, 8],
   ['Lay’s', `${RPT}/l-lays.webp`, 8],
   ['Tang', `${RPT}/l-tang.webp`, 5],
-];
-const PRINGLES: [string, string, string, string, string?][] = [
-  ['Pringles Original 130 g', `${RPT}/pringles.webp`, 'SAR 90.20', 'SAR 15.03 each', 'SAR 112.75'],
-  ['Pringles Cheese 130 g', `${RPT}/p3.webp`, 'SAR 112.75', 'SAR 18.79 each'],
-  ['Pringles Paprika 130 g', `${RPT}/p5.webp`, 'SAR 90.20', 'SAR 15.03 each', 'SAR 112.75'],
 ];
 
 function BrandsScreen() {
@@ -1964,23 +2000,7 @@ function BrandsScreen() {
           Pringles <span style={{ font: `500 14px/1 ${ui}`, color: S.sub }}>· 8 products</span>
         </h4>
         {PRINGLES.map(([n, src, p, each, was]) => (
-          <div key={n} style={{ ...row, gap: 12, padding: '12px 0', borderBottom: `1px solid ${S.hair}` }}>
-            <span style={{ position: 'relative', flex: 'none', width: 64, height: 64, borderRadius: 12, background: S.surf, boxShadow: e1, display: 'grid', placeItems: 'center' }}>
-              <img src={src} alt="" style={{ maxWidth: 44, maxHeight: 52, objectFit: 'contain', mixBlendMode: 'multiply' }} />
-              {was && <span style={{ position: 'absolute', top: -5, left: -5, font: `800 10px/1 ${ui}`, color: '#fff', background: S.red, borderRadius: 6, padding: '4px 5px' }}>-20%</span>}
-            </span>
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ font: `600 14px/20px ${ui}`, color: S.txt }}>{n}</div>
-              <div style={{ font: `500 12px/16px ${ui}`, color: S.meta }}>Carton · 6 cans · {each}</div>
-              <div style={{ ...row, gap: 6, marginTop: 2 }}>
-                <b style={{ font: `800 14px/18px ${ui}` }}>{p}</b>
-                {was && <s style={{ font: `500 12px/16px ${ui}`, color: S.faint }}>{was}</s>}
-              </div>
-            </div>
-            <span style={{ flex: 'none', width: 40, height: 40, borderRadius: 12, background: S.tonal, color: S.navy, display: 'grid', placeItems: 'center' }}>
-              <Plus size={20} strokeWidth={2} />
-            </span>
-          </div>
+          <SnackRow key={n} n={n} src={src} p={p} each={each} was={was} />
         ))}
       </div>
     </div>
