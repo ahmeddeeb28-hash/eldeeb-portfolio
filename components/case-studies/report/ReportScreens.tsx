@@ -383,6 +383,35 @@ const OldBrands = () => (
   </>
 );
 
+/* Sary's home before Buy Again: every order started from the categories */
+const BUSINESS: [string, string][] = [
+  ['Offers', 'banners/flash.webp'], ['Restaurants', 'cat/fried-chicken.webp'], ['Cafés', 'cat/coffee.webp'], ['Offices', 'cat/packaging.webp'],
+  ['School supplies', 'sun.webp'], ['Cafeterias', 'cat/shawarma.webp'], ['Local kitchens', 'cat/rice.webp'], ['Lounges', 'cat/grills.webp'],
+  ['Hotels', 'cat/coffee-beans.webp'], ['Bulk packs', 'water.webp'], ['Supermarkets', 'bag.webp'], ['Groceries', 'cat/pulses.webp'],
+];
+export const OldSaryHome = () => (
+  <>
+    <Head place="Al Amana Grocery, Riyadh" />
+    <Search y={112} label="Search for what you're missing" />
+    <Img src={`${SARY}banners/veg.webp`} at={[16, 176, 382, 181]} fit="cover" r={14} />
+    <Dots x={185} y={370} />
+    <Title y={396} t="Shop by category" sub="Top sections for your business" more="View all" />
+    {BUSINESS.map(([t, src], i) => {
+      const x = 16 + (i % 4) * 97.5;
+      const y = 462 + Math.floor(i / 4) * 114;
+      return (
+        <span key={t}>
+          <span style={{ ...abs([x + 12, y, 70, 70]), borderRadius: 35, background: C.surf, overflow: 'hidden' }}>
+            <Img src={`${SARY}${src}`} at={[9, 9, 52, 52]} fit={src.startsWith('banners') ? 'cover' : 'contain'} r={src.startsWith('banners') ? 26 : 0} />
+          </span>
+          <T at={[x, y + 76, 94]} s={12} a="center">{t}</T>
+        </span>
+      );
+    })}
+    <Tabs on="Home" />
+  </>
+);
+
 /* ── the report's heatmaps, redrawn on the clean screens ──
    x, y and size in % of the screen's width and height; heat from 0 to 1 */
 type Blob = [number, number, number, number];

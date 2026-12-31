@@ -7,7 +7,7 @@ import { FreshPhone, type PhoneState } from './case-studies/fresh/FreshPhone';
 import { DesktopFrame, PreviewView, type ModeId } from './case-studies/sampo/SampoUI';
 import { track } from '../lib/analytics';
 import { IPhone, iphoneW } from './IPhone';
-import { Heat, NewDiscover, OldDiscover, PH, PW, Screen } from './case-studies/report/ReportScreens';
+import { Heat, NewDiscover, OldDiscover, OldSaryHome, PH, PW, Screen } from './case-studies/report/ReportScreens';
 import { useStill } from './home/scenes';
 
 /* ── Case reel ───────────────────────────────────────
@@ -287,12 +287,11 @@ function SaryStage({ p }: { p: MotionValue<number> }) {
           <>
             <SaryPhone device state={v < 0.6 ? 'home' : 'hub'} width={sw} pressed={v >= 0.68 && v < 0.72} flying={v >= 0.72 && v < 0.78} added={v >= 0.78} badge={v >= 0.78 ? 21 : undefined} cartBar={v >= 0.78} />
             <Layer on={v < 0.4} className="bg-white">
-              {/* the old app's own home screen, cropped past its rounded corners */}
-              <img src="/images/case-studies/sary/compare/before-home.webp" alt="" draggable={false} className="absolute left-0 w-full scale-[1.035]" style={{ top: sw * 0.055 }} />
-              {/* its own status bar would sit under the phone's island */}
-              <div className="absolute inset-x-0 top-0 flex items-end justify-between bg-white font-semibold text-[#0F1B3D]" style={{ height: sw * 0.145, padding: `0 ${sw * 0.09}px ${sw * 0.045}px`, fontSize: sw * 0.042 }}>
-                <span>9:41</span>
-                <span style={{ width: sw * 0.06, height: sw * 0.028, borderRadius: sw * 0.008, border: '1.5px solid rgba(15,27,61,0.7)' }} />
+              {/* the home before Buy Again, in English */}
+              <div className="absolute left-0 top-0 origin-top-left" style={{ width: PW, height: PH, transform: `scale(${sw / PW})` }}>
+                <Screen>
+                  <OldSaryHome />
+                </Screen>
               </div>
             </Layer>
           </>
