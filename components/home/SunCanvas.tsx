@@ -3,7 +3,8 @@ import { useEffect, useRef } from 'react';
 /* ── The sun at the end of the page ──────────────────
    Drawn, not a picture: a sphere of slowly boiling plasma with granules,
    darker spots, a bright limb that falls off toward the edge, and a corona
-   whose streamers breathe. It turns slowly. With less motion asked for it is
+   whose streamers stream and pulse, and loops of fire that rise from the
+   edge and fall back. It turns, and it brightens toward the pointer. With less motion asked for it is
    drawn once and holds still; if the browser has no WebGL2 nothing is drawn
    and `onReady(false)` lets the page fall back to a plain light. */
 
@@ -14,7 +15,7 @@ void main(){ uv = p; gl_Position = vec4(p, 0., 1.); }`;
 const FS = `#version 300 es
 precision highp float;
 in vec2 uv; out vec4 o;
-uniform float T;
+uniform float T; uniform vec2 M; uniform float K;
 float h(vec3 p){ p = fract(p * .3183099 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float n(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f);
   return mix(mix(mix(h(i), h(i + vec3(1,0,0)), f.x), mix(h(i + vec3(0,1,0)), h(i + vec3(1,1,0)), f.x), f.y),
@@ -26,15 +27,17 @@ void main(){
   vec3 col = vec3(0.); float al = 0.;
   if (r < R){
     vec3 s = vec3(uv / R, sqrt(max(0., 1. - r * r / (R * R))));
-    float a = T * .035; float c = cos(a), d = sin(a);
+    float a = T * .11; float c = cos(a), d = sin(a);
     vec3 q = vec3(c * s.x + d * s.z, s.y, -d * s.x + c * s.z);
     /* the surface boils: the noise is pushed around by a slower noise */
-    vec3 w = q * 3.2 + vec3(0., 0., T * .05);
-    w += .55 * vec3(fbm(q * 2.1 + T * .03), fbm(q * 2.1 + 7.3 - T * .025), fbm(q * 2.1 + 3.1));
+    vec3 w = q * 3.2 + vec3(0., 0., T * .16);
+    w += .55 * vec3(fbm(q * 2.1 + T * .11), fbm(q * 2.1 + 7.3 - T * .09), fbm(q * 2.1 + 3.1 + T * .07));
     float g = fbm(w * 2.4);                     /* granules */
-    float big = fbm(q * 1.6 + T * .012);        /* large cells */
+    float big = fbm(q * 1.6 + T * .05);        /* large cells */
     float spot = smoothstep(.62, .78, fbm(q * 2.6 + 21.));   /* darker spots */
-    float fl = smoothstep(.6, .9, fbm(w * 1.3 + 40.));       /* bright faculae */
+    float fl = smoothstep(.6, .9, fbm(w * 1.3 + 40.)) * (.6 + .6 * sin(T * 1.3 + g * 9.));
+    /* a bright patch that follows the pointer across the face */
+    fl += K * .9 * exp(-dot(uv / R - M, uv / R - M) * 5.);       /* bright faculae */
     float v = .42 + .75 * g * (.6 + .7 * big) + .5 * fl - .42 * spot;
     float limb = pow(s.z, .42);
     v *= .32 + .78 * limb;
@@ -46,14 +49,30 @@ void main(){
   /* the corona: falls off from the limb, torn into streamers that drift */
   float ang = atan(uv.y, uv.x);
   float d = max(0., r - R);
-  float st = fbm(vec3(cos(ang) * 2.4, sin(ang) * 2.4, T * .05 + r * 1.5));
-  float st2 = fbm(vec3(cos(ang) * 7., sin(ang) * 7., T * .08 - r * 3.));
-  float cor = exp(-d * (7.5 - 4.2 * st)) * (.55 + .7 * st2 * st);
+  float st = fbm(vec3(cos(ang) * 2.4, sin(ang) * 2.4, T * .22 + r * 1.5));
+  float st2 = fbm(vec3(cos(ang) * 7., sin(ang) * 7., T * .35 - r * 4.));
+  /* the corona breathes, streams outward, and leans toward the pointer */
+  float beat = 1. + .16 * sin(T * .9) + .08 * sin(T * 2.3 + ang * 3.);
+  float lean = 1. + K * .9 * max(0., dot(normalize(uv + 1e-4), normalize(M + 1e-4)));
+  /* flares: loops of fire that rise from the limb, hang, and fall back */
+  float pr = 0.;
+  for (int i = 0; i < 4; i++){
+    float fi = float(i);
+    float ph = fract(T * (.07 + .017 * fi) + fi * .37);
+    float a0 = fi * 1.9 + floor(T * (.07 + .017 * fi) + fi * .37) * 2.4;
+    float da = atan(sin(ang - a0), cos(ang - a0));
+    float hgt = .11 * sin(ph * 3.1416) * (.7 + .3 * fi / 3.);
+    float arc = hgt * (1. - pow(abs(da) / .2, 2.));
+    float loop = exp(-pow((d - max(arc, 0.)) / (.016 + .02 * n(vec3(ang * 9., T * .8, fi))), 2.)) * step(abs(da), .2) * sin(ph * 3.1416);
+    pr += loop * (.7 + .5 * n(vec3(ang * 30., d * 60., T * 2.)));
+  }
+  float cor = exp(-d * (7.5 - 4.2 * st) / (beat * lean)) * (.55 + .7 * st2 * st) * beat;
   float halo = exp(-d * 3.2) * .22;
   float rim = smoothstep(R + .012, R - .012, r);
   float edge = smoothstep(.98, .62, r);      /* never touch the square's edge */
   vec3 cc = mix(vec3(1., .5, .12), vec3(1., .86, .55), cor);
-  float ca = (cor * .9 + halo) * edge * (1. - rim * al);
+  float ca = (cor * .9 + halo + pr * .95) * edge * (1. - rim * al);
+  cc = mix(cc, vec3(1., .62, .25), clamp(pr, 0., 1.));
   col = col * al + cc * ca;
   al = max(al * rim + (1. - rim) * 0., 0.) ;
   float A = clamp(al + ca, 0., 1.);
@@ -92,6 +111,9 @@ export function SunCanvas({ still, onReady }: { still: boolean; onReady?: (ok: b
     gl.enableVertexAttribArray(loc);
     gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
     const uT = gl.getUniformLocation(pr, 'T');
+    const uM = gl.getUniformLocation(pr, 'M');
+    const uK = gl.getUniformLocation(pr, 'K');
+    const ptr = { x: 0, y: 0, k: 0, tx: 0, ty: 0, tk: 0 };
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     let raf = 0, seen = false, last = 0;
@@ -104,7 +126,12 @@ export function SunCanvas({ still, onReady }: { still: boolean; onReady?: (ok: b
     const draw = (t: number) => {
       raf = 0;
       /* about 30 frames a second is plenty for something this slow */
-      if (t - last > 30 || still) {
+      if (t - last > 15 || still) {
+        ptr.x += (ptr.tx - ptr.x) * 0.08;
+        ptr.y += (ptr.ty - ptr.y) * 0.08;
+        ptr.k += (ptr.tk - ptr.k) * 0.05;
+        gl.uniform2f(uM, ptr.x, ptr.y);
+        gl.uniform1f(uK, still ? 0 : ptr.k);
         last = t;
         gl.clearColor(0, 0, 0, 0);
         gl.clear(gl.COLOR_BUFFER_BIT);
@@ -128,6 +155,18 @@ export function SunCanvas({ still, onReady }: { still: boolean; onReady?: (ok: b
       if (seen) kick();
     });
     io.observe(el);
+    /* the pointer, measured from the sun's middle in sun radii */
+    const move = (e: PointerEvent) => {
+      if (e.pointerType !== 'mouse') return;
+      const b = el.getBoundingClientRect();
+      const half = b.width / 2;
+      const x = (e.clientX - b.left - half) / (half * 0.34), y = -(e.clientY - b.top - half) / (half * 0.34);
+      const far = Math.hypot(x, y);
+      ptr.tx = far > 1 ? x / far : x;
+      ptr.ty = far > 1 ? y / far : y;
+      ptr.tk = Math.max(0, 1 - Math.max(0, far - 1) / 5);
+    };
+    if (!still) window.addEventListener('pointermove', move, { passive: true });
     const lost = (e: Event) => {
       e.preventDefault();
       onReady?.(false);
@@ -138,6 +177,7 @@ export function SunCanvas({ still, onReady }: { still: boolean; onReady?: (ok: b
       ro.disconnect();
       io.disconnect();
       el.removeEventListener('webglcontextlost', lost);
+      window.removeEventListener('pointermove', move);
     };
   }, [still, onReady]);
   return <canvas ref={ref} aria-hidden className="block h-full w-full" />;
