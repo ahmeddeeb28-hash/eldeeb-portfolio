@@ -1858,40 +1858,54 @@ function ForYouScreen() {
 /* Offers: one tap applies it, and both the card and the basket say so */
 const off = 'calc(1 - var(--ok, 0))';
 const on = 'var(--ok, 0)';
-/* an offer is one of Sary's own campaign banners with its action joined underneath:
-   the code is on the art, and one tap applies it. The next offer peeks in from the right */
-const OFFER_W = 300;
-function OfferCard({ b, t, sub, live }: { b: Banner; t: string; sub: string; live?: boolean }) {
-  const pill = { position: 'absolute', inset: 0, borderRadius: 999, color: '#fff', font: `700 14px/1 ${ui}`, ...row, gap: 5, justifyContent: 'center' } as const;
+/* Sary's own partner-offer widget (Figma, "Promocodes"): a tinted ticket in the offer's colour,
+   the value in that colour, a perforation, and Activate underneath. One tap turns it to Activated */
+const TICKET_W = 150;
+const TONES = {
+  teal: { bg: '#E4F5F3', line: '#25BFB0', ink: '#0B8A7E' },
+  green: { bg: '#E9F4E7', line: '#46AE5C', ink: '#2A8A42' },
+  red: { bg: '#FDEBE8', line: '#F0604C', ink: '#D23A26' },
+};
+function Ticket({ tone, icon, t, s: sub, live }: { tone: keyof typeof TONES; icon: ReactNode; t: string; s: string; live?: boolean }) {
+  const c = TONES[tone];
+  const foot = { position: 'absolute', left: 0, right: 0, bottom: 0, height: 44, ...row, gap: 6, justifyContent: 'center', font: `700 14px/1 ${ui}`, color: S.navy } as const;
+  const notch = (side: 'left' | 'right') => <span style={{ position: 'absolute', bottom: 34, [side]: -11, width: 20, height: 20, borderRadius: '50%', background: '#fff', border: `1.5px solid ${c.line}` }} />;
   return (
-    <div style={{ position: 'relative', flex: 'none', width: OFFER_W }}>
+    <div style={{ position: 'relative', flex: 'none', width: TICKET_W, height: 170 }}>
       {live && <Lit pad={6} />}
-      <div style={{ borderRadius: 16, overflow: 'hidden', boxShadow: e1, background: '#fff' }}>
-        <img src={bannerSrc(b)} alt={b.alt} style={{ display: 'block', width: OFFER_W, height: OFFER_W * (540 / 1140) }} />
-        <div style={{ ...row, gap: 12, height: 64, padding: '0 12px 0 16px' }}>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <b style={{ display: 'block', font: `700 18px/22px ${display}`, color: S.ink, whiteSpace: 'nowrap' }}>{t}</b>
-            <span style={{ display: 'block', font: `500 12px/16px ${ui}`, color: S.sub, whiteSpace: 'nowrap' }}>{sub}</span>
-          </div>
-          <span style={{ position: 'relative', flex: 'none', width: 104, height: 40 }}>
-            <span style={{ ...pill, background: S.navy, opacity: live ? off : 1 }}>Apply</span>
-            {live && (
-              <span style={{ ...pill, background: S.ok, opacity: on }}>
-                <Check size={16} strokeWidth={2.75} />
-                Applied
-              </span>
-            )}
-          </span>
+      <div style={{ position: 'absolute', inset: 0, borderRadius: 14, overflow: 'hidden' }}>
+        <div style={{ position: 'absolute', inset: 0, borderRadius: 14, background: c.bg, border: `1.5px solid ${c.line}` }} />
+        <div style={{ position: 'relative', padding: '14px 10px 0', textAlign: 'center' }}>
+          <span style={{ width: 52, height: 52, borderRadius: '50%', display: 'grid', margin: '0 auto', placeItems: 'center', overflow: 'hidden', background: tone === 'teal' ? c.line : '#fff', color: '#fff' }}>{icon}</span>
+          <b style={{ display: 'block', font: `700 18px/22px ${display}`, color: c.ink, marginTop: 8, whiteSpace: 'nowrap' }}>{t}</b>
+          <span style={{ display: 'block', font: `500 12px/16px ${ui}`, color: S.txt, marginTop: 2, whiteSpace: 'nowrap' }}>{sub}</span>
         </div>
+        <span style={{ position: 'absolute', left: 16, right: 16, bottom: 44, borderTop: '1.5px dashed rgba(26,42,68,.2)' }} />
+        {notch('left')}
+        {notch('right')}
+        <span style={{ ...foot, opacity: live ? off : 1 }}>
+          <span style={{ width: 18, height: 18, borderRadius: '50%', background: S.navy, color: '#fff', display: 'grid', placeItems: 'center' }}>
+            <Plus size={13} strokeWidth={3} />
+          </span>
+          Activate
+        </span>
+        {live && (
+          <span style={{ ...foot, opacity: on }}>
+            <span style={{ width: 18, height: 18, borderRadius: '50%', background: S.navy, color: '#fff', display: 'grid', placeItems: 'center' }}>
+              <Check size={12} strokeWidth={3.5} />
+            </span>
+            Activated
+          </span>
+        )}
       </div>
     </div>
   );
 }
 
 const PRINGLES: [string, string, string, string, string?][] = [
-  ['Pringles Original 130 g', `${RPT}/pringles.webp`, 'SAR 90.20', 'SAR 15.03 each', 'SAR 112.75'],
-  ['Pringles Cheese 130 g', `${RPT}/p3.webp`, 'SAR 112.75', 'SAR 18.79 each'],
-  ['Pringles Paprika 130 g', `${RPT}/p5.webp`, 'SAR 90.20', 'SAR 15.03 each', 'SAR 112.75'],
+  ['Pringles Original', `${RPT}/pringles.webp`, 'SAR 90.20', 'SAR 15.03 each', 'SAR 112.75'],
+  ['Pringles Cheese', `${RPT}/p3.webp`, 'SAR 112.75', 'SAR 18.79 each'],
+  ['Pringles Paprika', `${RPT}/p5.webp`, 'SAR 90.20', 'SAR 15.03 each', 'SAR 112.75'],
 ];
 function SnackRow({ n, src, p, each, was }: { n: string; src: string; p: string; each: string; was?: string }) {
   return (
@@ -1915,14 +1929,11 @@ function SnackRow({ n, src, p, each, was }: { n: string; src: string; p: string;
   );
 }
 
-const EID_PICKS: CatP[] = [
-  { img: `${CAT}/pepsi.webp`, n: 'Pepsi Can 330 ml', k: '30 cans', p: 'SAR 43.20', was: '54.00', off: '20%' },
-  { img: `${IMG}/coke.webp`, n: 'Coca-Cola Glass 330 ml', k: '24 bottles', p: 'SAR 37.44', was: '46.80', off: '20%' },
-  { img: `${IMG}/sun.webp`, n: 'Suntop Orange 250 ml', k: '24 packs', p: 'SAR 17.28', was: '21.60', off: '20%' },
-];
+const BASKET: Sku[] = ['milk', 'eggs', 'nes'];
 
 function CouponScreen() {
-  const line = { position: 'absolute', left: 0, top: 0, ...row, gap: 4, font: `700 12px/16px ${ui}`, whiteSpace: 'nowrap' } as const;
+  const line = { position: 'absolute', left: 0, top: 0, ...row, gap: 4, font: `600 12px/16px ${ui}`, whiteSpace: 'nowrap' } as const;
+  const sum = { position: 'absolute', right: 0, top: 0, font: `700 16px/22px ${ui}`, whiteSpace: 'nowrap' } as const;
   return (
     <div style={{ paddingTop: 50 }}>
       <div style={{ ...row, gap: 12, padding: '8px 16px 14px' }}>
@@ -1933,40 +1944,47 @@ function CouponScreen() {
         <CartIcon n={3} />
       </div>
       <Pills items={['For this order 3', 'Cashback', 'Brands', 'Seasonal']} />
-      <div style={{ display: 'flex', gap: 10, padding: '2px 16px 0' }}>
-        <OfferCard live b={BANNERS.eid} t="20% off" sub="Eid picks · ends Sunday" />
-        <OfferCard b={BANNERS.second} t="SAR 100 back" sub="On your 2nd order" />
+      <Head2 t="Offers from our partners" s="3 fit what’s in your basket" />
+      <div style={{ display: 'flex', gap: 10, padding: '14px 16px 0' }}>
+        <Ticket live tone="teal" icon={<Truck size={26} strokeWidth={1.75} />} t="Free delivery" s="On this whole order" />
+        <Ticket tone="green" icon={<img src={`${RPT}/l-tang.webp`} alt="" style={{ width: 52, height: 52 }} />} t="20% off" s="All Tang drink mixes" />
+        <Ticket tone="red" icon={<img src={`${RPT}/l-pringles.webp`} alt="" style={{ width: 52, height: 52 }} />} t="20% off" s="Pringles cartons" />
       </div>
-      {/* the room the stacked cards used to take now shows what the code buys */}
+      {/* the same fold shows what an offer buys */}
       <div style={{ padding: '22px 0 0' }}>
-        <Head2 t="Eid picks" s="20% off with HAYA23" />
+        <Head2 t="In these offers" s="20% off Pringles cartons" />
         <div style={{ display: 'flex', gap: 10, padding: '12px 16px 0', overflow: 'hidden' }}>
-          {EID_PICKS.map((p) => (
-            <CatCard key={p.n} {...p} w={140} />
+          {PRINGLES.filter((x) => x[4]).concat(PRINGLES.filter((x) => !x[4])).map(([n, img, p, , was]) => (
+            <CatCard key={n} img={img} n={n} k="Carton · 6 cans" p={p} was={was?.replace('SAR ', '')} off={was && '20%'} w={128} />
           ))}
         </div>
       </div>
-      {/* the basket answers the tap: a saving band rises over it and the total drops */}
-      <div style={{ position: 'absolute', left: 0, right: 0, bottom: 84 + 64, height: 62, borderRadius: '24px 24px 0 0', background: S.ok, color: '#fff', padding: '11px 16px 0', font: `700 13px/16px ${ui}`, zIndex: 20, opacity: on, transform: 'translateY(calc((1 - var(--ok, 0)) * 30px))' }}>
-        <span style={{ ...row, gap: 6 }}>
-          <Tag size={15} strokeWidth={2.25} />
-          Saving SAR 25.79 with HAYA23
+      {/* the basket bar from fresh: what is in it, the total, and the delivery line that answers the tap */}
+      <div style={{ position: 'absolute', left: 12, right: 12, bottom: 104, height: 64, borderRadius: 20, background: S.navy, color: '#fff', ...row, gap: 10, padding: '0 16px 0 12px', zIndex: 21 }}>
+        <span style={{ display: 'flex' }}>
+          {BASKET.map((id, i) => (
+            <span key={id} style={{ width: 34, height: 34, marginLeft: i ? -12 : 0, borderRadius: '50%', background: '#fff', border: `2px solid ${S.navy}`, display: 'grid', placeItems: 'center', overflow: 'hidden' }}>
+              <img src={`${IMG}/${id}.webp`} alt="" style={{ width: 24, height: 24, objectFit: 'contain' }} />
+            </span>
+          ))}
         </span>
-      </div>
-      <div style={{ position: 'absolute', left: 0, right: 0, bottom: 84, background: '#fff', borderRadius: '24px 24px 0 0', boxShadow: esheet, padding: '14px 16px 26px', ...row, gap: 12, zIndex: 21 }}>
-        <div style={{ flex: 1 }}>
-          <span style={{ position: 'relative', display: 'block', height: 22 }}>
-            <b style={{ position: 'absolute', left: 0, top: 0, font: `700 16px/22px ${ui}`, whiteSpace: 'nowrap', opacity: off }}>SAR 128.95</b>
-            <b style={{ position: 'absolute', left: 0, top: 0, font: `700 16px/22px ${ui}`, whiteSpace: 'nowrap', opacity: on }}>
-              SAR 103.16 <s style={{ font: `500 13px/16px ${ui}`, color: S.faint }}>SAR 128.95</s>
-            </b>
-          </span>
-          <span style={{ position: 'relative', display: 'block', height: 16 }}>
-            <span style={{ ...line, color: S.sub, opacity: off }}>3 items · 1 offer fits this basket</span>
-            <span style={{ ...line, color: S.sub, opacity: on }}>3 items · 1 offer applied</span>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <b style={{ display: 'block', font: `700 15px/20px ${ui}`, whiteSpace: 'nowrap' }}>View basket · 3</b>
+          <span style={{ position: 'relative', display: 'block', height: 16, marginTop: 2 }}>
+            <span style={{ ...line, color: '#C3CEEA', opacity: off }}>
+              <Truck size={14} strokeWidth={1.75} />
+              Delivery SAR 25.00
+            </span>
+            <span style={{ ...line, color: '#9BE3B5', opacity: on }}>
+              <Zap size={13} fill="currentColor" strokeWidth={0} />
+              Free delivery unlocked
+            </span>
           </span>
         </div>
-        <Btn style={{ height: 48, background: `color-mix(in srgb, ${S.navy} calc(var(--ok, 0) * 100%), ${S.tonal})`, color: `color-mix(in srgb, #fff calc(var(--ok, 0) * 100%), ${S.navy})` }}>View cart</Btn>
+        <span style={{ position: 'relative', flex: 'none', width: 88, height: 22 }}>
+          <b style={{ ...sum, opacity: off }}>SAR 153.95</b>
+          <b style={{ ...sum, opacity: on }}>SAR 128.95</b>
+        </span>
       </div>
     </div>
   );
