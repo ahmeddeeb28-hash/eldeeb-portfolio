@@ -347,12 +347,8 @@ html[data-nav='back']::view-transition-new(root) {
   to { transform: scale(0.93); filter: brightness(0.35); }
 }
 
-/* the header's light drifting, and the industry bubbles under the brands */
+/* the header's light drifting */
 @keyframes hero-drift {
   from { transform: translate3d(-3%, -2%, 0) scale(1.1); }
   to { transform: translate3d(3%, 2%, 0) scale(1.16); }
-}
-@keyframes bubble-bob {
-  0%, 100% { translate: 0 -2px; }
-  50% { translate: 0 3px; }
 }

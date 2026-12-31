@@ -1,33 +1,34 @@
-import { useEffect, useRef, useState, type RefObject } from "react";
-import { motion, useMotionValueEvent, useTransform, type MotionValue } from "motion/react";
-import { useLang } from "../lib/i18n";
-import { SectionHeader } from "./SectionHeader";
-import { clamp01, useStill, useTrack } from "./home/scenes";
+import { useEffect, useRef, useState } from 'react';
+import { motion, useMotionValueEvent, useTransform, type MotionValue } from 'motion/react';
+import { useLang } from '../lib/i18n';
+import { SectionHeader } from './SectionHeader';
+import { Grain } from './home/Grain';
+import { clamp01, useStill, useTrack } from './home/scenes';
 
 /* ──────────────────────────────────────────────────────────────
  * BRAND LOGOS
  * Vector files in public/images/brands/, white on clear, so they stay
- * sharp at any size. `ratio` is width over height: it gives every logo the
- * same area on the wall, so a square one looks no smaller than a wide one.
- * `in` is what the brand does, for the bubbles under the wall.
+ * sharp at any size. `ratio` is width over height; every logo gets the same
+ * area, then `size` evens out what the eye still sees as heavy or faint.
+ * `in` is what the brand does, for the line under the wall.
  * ──────────────────────────────────────────────────────────── */
 type Industry = 'commerce' | 'saas' | 'fintech' | 'property' | 'health' | 'media' | 'telecom' | 'cars';
-type Brand = { name: string; src: string; ratio: number; in: Industry[] };
+type Brand = { name: string; src: string; ratio: number; size?: number; in: Industry[] };
 const BRANDS: Brand[] = [
   { name: 'Zain', src: '/images/brands/zain.svg', ratio: 2.53, in: ['telecom'] },
-  { name: 'Mrsool', src: '/images/brands/mrsool.svg', ratio: 1.27, in: ['commerce'] },
+  { name: 'Mrsool', src: '/images/brands/mrsool.svg', ratio: 1.27, size: 0.86, in: ['commerce'] },
   { name: 'Hakbah', src: '/images/brands/hakbah.svg', ratio: 2.75, in: ['fintech'] },
   { name: 'Aqarmap', src: '/images/brands/aqarmap.svg', ratio: 5.2, in: ['property'] },
-  { name: 'Saudi Central Bank', src: '/images/brands/saudi-central-bank.svg', ratio: 3.03, in: ['fintech'] },
-  { name: 'Zyda', src: '/images/brands/zyda.svg', ratio: 3.48, in: ['commerce', 'saas'] },
-  { name: 'Sary', src: '/images/brands/sary.svg', ratio: 2.68, in: ['commerce'] },
-  { name: 'Majara', src: '/images/brands/majara.svg', ratio: 1.39, in: ['media'] },
-  { name: 'Ministry of Education, Kingdom of Bahrain', src: '/images/brands/bahrain-education.svg', ratio: 6.35, in: ['media'] },
-  { name: 'Auto Store', src: '/images/brands/auto-store.svg', ratio: 3.11, in: ['cars'] },
+  { name: 'Saudi Central Bank', src: '/images/brands/saudi-central-bank.svg', ratio: 3.03, size: 1.2, in: ['fintech'] },
+  { name: 'Zyda', src: '/images/brands/zyda.svg', ratio: 3.48, size: 0.94, in: ['commerce', 'saas'] },
+  { name: 'Sary', src: '/images/brands/sary.svg', ratio: 2.68, size: 0.86, in: ['commerce'] },
+  { name: 'Majara', src: '/images/brands/majara.svg', ratio: 1.39, size: 0.84, in: ['media'] },
+  { name: 'Ministry of Education, Kingdom of Bahrain', src: '/images/brands/bahrain-education.svg', ratio: 6.35, size: 1.5, in: ['media'] },
+  { name: 'Auto Store', src: '/images/brands/auto-store.svg', ratio: 3.11, size: 1.16, in: ['cars'] },
   { name: 'Elcoach', src: '/images/brands/elcoach.svg', ratio: 3.44, in: ['health'] },
-  { name: 'Harvard Business Review', src: '/images/brands/harvard-business-review.svg', ratio: 1.39, in: ['media'] },
-  { name: 'Shafra', src: '/images/brands/shafra.svg', ratio: 3.31, in: ['health'] },
-  { name: 'Nafas', src: '/images/brands/nafas.svg', ratio: 4.51, in: ['health'] },
+  { name: 'Harvard Business Review', src: '/images/brands/harvard-business-review.svg', ratio: 1.39, size: 0.98, in: ['media'] },
+  { name: 'Shafra', src: '/images/brands/shafra.svg', ratio: 3.31, size: 1.04, in: ['health'] },
+  { name: 'Nafas', src: '/images/brands/nafas.svg', ratio: 4.51, size: 0.96, in: ['health'] },
 ];
 const INDUSTRIES: { id: Industry; label: [string, string]; tint: string }[] = [
   { id: 'commerce', label: ['E-commerce', 'تجارة إلكترونية'], tint: '#F5A524' },
@@ -40,95 +41,46 @@ const INDUSTRIES: { id: Industry; label: [string, string]; tint: string }[] = [
   { id: 'media', label: ['Media & education', 'إعلام وتعليم'], tint: '#60A5FA' },
 ];
 
-/* ── The pull-back, then the bubbles ─────────────────
-   The title opens alone, large, in the middle of the screen. Scrolling
-   pulls the camera back: the title rises to its place while the logos come
-   in from around the camera, each from its own depth, and settle into one
-   wall. Then each industry lights in turn: its bubble fills and a bubble of
-   the same colour rises behind each of its logos. The wall ends with every
-   logo bright. Pointing at a bubble, or pressing it, picks that industry. */
+/* ── One calm wall ───────────────────────────────────
+   Small logos of one visual weight, natural gaps, nothing drawn on them.
+   Scrolling brings them into focus from the middle outwards. Then the line
+   underneath names each industry in turn: its logos stay white, the others
+   step back, and the light behind takes the industry's colour. It ends with
+   every logo bright. Pointing at a name, or pressing it, picks it. */
 const WIDE = [5, 4, 5];
 const NARROW = [3, 3, 3, 2, 3];
 /* on phones the long ministry logo shares a row with one other */
 const NARROW_ORDER = ['Zain', 'Mrsool', 'Hakbah', 'Aqarmap', 'Saudi Central Bank', 'Zyda', 'Sary', 'Majara', 'Elcoach', 'Ministry of Education, Kingdom of Bahrain', 'Auto Store', 'Harvard Business Review', 'Shafra', 'Nafas'];
-const DEPTH = [2.1, 2.9, 1.8, 2.5, 1.9, 2.6, 3.2, 2, 2.8, 1.8, 2.3, 2.7, 2.1];
-const FIRST = 0.6; // the wall has settled
-const LAST = 0.95; // every industry has had its turn
+const FIRST = 0.42; // every logo is in focus
+const LAST = 0.94; // every industry has had its turn
 
-const settle = (v: number) => 1 - Math.pow(1 - clamp01(v), 3);
+const settle = (t: number) => 1 - Math.pow(1 - clamp01(t), 3);
 
-function Logo({ brand, i, p, still, stage, tint, dim }: { brand: Brand; i: number; p: MotionValue<number>; still: boolean; stage: RefObject<HTMLElement | null>; tint?: string; dim: boolean }) {
-  const ref = useRef<HTMLLIElement>(null);
-  const [at, setAt] = useState({ x: 0, y: 0 });
-  // where this logo rests: across from the middle of the screen, and down from
-  // just under the title, so a large logo never runs over it
-  useEffect(() => {
-    const li = ref.current;
-    const st = stage.current;
-    if (!li || !st || still) return;
-    const measure = () => {
-      let x = li.offsetWidth / 2;
-      let y = li.offsetHeight / 2;
-      for (let e: HTMLElement | null = li; e && e !== st; e = e.offsetParent as HTMLElement | null) {
-        x += e.offsetLeft;
-        y += e.offsetTop;
-      }
-      setAt({ x: x - st.clientWidth / 2, y: y - (li.closest('div')?.offsetTop ?? 0) });
-    };
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(st);
-    return () => ro.disconnect();
-  }, [stage, still]);
-
-  // a very long logo gets a wider place, so its small lettering can be read
-  const wideMark = brand.ratio > 6;
-  const near = DEPTH[i % DEPTH.length];
-  const back = useTransform(p, (v) => settle((v - 0.11 - (i % 5) * 0.015) / 0.42));
-  const scale = useTransform(back, (b) => 1 / (1 / near + (1 - 1 / near) * b));
-  const x = useTransform(scale, (s) => at.x * (s - 1));
-  const y = useTransform(scale, (s) => at.y * (s - 1));
-  const opacity = useTransform(back, (b) => clamp01(b * 1.7 - 0.2));
-  // the colour stays while the bubble shrinks away
-  const last = useRef(tint);
-  if (tint) last.current = tint;
-  const c = last.current;
+function Logo({ brand, away, p, still, dim }: { brand: Brand; away: number; p: MotionValue<number>; still: boolean; dim: boolean }) {
+  const t = useTransform(p, (v) => settle((v - 0.02 - away * 0.12) / 0.2));
+  const y = useTransform(t, [0, 1], [30, 0]);
+  const filter = useTransform(t, (k) => (k > 0.98 ? 'none' : `blur(${((1 - k) * 10).toFixed(1)}px)`));
   return (
-    <motion.li ref={ref} className={`relative grid h-[clamp(52px,9svh,164px)] place-items-center md:h-[clamp(72px,14svh,156px)] ${wideMark ? 'w-[62%] max-w-[400px] md:w-[30%]' : 'w-[30%] max-w-[230px] md:w-[18%]'}`} style={still ? undefined : { x, y, scale, opacity }}>
-      {/* its bubble: a big one behind the logo and two small ones beside it */}
-      <span aria-hidden className={`pointer-events-none absolute inset-0 grid place-items-center transition-[opacity,transform] motion-reduce:transition-none ${tint ? 'scale-100 opacity-100 duration-700 ease-[cubic-bezier(0.34,1.45,0.5,1)]' : 'scale-[0.55] opacity-0 duration-300'}`}>
-        {c && (
-          <span className={`relative block h-[132%] ${wideMark ? 'w-[104%]' : 'aspect-square'} rounded-full`} style={bubble(c)}>
-            <span className="absolute -right-[5%] top-[2%] block h-[20%] max-h-6 aspect-square rounded-full" style={bubble(c)} />
-            <span className="absolute -left-[2%] bottom-[8%] block h-[12%] max-h-4 aspect-square rounded-full" style={bubble(c)} />
-          </span>
-        )}
-      </span>
+    <motion.li className="flex-none" style={still ? undefined : { opacity: t, y, filter }}>
       <img
         src={brand.src}
         alt={brand.name}
         draggable={false}
-        className={`relative max-w-[88%] object-contain transition-opacity duration-500 [--s:50px] md:[--s:clamp(66px,6.8vw,108px)] ${dim ? 'opacity-35' : 'opacity-100'}`}
-        style={{ width: `calc(var(--s) * ${(wideMark ? 3.6 : Math.sqrt(brand.ratio)).toFixed(2)})` }}
+        className={`block h-auto max-w-none transition-opacity duration-700 [--s:clamp(36px,10.4vw,52px)] md:[--s:clamp(50px,4.5vw,86px)] ${dim ? 'opacity-[0.32]' : 'opacity-100'}`}
+        style={{ width: `calc(var(--s) * ${(Math.sqrt(brand.ratio) * (brand.size ?? 1)).toFixed(2)})`, aspectRatio: brand.ratio }}
       />
     </motion.li>
   );
 }
 
-/* light from the upper left, a bright rim, almost clear in the middle */
-const bubble = (c: string) => ({
-  background: `radial-gradient(circle at 32% 24%, rgba(255,255,255,0.38), transparent 20%), radial-gradient(circle at 50% 50%, color-mix(in srgb, ${c} 16%, transparent) 40%, color-mix(in srgb, ${c} 52%, transparent) 100%)`,
-  boxShadow: `inset 0 0 0 1px color-mix(in srgb, ${c} 60%, transparent), 0 0 44px -6px color-mix(in srgb, ${c} 55%, transparent)`,
-});
-
 function useWide() {
-  const q = '(min-width: 768px)';
-  const [wide, setWide] = useState(() => window.matchMedia(q).matches);
+  const [wide, setWide] = useState(true);
   useEffect(() => {
-    const m = window.matchMedia(q);
-    const on = () => setWide(m.matches);
-    m.addEventListener('change', on);
-    return () => m.removeEventListener('change', on);
+    const q = window.matchMedia('(min-width: 768px)');
+    const f = () => setWide(q.matches);
+    f();
+    q.addEventListener('change', f);
+    return () => q.removeEventListener('change', f);
   }, []);
   return wide;
 }
@@ -138,21 +90,11 @@ export function BrandsStats() {
   const still = useStill();
   const wide = useWide();
   const track = useRef<HTMLElement>(null);
-  const stage = useRef<HTMLDivElement>(null);
-  const title = useRef<HTMLDivElement>(null);
   const p = useTrack(track);
-  // the title starts in the middle of the screen, then rises to its place
-  const rise = useTransform(p, (v) => settle(v / 0.2));
-  const titleY = useTransform(rise, (r) => {
-    const t = title.current;
-    const s = stage.current;
-    return t && s ? (s.clientHeight / 2 - (t.offsetTop + t.offsetHeight / 2)) * (1 - r) : 0;
-  });
-  const titleScale = useTransform(rise, [0, 1], [wide ? 1.7 : 1.15, 1]);
-  const chips = useTransform(p, [0.42, 0.56], [0, 1]);
-  const chipsY = useTransform(chips, [0, 1], [24, 0]);
+  const line = useTransform(p, [0.3, 0.4], [0, 1]);
+  const light = useTransform(p, [0, 0.3], [0.25, 1]);
 
-  // the scroll lights one industry after another; a pointer or a press takes over
+  // the scroll names one industry after another; a pointer or a press takes over
   const [turn, setTurn] = useState(-1);
   const [hover, setHover] = useState<Industry | null>(null);
   const [picked, setPicked] = useState<Industry | null>(null);
@@ -164,34 +106,44 @@ export function BrandsStats() {
     setPicked(null);
   });
   const active = hover ?? picked ?? INDUSTRIES[turn]?.id ?? null;
-  const tint = INDUSTRIES.find((x) => x.id === active)?.tint;
 
   const brands = wide ? BRANDS : NARROW_ORDER.map((n) => BRANDS.find((b) => b.name === n)!);
+  const shape = wide ? WIDE : NARROW;
   let from = 0;
-  const rows = (wide ? WIDE : NARROW).map((n) => brands.slice(from, (from += n)));
+  const rows = shape.map((n) => brands.slice(from, (from += n)));
 
   return (
-    <section ref={track} id="brands" className={`relative bg-black ${still ? 'py-24' : 'h-[360svh]'}`}>
-      <div ref={stage} className={still ? '' : 'sticky top-0 flex h-[100svh] flex-col justify-center overflow-hidden pt-[64px]'}>
-        <motion.div ref={title} style={still ? undefined : { y: titleY, scale: titleScale }}>
-          <SectionHeader title={tr('Brands I’ve', 'علامات تجارية')} flourish={tr('designed for.', 'صمّمت لها.')} marginBottom={'clamp(12px, 3.6svh, 44px)'} style={{ width: '100%' }} />
+    <section ref={track} id="brands" className={`relative bg-black ${still ? 'overflow-hidden py-24' : 'h-[320svh]'}`}>
+      <div className={still ? '' : 'sticky top-0 flex h-[100svh] flex-col justify-center overflow-hidden pt-[64px]'}>
+        {/* the header's dusk light, low behind the wall, tinted by the industry */}
+        <motion.div aria-hidden className="pointer-events-none absolute inset-0" style={still ? undefined : { opacity: light }}>
+          <div className="absolute inset-0 transition-opacity duration-1000" style={{ opacity: active ? 0.35 : 1, background: 'radial-gradient(60% 46% at 24% 108%, rgba(196,98,48,0.46), transparent 74%), radial-gradient(56% 46% at 80% 110%, rgba(74,118,206,0.42), transparent 74%)' }} />
+          {INDUSTRIES.map((x) => (
+            <div key={x.id} className="absolute inset-0 transition-opacity duration-1000" style={{ opacity: active === x.id ? 1 : 0, background: `radial-gradient(74% 52% at 50% 112%, color-mix(in srgb, ${x.tint} 40%, transparent), transparent 76%)` }} />
+          ))}
+          <Grain />
         </motion.div>
-        <div dir="ltr">
+
+        <SectionHeader title={tr('Brands I’ve', 'علامات تجارية')} flourish={<span className="text-white/60">{tr('designed for.', 'صمّمت لها.')}</span>} marginBottom={'clamp(22px, 7.4svh, 84px)'} style={{ width: '100%', position: 'relative' }} />
+
+        <div dir="ltr" className="relative flex flex-col gap-y-[clamp(18px,5.6svh,64px)]">
           {rows.map((row, r) => (
-            <ul key={r} className="mx-auto flex w-full max-w-[1320px] justify-center px-3 md:gap-x-[1.5%] md:px-10">
-              {row.map((b) => (
-                <Logo key={b.name} brand={b} i={brands.indexOf(b)} p={p} still={still} stage={stage} tint={active && b.in.includes(active) ? tint : undefined} dim={Boolean(active) && !b.in.includes(active!)} />
-              ))}
+            <ul key={r} className="flex items-center justify-center gap-x-[clamp(22px,7.4vw,44px)] px-4 md:gap-x-[clamp(40px,5.4vw,104px)] md:px-10">
+              {row.map((b, c) => {
+                const away = (Math.abs(c - (row.length - 1) / 2) / 2 + Math.abs(r - (rows.length - 1) / 2) / ((rows.length - 1) / 2)) / 2;
+                return <Logo key={b.name} brand={b} away={away} p={p} still={still} dim={Boolean(active) && !b.in.includes(active!)} />;
+              })}
             </ul>
           ))}
         </div>
+
         <motion.div
           role="group"
           aria-label={tr('Show brands by industry', 'اعرض العلامات حسب المجال')}
-          className="mx-auto mt-[clamp(14px,3.4svh,40px)] flex max-w-[1320px] flex-wrap justify-center gap-x-1.5 gap-y-1.5 px-3 md:gap-x-2.5 md:gap-y-3"
-          style={still ? undefined : { opacity: chips, y: chipsY }}
+          className="relative mx-auto mt-[clamp(16px,6.6svh,76px)] flex max-w-[360px] flex-wrap justify-center gap-x-1 px-2 md:max-w-none md:gap-x-[clamp(2px,0.8vw,16px)]"
+          style={still ? undefined : { opacity: line }}
         >
-          {INDUSTRIES.map((x, k) => {
+          {INDUSTRIES.map((x) => {
             const on = x.id === active;
             return (
               <button
@@ -201,16 +153,10 @@ export function BrandsStats() {
                 onClick={() => setPicked(picked === x.id ? null : x.id)}
                 onPointerEnter={(e) => e.pointerType === 'mouse' && setHover(x.id)}
                 onPointerLeave={() => setHover(null)}
-                className="inline-flex min-h-[34px] items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 text-[13px] md:gap-2 font-medium text-white outline-none transition-[background-color,border-color,transform,box-shadow] duration-500 focus-visible:ring-2 focus-visible:ring-white md:min-h-[44px] md:px-4 md:text-[15px] motion-safe:animate-[bubble-bob_6s_ease-in-out_infinite]"
-                style={{
-                  animationDelay: `${-k * 0.9}s`,
-                  borderColor: `color-mix(in srgb, ${x.tint} ${on ? 85 : 28}%, transparent)`,
-                  backgroundColor: `color-mix(in srgb, ${x.tint} ${on ? 30 : 8}%, transparent)`,
-                  boxShadow: on ? `0 0 36px -6px ${x.tint}` : 'none',
-                }}
+                className={`relative min-h-[36px] whitespace-nowrap rounded-md px-2.5 text-[14px] font-medium outline-none transition-colors duration-500 focus-visible:ring-2 focus-visible:ring-white md:min-h-[44px] md:text-[15px] ${on ? 'text-white' : 'text-white/60 hover:text-white'}`}
               >
-                <span aria-hidden className="h-2.5 w-2.5 rounded-full md:h-3 md:w-3" style={bubble(x.tint)} />
                 {tr(...x.label)}
+                <span aria-hidden className="absolute inset-x-2.5 bottom-[3px] h-[2px] origin-left rounded-full transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none md:bottom-1.5 rtl:origin-right" style={{ backgroundColor: x.tint, transform: `scaleX(${on ? 1 : 0})` }} />
               </button>
             );
           })}
