@@ -8,7 +8,8 @@ import { FreshPlay } from './fresh/FreshPlay';
 import { MousePointerClick } from 'lucide-react';
 import { MarqueeGallery, type Screen } from './_shared/MarqueeGallery';
 import { CaseFilm, Eyebrow as BaseEyebrow, UseCaseExplorer, reveal, type UseCase as BaseUseCase } from './_shared/CaseBits';
-import { PinnedSteps, type StoryStep } from './_shared/ScrollStory';
+import { Board, useLive } from './_shared/Live';
+import type { StoryStep } from './_shared/ScrollStory';
 import { FocusWords } from './_shared/FocusWords';
 import { ProblemSteps } from './_shared/ProblemSteps';
 import { CancelBoard, MistakeBoard, SpinnerBoard, SupportBoard } from './fresh/ProblemStory';
@@ -96,9 +97,14 @@ const TIMELINE = [
 ];
 
 /* each insight beside the screen that answers it */
-const insightPhone = (node: React.ReactNode) => <div className="flex h-full items-center justify-center">{node}</div>;
+// the whole phone always shows: it scales down where the panel is short
+const insightPhone = (node: React.ReactNode) => <Board style={{ padding: '8px 0' }}>{node}</Board>;
+function WaitingPhone() {
+  const { on, paused } = useLive();
+  return <LoopingPhone width={210} only="placing" playing={on && !paused} />;
+}
 const INSIGHT_STEPS: StoryStep[] = [
-  { t: INSIGHTS[0].t, d: INSIGHTS[0].d, visual: insightPhone(<LoopingPhone width={210} only="placing" />) },
+  { t: INSIGHTS[0].t, d: INSIGHTS[0].d, visual: insightPhone(<WaitingPhone />) },
   { t: INSIGHTS[1].t, d: INSIGHTS[1].d, visual: insightPhone(<FreshPhone state="edit-address" width={210} />) },
   { t: INSIGHTS[2].t, d: INSIGHTS[2].d, visual: insightPhone(<FreshPhone state="edit-items" width={210} />) },
   { t: INSIGHTS[3].t, d: INSIGHTS[3].d, visual: insightPhone(<FreshPhone state="late" width={210} />) },
@@ -295,7 +301,7 @@ export function FreshOrderPlacedCaseStudy({ onBack, onNext }: CaseStudyComponent
         {/* ── 03 INSIGHTS ── */}
         <ChapterTitle chapter={CHAPTERS[2]} tone="teal" />
         <section id="insight" className="mb-32 scroll-mt-24">
-          <PinnedSteps steps={INSIGHT_STEPS} accent={ACCENT} label="Insights" />
+          <ProblemSteps steps={INSIGHT_STEPS} accent={ACCENT} label="Insights" />
         </section>
 
         {/* ── 04 STANDARDS ── */}

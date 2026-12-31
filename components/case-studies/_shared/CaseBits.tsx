@@ -286,7 +286,7 @@ function UseCaseTabs<T extends UseCase>({
                   : 'border-white/15 text-white/75 hover:text-white hover:border-white/30'
               }`}
             >
-              {u.code && <span className={i === active ? 'text-black/40' : 'text-white/30'}>{u.code} </span>}
+              {u.code && <span className={`mr-1.5 ${i === active ? 'text-black/60' : 'text-white/60'}`}>{u.code} </span>}
               {u.title}
             </button>
           ))}

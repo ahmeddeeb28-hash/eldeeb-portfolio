@@ -87,7 +87,7 @@ function Screen({ src, title, line, n }: { src: string; title: string; line: str
 /* a row of screens: a grid on desktop, a swipeable strip on phones */
 function Screens({ items, cols, numbered }: { items: [string, string, string][]; cols: 3 | 4; numbered?: boolean }) {
   return (
-    <div className="-mx-6 px-6 overflow-x-auto md:overflow-visible snap-x snap-mandatory [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+    <div className="-mx-6 px-6 overflow-x-auto md:overflow-visible snap-x snap-mandatory scroll-px-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
       <div className={`flex md:grid gap-5 md:gap-6 ${cols === 3 ? 'md:grid-cols-3' : 'md:grid-cols-4'}`}>
         {items.map(([src, t, l], k) => (
           <div key={src} className="snap-start flex-none w-[68vw] sm:w-[44vw] md:w-auto">
