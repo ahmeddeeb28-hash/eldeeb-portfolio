@@ -24,6 +24,8 @@ type Shot = {
   id: string;
   project: Project;
   title: [string, string];
+  /** two or three words for the stop on the road */
+  short: [string, string];
   /** the widgets the shot walks through, in order (keys of WIDGETS) */
   widgets: string[];
   layout: Layout;
@@ -48,9 +50,9 @@ const SCREEN_NAMES: Record<string, [string, string]> = {
   [F + 'hm-food']: ['Food home', 'رئيسية الطعام'],
   [F + 'hm-grocery']: ['Grocery home', 'رئيسية البقالة'],
   [F + 'hm-dine']: ['Dine out home', 'رئيسية المطاعم'],
-  [F + 'p-grocery']: ['Grocery · Sunday restock', 'البقالة · تسوّق الأحد'],
-  [F + 'p-food']: ['Food · Late night craving', 'الطعام · جوع آخر الليل'],
-  [F + 'p-dine']: ['Dine out · Weekend brunch', 'المطاعم · فطور نهاية الأسبوع'],
+  [F + 'p-grocery']: ['Sunday groceries', 'بقالة الأحد'],
+  [F + 'p-food']: ['Late night food', 'طعام آخر الليل'],
+  [F + 'p-dine']: ['Weekend brunch', 'فطور نهاية الأسبوع'],
   [F + 'st-a']: ['Store layout A', 'تصميم المتجر أ'],
   [F + 'st-b']: ['Store layout B', 'تصميم المتجر ب'],
   [F + 'st-c']: ['Store layout C', 'تصميم المتجر ج'],
@@ -86,7 +88,8 @@ const SHOTS: Shot[] = [
     id: 'lp-route',
     widgets: ['start', 'cart', 'drive', 'skip', 'payment', 'arrived', 'check'],
     project: 'Sary',
-    title: ['One delivery stop, start to handover', 'محطة توصيل واحدة، من البدء حتى التسليم'],
+    title: ['One order on the map at a time', 'طلب واحد على الخريطة في كل مرة'],
+    short: ['Delivery stop', 'محطة التوصيل'],
     layout: 'pair',
     bg: '#1B2A8C',
     screens: [C + 'customer', C + 'arrived'],
@@ -98,7 +101,8 @@ const SHOTS: Shot[] = [
     id: 'fresh-basket',
     widgets: ['bar', 'basket', 'placed'],
     project: 'fresh',
-    title: ['Basket bar counting down to free delivery', 'شريط سلة يعدّ المتبقي للتوصيل المجاني'],
+    title: ['See how far you are from free delivery', 'اعرف كم يبعدك عن التوصيل المجاني'],
+    short: ['Basket', 'السلة'],
     layout: 'pair',
     bg: '#EFE9DC',
     screens: [F + 'hm-grocery'],
@@ -110,7 +114,8 @@ const SHOTS: Shot[] = [
     id: 'lp-late',
     widgets: ['late'],
     project: 'Sary',
-    title: ['Telling the store you’re late, in one tap', 'إبلاغ المتجر بالتأخير بلمسة واحدة'],
+    title: ['Owners wait less when told early', 'أصحاب المتاجر ينتظرون أقل حين يُبلَّغون مبكراً'],
+    short: ['Running late', 'التأخير'],
     layout: 'single',
     bg: '#F6DDD8',
     screens: [C + 'late'],
@@ -121,7 +126,8 @@ const SHOTS: Shot[] = [
     id: 'fresh-store',
     widgets: ['st-a', 'st-b', 'st-c', 'st-d', 'st-e', 'st-f'],
     project: 'fresh',
-    title: ['Six ways to show a grocery store', 'ست طرق لعرض متجر البقالة'],
+    title: ['Six layouts for one grocery store', 'ستة تصاميم لمتجر بقالة واحد'],
+    short: ['Store layouts', 'تصاميم المتجر'],
     layout: 'wall',
     bg: '#EFE9DC',
     screens: [F + 'st-a', F + 'st-b', F + 'st-c', F + 'st-d', F + 'st-e', F + 'st-f'],
@@ -132,7 +138,8 @@ const SHOTS: Shot[] = [
     id: 'fresh-homes',
     widgets: ['p-food', 'p-grocery', 'p-dine'],
     project: 'fresh',
-    title: ['Home · One page per purpose', 'الرئيسية · صفحة لكل غرض'],
+    title: ['Home depends on what you came for', 'الرئيسية تتغيّر حسب ما جئت من أجله'],
+    short: ['Home', 'الرئيسية'],
     layout: 'trio',
     bg: '#E3EEE6',
     screens: [F + 'p-food', F + 'p-grocery', F + 'p-dine'],
@@ -182,7 +189,7 @@ const WIDGETS: Record<string, Widget> = {
   },
   late: {
     name: ['Late notice to the store', 'إشعار التأخير للمتجر'],
-    what: ['Late notice to the store in one tap.', 'إشعار التأخير للمتجر بلمسة واحدة.'],
+    what: ['The store gets the new arrival time as soon as the driver falls behind.', 'يصل المتجر وقت الوصول الجديد فور تأخر السائق.'],
     why: ['Owners wait less when told early.', 'أصحاب المتاجر ينتظرون أقل حين يُبلَّغون مبكراً.'],
     shown: ['Courier behind ETA', 'المندوب المتأخر عن الموعد'],
     measured: ['Owner complaints on lateness', 'شكاوى أصحاب المتاجر من التأخير'],
@@ -238,21 +245,21 @@ const WIDGETS: Record<string, Widget> = {
   },
 
   'p-grocery': {
-    name: ['Grocery · Sunday restock', 'البقالة · تسوّق الأحد'],
+    name: ['Sunday groceries', 'بقالة الأحد'],
     what: ['The holiday band sets the mood, then Order again, aisles and Featured get the basket done. Store, recipes and deals come after.', 'شريط المناسبة يضبط الجو، ثم اطلب مجدداً والممرات والمميز تُنجز السلة. المتجر والوصفات والعروض تأتي بعدها.'],
     why: ['Weekly shops repeat, so restocking comes first and discovery later.', 'تسوّق الأسبوع يتكرر، لذا تأتي إعادة التعبئة أولاً والاكتشاف لاحقاً.'],
     shown: ['Grocery regulars on weekend mornings', 'زبائن البقالة الدائمون صباح نهاية الأسبوع'],
     measured: ['Time to checkout, reorder taps, basket size', 'الوقت حتى الدفع، ولمسات إعادة الطلب، وحجم السلة'],
   },
   'p-food': {
-    name: ['Food · Late night craving', 'الطعام · جوع آخر الليل'],
+    name: ['Late night food', 'طعام آخر الليل'],
     what: ['The late night band, then mood tiles and what’s on fire this week. Popular places and deals close the choice; brands and places come last.', 'شريط آخر الليل، ثم بطاقات المزاج والأكثر طلباً هذا الأسبوع. الأماكن الرائجة والعروض تحسم الاختيار، والعلامات والأماكن في الأخير.'],
-    why: ['At night people choose by craving, not by restaurant.', 'في الليل يختار الناس حسب ما يشتهون، لا حسب المطعم.'],
+    why: ['At night people choose by craving, so moods come before restaurants.', 'في الليل يختار الناس حسب ما يشتهون، لذا تأتي الأمزجة قبل المطاعم.'],
     shown: ['Food users after 10 pm', 'مستخدمو الطعام بعد العاشرة مساءً'],
     measured: ['Time to first add, mood taps, late orders', 'الوقت حتى أول إضافة، ولمسات المزاج، وطلبات آخر الليل'],
   },
   'p-dine': {
-    name: ['Dine out · Weekend brunch', 'المطاعم · فطور نهاية الأسبوع'],
+    name: ['Weekend brunch', 'فطور نهاية الأسبوع'],
     what: ['The brunch band with bookable places, then weekend plans, brunch tables with daytime slots, a chef event and what others booked.', 'شريط الفطور مع أماكن قابلة للحجز، ثم خطط نهاية الأسبوع، وطاولات بمواعيد نهارية، وفعالية طاهٍ، وما حجزه الآخرون.'],
     why: ['Booking is planned, so the page answers where, when and with whom.', 'الحجز يُخطط له مسبقاً، لذا تجيب الصفحة: أين ومتى ومع من.'],
     shown: ['Dine out users, Friday to Sunday mornings', 'مستخدمو المطاعم من صباح الجمعة حتى الأحد'],
@@ -262,7 +269,7 @@ const WIDGETS: Record<string, Widget> = {
   'st-a': {
     name: ['Products in a side scroll row', 'منتجات في صف يُسحب جانبياً'],
     what: ['Store header with products that scroll sideways.', 'ترويسة المتجر مع منتجات تُسحب جانبياً.'],
-    why: ['The current direction, the baseline the other five are compared to.', 'الاتجاه الحالي، والأساس الذي تُقارن به البقية.'],
+    why: ['This is the current direction. The other five are compared to it.', 'الاتجاه الحالي، والأساس الذي تُقارن به البقية.'],
   },
   'st-b': {
     name: ['One big deal, three small rows', 'عرض كبير وثلاثة صفوف صغيرة'],
@@ -294,17 +301,15 @@ const WIDGETS: Record<string, Widget> = {
 const EASE = [0.22, 1, 0.36, 1] as const;
 
 /* ── project logos ─────────────────────────────────── */
-function Logo({ project, size = 32, round, sphere }: { project: Project; size?: number; round?: boolean; sphere?: boolean }) {
-  /* on the road the disc behind the mark is shaded like a small planet */
-  const ball = (light: string, base: string, dark: string) => (sphere ? `radial-gradient(circle at 34% 24%, ${light}, ${base} 46%, ${dark})` : base);
+function Logo({ project, size = 32, round }: { project: Project; size?: number; round?: boolean }) {
   if (project === 'fresh')
     return (
-      <span className="grid shrink-0 place-items-center rounded-full" style={{ width: size, height: size, background: ball('#2FA877', '#0F7D53', '#06392A') }} aria-hidden>
+      <span className="grid shrink-0 place-items-center rounded-full" style={{ width: size, height: size, background: '#0F7D53' }} aria-hidden>
         <Leaf size={size * 0.5} color="#fff" fill="#fff" strokeWidth={1.5} />
       </span>
     );
   return (
-    <span className="grid shrink-0 place-items-center" style={{ width: size, height: size, borderRadius: round ? '50%' : size * 0.28, background: ball('#4FE6DA', '#00CCBC', '#00635C') }} aria-hidden>
+    <span className="grid shrink-0 place-items-center" style={{ width: size, height: size, borderRadius: round ? '50%' : size * 0.28, background: '#00CCBC' }} aria-hidden>
       <img src={C + 'sary-word.webp'} alt="" style={{ width: size * 0.72 }} />
     </span>
   );
@@ -1172,9 +1177,6 @@ function ShotStage({ list, onOpen }: { list: Shot[]; onOpen: (s: Shot) => void }
     return 1.08 + (f / n) * 0.25 + d * d * (3 - 2 * d) * 0.3;
   });
   const turn = useTransform(raw, [0, 1], [-20, 110]);
-  /* the ruler on the right edge runs with the scroll, like the focus
-     marks on a film camera */
-  const rulerY = useTransform(stops, (f) => -f * 14 * 12);
   const road = useRef<HTMLElement>(null);
   const [roadW, setRoadW] = useState(1000);
   useEffect(() => {
@@ -1212,6 +1214,8 @@ function ShotStage({ list, onOpen }: { list: Shot[]; onOpen: (s: Shot) => void }
   };
   const push = reduce ? 0 : 1;
   const now = WIDGETS[shot.widgets.includes(step) ? step : shot.widgets[0]];
+  /* the reason behind it; where the headline is already the reason, what happens */
+  const say = now.why[0].startsWith(shot.title[0]) ? now.what : now.why;
   return (
     <div ref={wrap} className="relative" style={{ height: `${(screens + 1) * 100}svh` }}>
       <div className="sticky top-0 h-[100svh] overflow-hidden bg-black text-white [--ph:max(290px,calc(100svh-350px))] md:[--ph:min(calc(100svh-232px),86vw)] lg:[--ph:calc(100svh-232px)] [@media(min-width:768px)_and_(max-height:500px)]:[--ph:calc(100svh-150px)]" style={{ fontFamily: 'Inter, system-ui, sans-serif' }}>
@@ -1258,11 +1262,6 @@ function ShotStage({ list, onOpen }: { list: Shot[]; onOpen: (s: Shot) => void }
 
         {/* the words */}
         <div className={`pointer-events-none absolute inset-x-5 top-[84px] md:inset-x-auto md:bottom-[150px] md:left-10 md:top-[84px] md:flex md:w-[36%] md:flex-col md:justify-center lg:left-14 ${shot.layout === 'wall' ? 'lg:w-[40%]' : 'lg:w-[46%]'}`}>
-          <div className="mb-3 flex items-center gap-3 text-[13px] tabular-nums text-white/70 md:mb-6 lg:[@media(max-height:760px)]:mb-3 lg:[@media(max-height:660px)]:hidden">
-            <span>{String(at + 1).padStart(2, '0')}</span>
-            <span className="h-px w-8 bg-white/40" />
-            <span>{String(n).padStart(2, '0')}</span>
-          </div>
           <AnimatePresence mode="popLayout" initial={false} custom={dir}>
             <motion.div
               key={shot.id}
@@ -1280,12 +1279,11 @@ function ShotStage({ list, onOpen }: { list: Shot[]; onOpen: (s: Shot) => void }
               <h3 className="max-w-[16ch] text-balance text-[26px] font-semibold leading-[1.06] tracking-[-0.03em] md:text-[clamp(32px,3.7vw,64px)] lg:text-[clamp(36px,min(5.4vw,9svh),108px)] lg:[@media(max-height:760px)]:text-[min(5.4vw,7.4svh)]" style={{ fontFamily: "'Inter Tight', Inter, system-ui, sans-serif" }}>{tr(shot.title[0], shot.title[1])}</h3>
               {/* what is happening on the phone right now */}
               {!reduce && (
-                <div className="relative mt-7 hidden min-h-[104px] lg:[@media(max-height:760px)]:mt-4 lg:[@media(max-height:760px)]:min-h-[88px] max-w-[34ch] lg:min-h-[116px] lg:max-w-[min(100%,34vw)] lg:ps-5 [@media(min-width:1280px)_and_(min-height:760px)]:min-h-[132px] border-s-2 border-[#F2BE6E]/70 ps-4 md:block [@media(max-height:560px)]:!hidden">
+                <div className="relative mt-6 hidden min-h-[96px] max-w-[34ch] md:block lg:min-h-[4.9em] lg:max-w-[min(100%,36vw)] lg:text-[clamp(19px,1.6vw,26px)] lg:[@media(max-height:760px)]:mt-4 [@media(max-height:560px)]:!hidden">
                   <AnimatePresence mode="popLayout" initial={false}>
-                    <motion.div key={now.name[0]} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.4, ease: EASE }}>
-                      <div className="text-[18px] font-semibold tracking-[-0.01em] text-[#F4C988] lg:text-[clamp(20px,1.75vw,28px)]">{tr(now.name[0], now.name[1])}</div>
-                      <p className="mt-1.5 text-pretty text-[16px] leading-[1.5] text-white/75 lg:text-white/90 lg:text-[clamp(17px,1.35vw,21px)]">{tr(now.what[0], now.what[1])}</p>
-                    </motion.div>
+                    <motion.p key={now.name[0]} className="text-pretty text-[17px] leading-[1.5] text-white/80 lg:text-[1em] lg:text-white/90" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.4, ease: EASE }}>
+                      <span className="font-semibold text-[#F4C988]">{tr(now.name[0], now.name[1])}.</span> {tr(say[0], say[1])}
+                    </motion.p>
                   </AnimatePresence>
                 </div>
               )}
@@ -1319,8 +1317,7 @@ function ShotStage({ list, onOpen }: { list: Shot[]; onOpen: (s: Shot) => void }
             {at < n - 1 && (
               <button type="button" onClick={() => go(at + 1)} className="flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap font-semibold">
                 <span style={{ opacity: 0.6, fontWeight: 400 }}>{tr('Next', 'التالي')}</span>
-                <Logo project={list[at + 1].project} size={26} round />
-                {list[at + 1].project}
+                {tr(list[at + 1].short[0], list[at + 1].short[1])}
                 <ArrowRight size={14} aria-hidden />
               </button>
             )}
@@ -1345,54 +1342,28 @@ function ShotStage({ list, onOpen }: { list: Shot[]; onOpen: (s: Shot) => void }
                   className="absolute flex -translate-x-1/2 flex-col items-center"
                   style={{ left: `${t * 100}%`, top: roadY(t) - 22 }}
                 >
-                  {/* each stop is the app's own logo, sitting on the road */}
-                  <span className="relative grid place-items-center" style={{ width: 56, height: 56, margin: -6 }}>
+                  <span className="relative grid h-11 w-11 place-items-center">
                     {on && !reduce && (
-                      <svg aria-hidden viewBox="0 0 68 68" className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 -rotate-90" style={{ width: narrow ? 54 : 68, height: narrow ? 54 : 68 }}>
-                        <motion.circle cx="34" cy="34" r="32" fill="none" stroke={GOLD} strokeWidth="2.5" strokeLinecap="round" style={{ pathLength: played }} />
+                      <svg aria-hidden viewBox="0 0 36 36" className="absolute left-1/2 top-1/2 h-[34px] w-[34px] -translate-x-1/2 -translate-y-1/2 -rotate-90">
+                        <circle cx="18" cy="18" r="16.5" fill="#050608" stroke="rgba(255,255,255,0.22)" strokeWidth="1.5" />
+                        <motion.circle cx="18" cy="18" r="16.5" fill="none" stroke={GOLD} strokeWidth="2.5" strokeLinecap="round" style={{ pathLength: played }} />
                       </svg>
                     )}
                     <span
-                      className="grid place-items-center rounded-full transition-all duration-300"
-                      style={{
-                        width: (on ? 56 : 44) - (narrow ? 12 : 0),
-                        height: (on ? 56 : 44) - (narrow ? 12 : 0),
-                        background: '#050608',
-                        boxShadow: on ? `0 0 26px 2px ${GOLD}55` : '0 0 0 1px rgba(255,255,255,0.35)',
-                      }}
-                    >
-                      <Logo project={s.project} sphere size={(on ? 48 : 38) - (narrow ? 12 : 0)} round />
-                    </span>
+                      className="relative rounded-full transition-all duration-300"
+                      style={{ width: on ? 12 : 10, height: on ? 12 : 10, background: on || done ? GOLD : '#050608', boxShadow: on ? `0 0 18px 4px ${GOLD}66` : done ? 'none' : '0 0 0 1.5px rgba(255,255,255,0.5)' }}
+                    />
                   </span>
                   <span
-                    className="hidden items-center whitespace-nowrap text-[13px] transition-opacity duration-300 md:flex"
-                    style={{ marginTop: ROAD_H / 2 + 11 - roadY(t) + (on ? 9 : 0), opacity: on ? 1 : 0.7, fontWeight: on ? 650 : 500 }}
+                    className="hidden items-center whitespace-nowrap text-[14px] transition-opacity duration-300 md:flex"
+                    style={{ marginTop: ROAD_H / 2 + 6 - roadY(t), opacity: on ? 1 : 0.7, fontWeight: on ? 650 : 500 }}
                   >
-                    {s.project}
+                    {tr(s.short[0], s.short[1])}
                   </span>
                 </button>
               );
             })}
           </nav>
-        </div>
-
-        {/* a vertical ruler on the right edge: ticks scroll past a fixed mark */}
-        <div
-          aria-hidden
-          className="pointer-events-none absolute bottom-[170px] right-3 top-20 hidden w-14 overflow-hidden md:block lg:right-5"
-          style={{ maskImage: 'linear-gradient(to bottom, transparent, #000 18%, #000 82%, transparent)', WebkitMaskImage: 'linear-gradient(to bottom, transparent, #000 18%, #000 82%, transparent)' }}
-        >
-          <motion.div className="absolute inset-x-0 top-0" style={{ y: reduce ? 0 : rulerY }}>
-            {Array.from({ length: 14 * n + 40 }, (_, k) => (
-              <div key={k} className="flex h-3 items-center justify-end">
-                <span className="block" style={{ height: 1, width: k % 14 === 0 ? 26 : k % 7 === 0 ? 16 : 9, background: 'currentColor', opacity: k % 14 === 0 ? 0.7 : 0.3 }} />
-              </div>
-            ))}
-          </motion.div>
-          <div className="absolute inset-x-0 top-1/2 flex -translate-y-1/2 items-center justify-end gap-2">
-            <span className="text-[11px] font-semibold tabular-nums">{String(at + 1).padStart(2, '0')}</span>
-            <span className="block h-[2px] w-8 rounded-full" style={{ background: GOLD }} />
-          </div>
         </div>
       </div>
     </div>
