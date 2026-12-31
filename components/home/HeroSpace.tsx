@@ -3,8 +3,7 @@ import { useEffect, useRef } from 'react';
 /* ── The first screen's sky ──────────────────────────
    A quiet field of stars behind the words. They sit at different depths, so
    they slide a little against each other as the pointer moves and as the
-   page scrolls. Stars near the pointer brighten and join into a faint
-   constellation that follows it. Nothing here asks to be looked at. With
+   page scrolls. Stars near the pointer brighten a little; no lines are drawn between them. Nothing here asks to be looked at. With
    less motion asked for it is drawn once and holds still. */
 
 type Star = { x: number; y: number; z: number; r: number; a: number; p: number; warm: boolean };
@@ -45,7 +44,6 @@ export function HeroSpace({ still }: { still: boolean }) {
       ease.k += ((ptr.on ? 1 : 0) - ease.k) * 0.08;
       const drift = still ? 0 : window.scrollY;
       g.clearRect(0, 0, W, H);
-      const near: { x: number; y: number; w: number }[] = [];
       for (const s of stars) {
         const x = s.x * W - ease.x * 0.035 * s.z;
         const y = (((s.y * H - ease.y * 0.035 * s.z - drift * 0.12 * s.z) % H) + H) % H;
@@ -53,10 +51,7 @@ export function HeroSpace({ still }: { still: boolean }) {
         let lift = 0;
         if (ptr.on && !still) {
           const d = Math.hypot(x - px, y - py);
-          if (d < 170) {
-            lift = (1 - d / 170) * ease.k;
-            near.push({ x, y, w: lift });
-          }
+          if (d < 170) lift = (1 - d / 170) * ease.k;
         }
         g.globalAlpha = Math.min(1, s.a * tw + lift * 0.6);
         g.fillStyle = s.warm ? '#F4D9AE' : '#E6ECFA';
@@ -64,20 +59,6 @@ export function HeroSpace({ still }: { still: boolean }) {
         g.arc(x, y, s.r * (1 + lift * 0.7), 0, 6.283);
         g.fill();
       }
-      /* the constellation by the pointer */
-      g.lineWidth = 0.7;
-      g.strokeStyle = '#F2BE6E';
-      for (let i = 0; i < near.length; i++)
-        for (let j = i + 1; j < near.length; j++) {
-          const a = near[i], b = near[j];
-          const d = Math.hypot(a.x - b.x, a.y - b.y);
-          if (d > 120) continue;
-          g.globalAlpha = (1 - d / 120) * Math.min(a.w, b.w) * 0.55;
-          g.beginPath();
-          g.moveTo(a.x, a.y);
-          g.lineTo(b.x, b.y);
-          g.stroke();
-        }
       g.globalAlpha = 1;
       if (seen && !still) raf = requestAnimationFrame(draw);
     };
