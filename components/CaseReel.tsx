@@ -321,7 +321,7 @@ function ReportStage({ p }: { p: MotionValue<number> }) {
       </Layer>
       <Layer on={!funnel}>
         <Phone p={p}>
-          {/* the heatmap screenshot is cropped to its content, so the
+          {/* Discover with the ten taps, cropped to its content, so the
               status bar sits above it */}
           {(sw) => (
             <div className="flex h-full flex-col">
@@ -329,7 +329,7 @@ function ReportStage({ p }: { p: MotionValue<number> }) {
                 <span>9:41</span>
                 <span style={{ width: sw * 0.06, height: sw * 0.028, borderRadius: sw * 0.008, border: '1.5px solid rgba(15,27,61,0.7)' }} />
               </div>
-              <img src="/images/case-studies/sary-report/heat-2-screen.webp" alt="" aria-hidden className="min-h-0 w-full flex-1 object-cover object-top" />
+              <img src="/images/case-studies/sary-report/discover-taps.webp" alt="" aria-hidden className="min-h-0 w-full flex-1 object-cover object-top" />
             </div>
           )}
         </Phone>
