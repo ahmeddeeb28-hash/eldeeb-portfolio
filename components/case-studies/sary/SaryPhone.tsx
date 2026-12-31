@@ -1929,11 +1929,10 @@ function SnackRow({ n, src, p, each, was }: { n: string; src: string; p: string;
   );
 }
 
-const BASKET: Sku[] = ['milk', 'eggs', 'nes'];
 
 function CouponScreen() {
-  const line = { position: 'absolute', left: 0, top: 0, ...row, gap: 4, font: `600 12px/16px ${ui}`, whiteSpace: 'nowrap' } as const;
-  const sum = { position: 'absolute', right: 0, top: 0, font: `700 16px/22px ${ui}`, whiteSpace: 'nowrap' } as const;
+  const line = { position: 'absolute', left: 0, top: 0, ...row, gap: 4, font: `700 12px/16px ${ui}`, whiteSpace: 'nowrap' } as const;
+  const sum = { position: 'absolute', left: 0, top: 0, font: `700 16px/22px ${ui}`, whiteSpace: 'nowrap' } as const;
   return (
     <div style={{ paddingTop: 50 }}>
       <div style={{ ...row, gap: 12, padding: '8px 16px 14px' }}>
@@ -1959,32 +1958,25 @@ function CouponScreen() {
           ))}
         </div>
       </div>
-      {/* the basket bar from fresh: what is in it, the total, and the delivery line that answers the tap */}
-      <div style={{ position: 'absolute', left: 12, right: 12, bottom: 104, height: 64, borderRadius: 20, background: S.navy, color: '#fff', ...row, gap: 10, padding: '0 16px 0 12px', zIndex: 21 }}>
-        <span style={{ display: 'flex' }}>
-          {BASKET.map((id, i) => (
-            <span key={id} style={{ width: 34, height: 34, marginLeft: i ? -12 : 0, borderRadius: '50%', background: '#fff', border: `2px solid ${S.navy}`, display: 'grid', placeItems: 'center', overflow: 'hidden' }}>
-              <img src={`${IMG}/${id}.webp`} alt="" style={{ width: 24, height: 24, objectFit: 'contain' }} />
-            </span>
-          ))}
-        </span>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <b style={{ display: 'block', font: `700 15px/20px ${ui}`, whiteSpace: 'nowrap' }}>View basket · 3</b>
-          <span style={{ position: 'relative', display: 'block', height: 16, marginTop: 2 }}>
-            <span style={{ ...line, color: '#C3CEEA', opacity: off }}>
-              <Truck size={14} strokeWidth={1.75} />
+      {/* Sary's own cart bar and button: the total and the delivery line answer the tap */}
+      <div style={{ position: 'absolute', left: 0, right: 0, bottom: 84, background: '#fff', borderRadius: '24px 24px 0 0', boxShadow: esheet, padding: '14px 16px 26px', ...row, gap: 12, zIndex: 21 }}>
+        <div style={{ flex: 1 }}>
+          <span style={{ position: 'relative', display: 'block', height: 22 }}>
+            <b style={{ ...sum, opacity: off }}>3 items · SAR 153.95</b>
+            <b style={{ ...sum, opacity: on }}>3 items · SAR 128.95</b>
+          </span>
+          <span style={{ position: 'relative', display: 'block', height: 16 }}>
+            <span style={{ ...line, color: S.sub, opacity: off }}>
+              <Truck size={14} strokeWidth={1.5} />
               Delivery SAR 25.00
             </span>
-            <span style={{ ...line, color: '#9BE3B5', opacity: on }}>
-              <Zap size={13} fill="currentColor" strokeWidth={0} />
+            <span style={{ ...line, color: S.ok, opacity: on }}>
+              <Truck size={14} strokeWidth={1.5} />
               Free delivery unlocked
             </span>
           </span>
         </div>
-        <span style={{ position: 'relative', flex: 'none', width: 88, height: 22 }}>
-          <b style={{ ...sum, opacity: off }}>SAR 153.95</b>
-          <b style={{ ...sum, opacity: on }}>SAR 128.95</b>
-        </span>
+        <Btn style={{ height: 48 }}>View cart</Btn>
       </div>
     </div>
   );
