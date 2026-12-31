@@ -984,17 +984,15 @@ function Viewer({ index, onClose, onGo }: { index: number; onClose: () => void; 
    beside the Earth, so nobody has to scroll through all of them. */
 const GOLD = '#F2BE6E';
 
-/* the six store layouts as a collage: each tile is cut to its own widget
-   (top and bottom in the 640px-wide screen), then placed by hand so they
-   overlap. d: wide screens, s: phones, as [left %, top %, turn in degrees]. */
-const COLLAGE: { cut: [number, number]; d: [number, number, number]; s: [number, number, number]; z: number }[] = [
-  { cut: [140, 582], d: [0, 3, -3], s: [0, 0, -2.5], z: 2 },
-  { cut: [140, 602], d: [31, 7, 2], s: [44, 7, 2], z: 4 },
-  { cut: [140, 652], d: [62, 1, 3], s: [0, 26, 2], z: 3 },
-  { cut: [140, 672], d: [1, 45, 2.5], s: [44, 35, -2], z: 5 },
-  { cut: [130, 792], d: [32, 40, -2], s: [0, 55, -2], z: 6 },
-  { cut: [118, 642], d: [61, 52, -3], s: [44, 65, 2.5], z: 4 },
-];
+/* the six store layouts: each tile is cut to its own widget (top and bottom
+   in the 640px-wide screen). The one being described is shown large; the
+   other five sit in these smaller places beside it, overlapping a little.
+   d: wide screens, s: phones, as [left %, top %, turn in degrees]. */
+const CUTS: [number, number][] = [[140, 582], [140, 602], [140, 652], [140, 672], [130, 792], [118, 642]];
+const SIDE: { d: [number, number, number][]; s: [number, number, number][] } = {
+  d: [[58, 3, 2.5], [75, 15, -2], [59, 35, -2.5], [75, 50, 2], [60, 68, 3]],
+  s: [[0, 60, -2], [35, 62, 2], [70, 60, 2.5], [16, 79, 2], [54, 80, -2]],
+};
 
 /* how many screens of scroll each demo gets to play */
 const PLAY: Record<string, number> = { 'lp-route': 2.5, 'fresh-basket': 2.4, 'lp-late': 0.9, 'fresh-store': 1.5, 'fresh-homes': 2.4 };
@@ -1041,29 +1039,31 @@ function Flight({ shot, play, onOpen, onStep, label }: { shot: Shot; play: Motio
   }, []);
   return (
     <div className="pointer-events-none absolute inset-0 grid place-items-center">
-      <div className={`relative ${wall ? 'aspect-[1/1.5] w-[min(80vw,calc(var(--ph)*0.62))] md:aspect-[1/0.78] md:w-[min(88%,calc(var(--ph)*1.02))]' : 'h-[var(--ph)] w-[calc(var(--ph)*0.46025)]'}`}>
+      <div className={`relative ${wall ? 'aspect-[1/1.5] w-[min(80vw,calc(var(--ph)*0.62))] md:aspect-[1/0.82] md:w-[min(94%,calc(var(--ph)*1.16))]' : 'h-[var(--ph)] w-[calc(var(--ph)*0.46025)]'}`}>
         {wall ? (
           <span className="absolute inset-0 block">
             {shot.screens.map((src, k) => {
-              const c = COLLAGE[k % COLLAGE.length];
-              const at = small ? c.s : c.d;
+              const cut = CUTS[k % CUTS.length];
               const on = k === step;
+              /* the one being described is large; the rest take the small places in order */
+              const slot = (small ? SIDE.s : SIDE.d)[k - (k > step ? 1 : 0)] ?? [0, 0, 0];
+              const big = small ? { l: 9, w: 82 } : { l: 0, w: 54 };
               return (
                 <span
                   key={src}
-                  className="absolute block overflow-hidden bg-[#F1F0EB] transition-[transform,box-shadow] duration-500 ease-[cubic-bezier(.22,1,.36,1)]"
+                  className="absolute block overflow-hidden bg-[#F1F0EB] transition-all duration-700 ease-[cubic-bezier(.22,1,.36,1)]"
                   style={{
-                    left: `${at[0]}%`,
-                    top: `${at[1]}%`,
-                    width: `${small ? 56 : 38}%`,
-                    aspectRatio: `640 / ${c.cut[1] - c.cut[0]}`,
-                    borderRadius: small ? 14 : 20,
-                    transform: on ? 'rotate(0deg) scale(1.09)' : `rotate(${at[2]}deg)`,
-                    zIndex: on ? 9 : c.z,
-                    boxShadow: on ? `0 0 0 3px ${GOLD}, 0 24px 50px -18px rgba(0,0,0,0.7)` : '0 0 0 1px rgba(0,0,0,0.18), 0 16px 36px -18px rgba(0,0,0,0.65)',
+                    left: `${on ? big.l : slot[0]}%`,
+                    top: on ? (small ? '0%' : '50%') : `${slot[1]}%`,
+                    width: `${on ? big.w : small ? 30 : 25}%`,
+                    aspectRatio: `640 / ${cut[1] - cut[0]}`,
+                    borderRadius: on ? (small ? 18 : 26) : small ? 10 : 14,
+                    transform: on ? (small ? 'none' : 'translateY(-50%)') : `rotate(${slot[2]}deg)`,
+                    zIndex: on ? 9 : 2 + ((k * 3) % 5),
+                    boxShadow: on ? `0 0 0 3px ${GOLD}, 0 30px 60px -22px rgba(0,0,0,0.75)` : '0 0 0 1px rgba(0,0,0,0.18), 0 14px 30px -16px rgba(0,0,0,0.65)',
                   }}
                 >
-                  <img src={src + '.webp'} alt="" loading="lazy" decoding="async" draggable={false} className="block w-full select-none" style={{ marginTop: `${(-c.cut[0] / 640) * 100}%` }} />
+                  <img src={src + '.webp'} alt="" loading="lazy" decoding="async" draggable={false} className="block w-full select-none" style={{ marginTop: `${(-cut[0] / 640) * 100}%` }} />
                 </span>
               );
             })}
