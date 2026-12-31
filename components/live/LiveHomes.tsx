@@ -447,6 +447,7 @@ export function LiveHomes({ playing, still, onFocus, scrub }: LiveProps) {
                 {i === svc && (
                   <motion.span
                     layoutId="fresh-svc"
+                    layoutDependency={svc}
                     className="absolute inset-0 rounded-[18px]"
                     style={{ background: h.stops[0] }}
                     transition={{ type: 'spring', stiffness: 380, damping: 34 }}

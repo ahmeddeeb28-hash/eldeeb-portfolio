@@ -161,8 +161,12 @@ export function useScrub(scrub: MotionValue<number> | undefined, api: { reset: (
     if (!scrub) return;
     let at = -1;
     let raf = 0;
-    const run = () => {
+    let drawn = -99;
+    const run = (now = 0) => {
       raf = 0;
+      /* 60 a second is plenty for the app, even on a 120 Hz screen */
+      if (now && now - drawn < 14) return ask();
+      drawn = now;
       const a = ref.current;
       const to = Math.round(a.seconds(scrub.get()) / TICK);
       if (to === at) return;
@@ -175,9 +179,9 @@ export function useScrub(scrub: MotionValue<number> | undefined, api: { reset: (
       if (back) a.rewound?.();
       a.render();
     };
-    const ask = () => {
+    function ask() {
       if (!raf) raf = requestAnimationFrame(run);
-    };
+    }
     run();
     const off = scrub.on('change', ask);
     return () => {

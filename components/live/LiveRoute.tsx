@@ -765,7 +765,7 @@ export function LiveRoute({ playing, still, onFocus, scrub }: LiveProps) {
               <div className="mt-2 grid h-[40px] grid-cols-3">
                 {(['delivery', 'cart', 'payment'] as Tab[]).map((t) => (
                   <button key={t} type="button" onClick={act(() => (s.tab = t))} className="relative flex items-center justify-center gap-1.5 text-[15px] font-medium" style={{ color: s.tab === t ? '#fff' : '#4A5070' }}>
-                    {s.tab === t && <motion.span layoutId="sary-tab" className="absolute inset-0 rounded-[12px]" style={{ background: NAVY }} transition={{ type: 'spring', stiffness: 420, damping: 34 }} />}
+                    {s.tab === t && <motion.span layoutId="sary-tab" layoutDependency={s.tab} className="absolute inset-0 rounded-[12px]" style={{ background: NAVY }} transition={{ type: 'spring', stiffness: 420, damping: 34 }} />}
                     <span className="relative capitalize">{t}</span>
                     {t === 'cart' && (
                       <span className="relative grid h-5 min-w-5 place-items-center rounded-full px-1 text-[11px] font-semibold" style={{ background: s.tab === t ? YELLOW : LAV, color: NAVY }}>
@@ -782,10 +782,11 @@ export function LiveRoute({ playing, still, onFocus, scrub }: LiveProps) {
               </div>
             </div>
 
-            {/* bottom card */}
-            <motion.div layout transition={{ type: 'spring', stiffness: 300, damping: 32 }} className="absolute bottom-[14px] left-4 right-4 z-[20] overflow-hidden rounded-[26px] bg-white shadow-[0_-10px_34px_-16px_rgba(20,26,51,0.35)]" style={{ padding: PAD }}>
+            {/* bottom card. The scene draws every frame, so layout is measured only
+                when the card itself changes */}
+            <motion.div layout layoutDependency={cardKey} transition={{ type: 'spring', stiffness: 300, damping: 32 }} className="absolute bottom-[14px] left-4 right-4 z-[20] overflow-hidden rounded-[26px] bg-white shadow-[0_-10px_34px_-16px_rgba(20,26,51,0.35)]" style={{ padding: PAD }}>
               <AnimatePresence mode="popLayout" initial={false}>
-                <motion.div key={cardKey} layout="position" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.28 }}>
+                <motion.div key={cardKey} layout="position" layoutDependency={cardKey} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.28 }}>
                   {card}
                 </motion.div>
               </AnimatePresence>
@@ -822,7 +823,7 @@ export function LiveRoute({ playing, still, onFocus, scrub }: LiveProps) {
                         style={{ background: s.pick === i ? LAV : '#fff', boxShadow: s.pick === i ? `inset 0 0 0 2px ${NAVY}` : 'inset 0 0 0 1.5px #E6E8F0' }}
                       >
                         <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full" style={{ boxShadow: `inset 0 0 0 2px ${s.pick === i ? NAVY : '#C7CBDB'}` }}>
-                          {s.pick === i && <motion.span layoutId="sary-radio" className="h-3 w-3 rounded-full" style={{ background: NAVY }} />}
+                          {s.pick === i && <motion.span layoutId="sary-radio" layoutDependency={s.pick} className="h-3 w-3 rounded-full" style={{ background: NAVY }} />}
                         </span>
                         <span>
                           <span className="block text-[15.5px] font-semibold text-[#141A33]">{r.t}</span>

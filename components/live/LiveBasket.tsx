@@ -331,7 +331,7 @@ export function LiveBasket({ playing, still, full, onFocus, scrub }: LiveProps &
               <motion.div key={s.bump} className="flex h-full items-center gap-3 px-3" initial={{ scale: 1.05 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 500, damping: 20 }}>
                 <div className="flex -space-x-3">
                   {lines.slice(-3).map((i) => (
-                    <motion.img key={i.id} src={i.img} alt="" draggable={false} layout className="h-11 w-11 rounded-full border-2 bg-[#F4F1EA] object-cover" style={{ borderColor: FG }} initial={{ scale: 0 }} animate={{ scale: 1 }} />
+                    <motion.img key={i.id} src={i.img} alt="" draggable={false} layout layoutDependency={lines.length} className="h-11 w-11 rounded-full border-2 bg-[#F4F1EA] object-cover" style={{ borderColor: FG }} initial={{ scale: 0 }} animate={{ scale: 1 }} />
                   ))}
                 </div>
                 <div className="min-w-0 flex-1">
@@ -383,7 +383,7 @@ export function LiveBasket({ playing, still, full, onFocus, scrub }: LiveProps &
                               {lines
                                 .filter((i) => i.store === st)
                                 .map((i) => (
-                                  <motion.div key={i.id} layout className="flex items-center gap-3 py-2" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, height: 0 }}>
+                                  <motion.div key={i.id} layout layoutDependency={lines.length} className="flex items-center gap-3 py-2" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, height: 0 }}>
                                     <img src={i.img} alt="" draggable={false} className="h-[54px] w-[54px] rounded-[14px] bg-[#F4F1EA] object-cover" />
                                     <div className="min-w-0 flex-1">
                                       <div className="truncate text-[16px] font-medium text-[#121614]">{i.name}</div>

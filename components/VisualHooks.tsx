@@ -989,11 +989,11 @@ const PASS = 0.4;
 const IN = 0.2;
 const OUT = 0.8;
 /* the scroll as points: [screens scrolled, stops passed] */
-const pace = (list: Shot[]) => {
+const pace = (list: Shot[], still: boolean) => {
   const pts: [number, number][] = [[0, 0]];
   let y = 0;
   list.forEach((x, i) => {
-    pts.push([(y += PASS), i + IN], [(y += PLAY[x.id] ?? 1), i + OUT]);
+    pts.push([(y += PASS), i + IN], [(y += still ? 0.3 : (PLAY[x.id] ?? 1)), i + OUT]);
     if (i < list.length - 1) pts.push([(y += PASS), i + 1]);
   });
   return pts;
@@ -1137,7 +1137,7 @@ function ShotStage({ list, onOpen }: { list: Shot[]; onOpen: (s: Shot) => void }
   const wrap = useRef<HTMLDivElement>(null);
   const near = useInView(wrap, { margin: '60% 0px 60% 0px', once: true });
   const n = list.length;
-  const pts = useMemo(() => pace(list), [list]);
+  const pts = useMemo(() => pace(list, !!reduce), [list, reduce]);
   const screens = pts[pts.length - 1][0];
   const { scrollYProgress: raw } = useScroll({ target: wrap, offset: ['start start', 'end end'] });
   /* stops passed so far: 2.5 is halfway through the third demo */
@@ -1210,7 +1210,7 @@ function ShotStage({ list, onOpen }: { list: Shot[]; onOpen: (s: Shot) => void }
     <div ref={wrap} className="relative" style={{ height: `${(screens + 1) * 100}svh` }}>
       <div className="sticky top-0 h-[100svh] overflow-hidden bg-black text-white [--ph:max(290px,calc(100svh-350px))] md:[--ph:min(calc(100svh-232px),86vw)] lg:[--ph:calc(100svh-184px)] [@media(min-width:768px)_and_(max-height:500px)]:[--ph:calc(100svh-150px)]" style={{ fontFamily: 'Inter, system-ui, sans-serif' }}>
         {/* the sky */}
-        <motion.div aria-hidden className="absolute inset-0" style={{ scale: reduce ? 1.08 : rush, transformOrigin: narrow ? '50% 60%' : '77% 48%' }}>
+        <motion.div aria-hidden className="absolute inset-0 will-change-transform" style={{ scale: reduce ? 1.08 : rush, transformOrigin: narrow ? '50% 60%' : '77% 48%' }}>
           <span className="absolute left-0 top-0 h-px w-px rounded-full" style={{ boxShadow: SKY }} />
         </motion.div>
         {/* the planet: one per app, in the app's own colour */}
@@ -1222,7 +1222,7 @@ function ShotStage({ list, onOpen }: { list: Shot[]; onOpen: (s: Shot) => void }
             style={{ opacity: p === shot.project ? 1 : 0, visibility: p === shot.project ? 'visible' : 'hidden' }}
           >
             {/* the surface turns with the scroll, under a light that stays put */}
-            <motion.img src={`/images/planets/globe-${p.toLowerCase()}.webp`} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full" style={{ rotate: reduce ? 0 : turn }} />
+            <motion.img src={`/images/planets/globe-${p.toLowerCase()}.webp`} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full will-change-transform" style={{ rotate: reduce ? 0 : turn }} />
             <img src={`/images/planets/light-${p.toLowerCase()}.webp`} alt="" loading="lazy" decoding="async" className="absolute -left-[12.5%] -top-[12.5%] h-[125%] w-[125%] max-w-none will-change-transform" />
           </div>
         ))}
@@ -1301,7 +1301,7 @@ function ShotStage({ list, onOpen }: { list: Shot[]; onOpen: (s: Shot) => void }
               {at < n - 1 ? (
                 <>
                   <span className="truncate font-medium md:hidden">{tr(now.name[0], now.name[1])}</span>
-                  <span className="hidden md:inline">{tr('Scroll to play the app', 'مرّر لتشغيل التطبيق')}</span>
+                  <span className="hidden md:inline">{reduce ? tr('Scroll to the next stop', 'مرّر للمحطة التالية') : tr('Scroll to play the app', 'مرّر لتشغيل التطبيق')}</span>
                 </>
               ) : (
                 tr('Last stop. Keep scrolling for the case studies', 'المحطة الأخيرة. تابع التمرير لقصص العمل')
