@@ -2,12 +2,14 @@ import { useEffect, useRef, useState } from 'react';
 import { useLang } from '../../lib/i18n';
 import { spaceSound } from '../../lib/spaceSound';
 
-/* The sound control, top right. Off until pressed. While it plays, its four
+/* The sound control, top right. Shown only when there is a track to play. Off until pressed. While it plays, its four
    bars move with the music itself. `hold` quiets it behind an open page. */
 export function SoundToggle({ hold }: { hold?: boolean }) {
   const { tr } = useLang();
   const [on, setOn] = useState(spaceSound.isOn());
   const bars = useRef<HTMLSpanElement>(null);
+  const [ready, setReady] = useState(false);
+  useEffect(() => void spaceSound.available().then(setReady), []);
   useEffect(() => spaceSound.subscribe(setOn), []);
   useEffect(() => spaceSound.hold(!!hold), [hold]);
   useEffect(() => {
@@ -21,6 +23,7 @@ export function SoundToggle({ hold }: { hold?: boolean }) {
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
   }, [on]);
+  if (!ready) return null;
   return (
     <button
       type="button"
