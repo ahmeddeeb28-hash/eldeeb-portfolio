@@ -1105,30 +1105,32 @@ function ShotStage({ list, onOpen }: { list: Shot[]; onOpen: (s: Shot) => void }
         <motion.div aria-hidden className="absolute inset-0 will-change-transform" style={{ scale: reduce ? 1.08 : rush, transformOrigin: narrow ? '50% 60%' : '66% 48%' }}>
           <span className="absolute left-0 top-0 h-px w-px rounded-full" style={{ boxShadow: SKY }} />
         </motion.div>
+        {/* one container for everything on the stage: the same margin left and right, centred on wide screens */}
+        <div className="absolute inset-y-0 left-1/2 w-full max-w-[1480px] -translate-x-1/2 [container-type:inline-size]">
         {/* the planet, in the colour of the app on stage. It sits whole inside the
             stage, glow included, so no edge of it is ever cut */}
         <ShotPlanet app={shot.project} stage={stage} travel={travel} still={!!reduce} className="left-1/2 top-[60%] w-[108vw] lg:left-[58%] lg:top-1/2 lg:w-[84svh]" />
 
         {/* the headline runs over the planet's lit edge: shade it there so the words stay easy to read */}
-        <div aria-hidden className="absolute inset-y-0 left-0 hidden w-[50%] lg:block" style={{ background: 'linear-gradient(90deg, rgba(0,0,0,0.62) 62%, transparent)' }} />
+        <div aria-hidden className="absolute inset-y-0 left-[calc(50%-50vw)] hidden w-[calc(50vw)] lg:block" style={{ background: 'linear-gradient(90deg, rgba(0,0,0,0.62) 62%, transparent)' }} />
 
         {/* the shot: one phone, solid, the same size from the first frame to the last */}
-        <div className="absolute inset-x-0 bottom-[84px] top-[218px] lg:bottom-[56px] lg:left-[34%] lg:right-[268px] lg:top-[114px]">
+        <div className="absolute inset-x-0 bottom-[84px] top-[218px] lg:bottom-[56px] lg:left-[34%] lg:right-[188px] lg:top-[114px]">
           {near && <Flight key={shot.id} shot={shot} play={play} onStep={setStep} onOpen={() => onOpen(shot)} label={`${tr('View shot', 'شاهد اللقطة')}: ${shot.project}, ${tr(shot.title[0], shot.title[1])}`} />}
         </div>
 
         {/* the words */}
-        <div className={`pointer-events-none absolute inset-x-5 top-[84px] lg:inset-x-auto lg:bottom-[64px] lg:left-14 lg:top-[84px] lg:flex lg:flex-col lg:justify-center ${shot.layout === 'wall' ? 'lg:w-[32%]' : 'lg:w-[40%]'}`}>
+        <div className={`pointer-events-none absolute inset-x-5 top-[84px] lg:inset-x-auto lg:bottom-[64px] lg:left-16 lg:top-[84px] lg:flex lg:flex-col lg:justify-center ${shot.layout === 'wall' ? 'lg:w-[32%]' : 'lg:w-[40%]'}`}>
           <div key={shot.id}>
             <div className="mb-3 flex items-center gap-2.5 lg:mb-4">
               <Logo project={shot.project} size={28} round />
               <span className="text-[15px] font-semibold">{shot.project}</span>
               <span className="text-[14px] text-white/65">{tr(meta.kind[0], meta.kind[1])}</span>
             </div>
-            <h3 className="max-w-[16ch] text-balance text-[26px] font-semibold leading-[1.06] tracking-[-0.03em] md:text-[34px] lg:text-[clamp(34px,min(4.6vw,8svh),92px)] lg:[@media(max-height:760px)]:text-[min(4.6vw,7svh)]" style={{ fontFamily: "'Inter Tight', Inter, system-ui, sans-serif" }}>{tr(shot.title[0], shot.title[1])}</h3>
+            <h3 className="max-w-[16ch] text-balance text-[26px] font-semibold leading-[1.06] tracking-[-0.03em] md:text-[34px] lg:text-[clamp(34px,min(4.6cqw,8svh),92px)] lg:[@media(max-height:760px)]:text-[min(4.6cqw,7svh)]" style={{ fontFamily: "'Inter Tight', Inter, system-ui, sans-serif" }}>{tr(shot.title[0], shot.title[1])}</h3>
             {/* what is happening on the phone right now */}
             {!reduce && (
-              <div className="relative mt-6 hidden min-h-[96px] max-w-[34ch] lg:block lg:min-h-[4.9em] lg:max-w-[min(100%,32vw)] lg:text-[clamp(18px,1.5vw,24px)] lg:[@media(max-height:760px)]:mt-4 [@media(max-height:560px)]:!hidden">
+              <div className="relative mt-6 hidden min-h-[96px] max-w-[34ch] lg:block lg:min-h-[4.9em] lg:max-w-[min(100%,32cqw)] lg:text-[clamp(18px,1.5cqw,24px)] lg:[@media(max-height:760px)]:mt-4 [@media(max-height:560px)]:!hidden">
                 <AnimatePresence mode="popLayout" initial={false}>
                   <motion.p key={now.name[0]} className="text-pretty text-[17px] leading-[1.5] text-white/80 lg:text-[1em] lg:text-white/90" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.4, ease: EASE }}>
                     <span className="font-semibold text-[#F4C988]">{tr(now.name[0], now.name[1])}.</span> {tr(say[0], say[1])}
@@ -1150,7 +1152,7 @@ function ShotStage({ list, onOpen }: { list: Shot[]; onOpen: (s: Shot) => void }
 
         {/* the other shots, beside the Earth: pick one and it takes the stage */}
         {n > 1 && (
-          <nav aria-label={tr('Shots', 'اللقطات')} className="absolute inset-x-0 bottom-3 flex gap-2 overflow-x-auto px-5 [scrollbar-width:none] lg:inset-x-auto lg:bottom-auto lg:right-10 lg:top-1/2 lg:w-[212px] lg:-translate-y-1/2 lg:flex-col lg:gap-2.5 lg:overflow-visible lg:px-0">
+          <nav aria-label={tr('Shots', 'اللقطات')} className="absolute inset-x-0 bottom-3 flex gap-2.5 overflow-x-auto px-5 py-1 [--tw:44px] [scrollbar-width:none] lg:inset-x-auto lg:bottom-auto lg:right-16 lg:top-1/2 lg:-translate-y-1/2 lg:flex-col lg:gap-3 lg:overflow-visible lg:p-0 lg:[--tw:min(92px,calc((100svh-200px)/7))]">
             {list.map((s, i) => {
               const on = i === at;
               return (
@@ -1160,11 +1162,11 @@ function ShotStage({ list, onOpen }: { list: Shot[]; onOpen: (s: Shot) => void }
                   onClick={() => pick(i)}
                   aria-pressed={on}
                   aria-label={`${s.project}: ${tr(s.title[0], s.title[1])}`}
-                  className="flex h-12 shrink-0 items-center gap-2.5 rounded-full pe-4 ps-2 text-start text-[14px] transition-colors lg:h-14 lg:rounded-2xl lg:pe-3 lg:text-[15px]"
-                  style={{ background: on ? 'rgba(10,12,16,0.92)' : 'rgba(10,12,16,0.6)', color: on ? '#fff' : 'rgba(255,255,255,0.78)', boxShadow: `inset 0 0 0 ${on ? 2 : 1}px ${on ? GOLD : 'rgba(255,255,255,0.16)'}`, fontWeight: on ? 650 : 500 }}
+                  title={tr(s.short[0], s.short[1])}
+                  className="relative block shrink-0 overflow-hidden rounded-[10px] transition-transform duration-300 hover:scale-[1.05] lg:rounded-[14px]"
+                  style={{ width: 'var(--tw)', aspectRatio: '10 / 14', background: s.bg, outline: `2px solid ${on ? GOLD : 'rgba(255,255,255,0.22)'}`, outlineOffset: on ? 3 : 0 }}
                 >
-                  <Logo project={s.project} size={30} round />
-                  <span className="min-w-0 whitespace-nowrap">{tr(s.short[0], s.short[1])}</span>
+                  <img src={s.screens[0] + '.webp'} alt="" loading="lazy" decoding="async" draggable={false} className="absolute inset-0 h-full w-full object-cover object-top" />
                 </button>
               );
             })}
@@ -1172,11 +1174,12 @@ function ShotStage({ list, onOpen }: { list: Shot[]; onOpen: (s: Shot) => void }
         )}
 
         {!reduce && (
-          <span className="absolute bottom-5 left-14 hidden items-center gap-2 text-[14px] text-white/70 lg:flex">
+          <span className="absolute bottom-5 left-16 hidden items-center gap-2 text-[14px] text-white/70 lg:flex">
             <ArrowDown size={14} aria-hidden />
             {tr('Scroll to play the app', 'مرّر لتشغيل التطبيق')}
           </span>
         )}
+        </div>
       </div>
     </div>
   );
