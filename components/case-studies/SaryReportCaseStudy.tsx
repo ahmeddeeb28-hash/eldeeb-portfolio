@@ -10,8 +10,9 @@ import { ReportFilm } from './report/ReportFilm';
 /* ── Sary · Usability performance report ─────────────
    One unbroken scroll: a hundred shoppers open the catalogue, ten reach
    Discover, and following them leads to three fixes. The dots and the
-   three phones stay from the first question to the last answer, so there
-   are no separate charts or boards. See report/story.ts for the words.
+   three phones stay from the first question to the last answer, and
+   the report's own funnel, heatmaps and banner chart join them on the
+   same stage. See report/story.ts for the words.
    Source: the two "Usability Performance Report" Figma files, Q4 2022. */
 
 const ACCENT = '#F2BE6E';
@@ -66,7 +67,7 @@ export function SaryReportCaseStudy({ onBack, onNext }: CaseStudyComponentProps)
             <p>A report only matters if it changes what the team does next. Putting the numbers next to the screens is what turned a quarterly deck into a list of fixes.</p>
           </Learnings>
           <p className="mt-16 max-w-3xl text-xs leading-relaxed text-white/50">
-            Figures are from Sary’s Q4 2022 report. The dots round them to people out of 100. Screens are redrawn in English with sample products, prices and codes, and the ten taps are placed from the report’s Discover heatmap.
+            Figures are from Sary’s Q4 2022 report. The dots round them to people out of 100. The funnel and banner charts are redrawn from the report, and the heatmaps are the originals. The other screens are redrawn in English with sample products, prices and codes, and the ten taps are placed from the report’s Discover heatmap.
           </p>
         </section>
       </div>
