@@ -10,7 +10,7 @@ import { clamp01, useStill, useTrack } from './home/scenes';
  * Vector files in public/images/brands/, white on clear, so they stay
  * sharp at any size. `ratio` is width over height; every logo gets the same
  * area, then `size` evens out what the eye still sees as heavy or faint.
- * `in` is what the brand does, for the line under the wall.
+ * `in` is what the brand does, for the line above the wall.
  * ──────────────────────────────────────────────────────────── */
 type Industry = 'commerce' | 'saas' | 'fintech' | 'property' | 'health' | 'media' | 'telecom' | 'cars';
 type Brand = { name: string; src: string; ratio: number; size?: number; in: Industry[] };
@@ -44,7 +44,7 @@ const INDUSTRIES: { id: Industry; label: [string, string]; tint: string }[] = [
 /* ── One calm wall ───────────────────────────────────
    Small logos of one visual weight, natural gaps, nothing drawn on them.
    Scrolling brings them into focus from the middle outwards. Then the line
-   underneath names each industry in turn: its logos stay white, the others
+   above names each industry in turn: its logos stay white, the others
    step back, and the light behind takes the industry's colour. It ends with
    every logo bright. Pointing at a name, or pressing it, picks it. */
 const WIDE = [5, 4, 5];
@@ -91,7 +91,7 @@ export function BrandsStats() {
   const wide = useWide();
   const track = useRef<HTMLElement>(null);
   const p = useTrack(track);
-  const line = useTransform(p, [0.3, 0.4], [0, 1]);
+  const line = useTransform(p, [0, 0.12], [0.35, 1]);
   const light = useTransform(p, [0, 0.3], [0.25, 1]);
 
   // the scroll names one industry after another; a pointer or a press takes over
@@ -106,6 +106,17 @@ export function BrandsStats() {
     setPicked(null);
   });
   const active = hover ?? picked ?? INDUSTRIES[turn]?.id ?? null;
+
+  const strip = useRef<HTMLDivElement>(null);
+  const shown = active ?? INDUSTRIES[turn < 0 && p.get() > LAST ? INDUSTRIES.length - 1 : 0].id;
+  useEffect(() => {
+    const el = strip.current;
+    const b = el?.querySelector<HTMLElement>(`[data-industry="${shown}"]`);
+    if (!el || !b || el.scrollWidth <= el.clientWidth) return;
+    const e = el.getBoundingClientRect();
+    const r = b.getBoundingClientRect();
+    el.scrollBy({ left: r.left + r.width / 2 - e.left - e.width / 2, behavior: still ? 'auto' : 'smooth' });
+  }, [shown, still]);
 
   const brands = wide ? BRANDS : NARROW_ORDER.map((n) => BRANDS.find((b) => b.name === n)!);
   const shape = wide ? WIDE : NARROW;
@@ -124,7 +135,43 @@ export function BrandsStats() {
           <Grain />
         </motion.div>
 
-        <SectionHeader title={tr('Brands I’ve', 'علامات تجارية')} flourish={<span className="text-white/60">{tr('designed for.', 'صمّمت لها.')}</span>} marginBottom={'clamp(22px, 7.4svh, 84px)'} style={{ width: '100%', position: 'relative' }} />
+        <SectionHeader title={tr('Brands I’ve', 'علامات تجارية')} flourish={<span className="text-white/60">{tr('designed for.', 'صمّمت لها.')}</span>} marginBottom={'clamp(12px, 3.4svh, 36px)'} style={{ width: '100%', position: 'relative' }} />
+
+        {/* the industries, large and above the wall, so the eye meets the name
+            before the logos answer it. On smaller screens it is one strip that
+            keeps the current name in the middle. */}
+        <motion.div
+          ref={strip}
+          role="group"
+          aria-label={tr('Show brands by industry', 'اعرض العلامات حسب المجال')}
+          className="relative mb-[clamp(26px,7svh,80px)] flex w-full overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden max-lg:px-[50%] max-lg:[mask-image:linear-gradient(90deg,transparent,#000_16%,#000_84%,transparent)] lg:justify-center lg:gap-x-[clamp(0px,0.5vw,12px)]"
+          style={still ? undefined : { opacity: line }}
+        >
+          {INDUSTRIES.map((x) => {
+            const on = x.id === active;
+            return (
+              <button
+                key={x.id}
+                type="button"
+                data-industry={x.id}
+                aria-pressed={on}
+                onClick={() => setPicked(picked === x.id ? null : x.id)}
+                onPointerEnter={(e) => e.pointerType === 'mouse' && setHover(x.id)}
+                onPointerLeave={() => setHover(null)}
+                className="relative min-h-[56px] lg:[--f:1.72vw] flex-none whitespace-nowrap rounded-lg px-3 pb-2 font-semibold tracking-[-0.025em] outline-none transition-[color,text-shadow] duration-500 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white"
+                style={{
+                  fontFamily: "'Inter Tight', Inter, system-ui, sans-serif",
+                  fontSize: 'clamp(18px, var(--f, 22px), 32px)',
+                  color: on ? `color-mix(in srgb, ${x.tint} 82%, #fff)` : 'rgba(255,255,255,0.58)',
+                  textShadow: on ? `0 0 1.1em color-mix(in srgb, ${x.tint} 75%, transparent)` : 'none',
+                }}
+              >
+                {tr(...x.label)}
+                <span aria-hidden className="absolute inset-x-3 bottom-1 h-[3px] origin-left rounded-full transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none rtl:origin-right" style={{ backgroundColor: x.tint, transform: `scaleX(${on ? 1 : 0})` }} />
+              </button>
+            );
+          })}
+        </motion.div>
 
         <div dir="ltr" className="relative flex flex-col gap-y-[clamp(18px,5.6svh,64px)]">
           {rows.map((row, r) => (
@@ -136,31 +183,6 @@ export function BrandsStats() {
             </ul>
           ))}
         </div>
-
-        <motion.div
-          role="group"
-          aria-label={tr('Show brands by industry', 'اعرض العلامات حسب المجال')}
-          className="relative mx-auto mt-[clamp(16px,6.6svh,76px)] flex max-w-[360px] flex-wrap justify-center gap-x-1 px-2 md:max-w-none md:gap-x-[clamp(2px,0.8vw,16px)]"
-          style={still ? undefined : { opacity: line }}
-        >
-          {INDUSTRIES.map((x) => {
-            const on = x.id === active;
-            return (
-              <button
-                key={x.id}
-                type="button"
-                aria-pressed={on}
-                onClick={() => setPicked(picked === x.id ? null : x.id)}
-                onPointerEnter={(e) => e.pointerType === 'mouse' && setHover(x.id)}
-                onPointerLeave={() => setHover(null)}
-                className={`relative min-h-[36px] whitespace-nowrap rounded-md px-2.5 text-[14px] font-medium outline-none transition-colors duration-500 focus-visible:ring-2 focus-visible:ring-white md:min-h-[44px] md:text-[15px] ${on ? 'text-white' : 'text-white/60 hover:text-white'}`}
-              >
-                {tr(...x.label)}
-                <span aria-hidden className="absolute inset-x-2.5 bottom-[3px] h-[2px] origin-left rounded-full transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none md:bottom-1.5 rtl:origin-right" style={{ backgroundColor: x.tint, transform: `scaleX(${on ? 1 : 0})` }} />
-              </button>
-            );
-          })}
-        </motion.div>
       </div>
     </section>
   );
