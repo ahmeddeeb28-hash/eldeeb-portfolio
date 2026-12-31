@@ -1020,7 +1020,7 @@ function Flight({ shot, play, onOpen, onStep, label }: { shot: Shot; play: Motio
   const live = { playing: false, still: !!reduce, scrub: reduce ? undefined : play, onFocus: setFocus };
   return (
     <div className="pointer-events-none absolute inset-0 grid place-items-center">
-      <div className={`relative ${wall ? 'aspect-[1/1.5] w-[min(82vw,calc(var(--ph)*0.64))] md:aspect-[1/0.72] md:w-[min(100%,calc(var(--ph)*1.22))]' : 'h-[var(--ph)] w-[calc(var(--ph)*0.46025)]'}`}>
+      <div className={`relative ${wall ? 'aspect-[1/1.5] w-[min(82vw,calc(var(--ph)*0.64))] md:aspect-[1/0.72] md:w-[min(100%,calc(var(--ph)*0.98))]' : 'h-[var(--ph)] w-[calc(var(--ph)*0.46025)]'}`}>
         {wall ? (
           <span className="absolute inset-0 grid grid-cols-2 content-center gap-[2.6%] md:grid-cols-3">
             {shot.screens.map((src, k) => (
@@ -1152,22 +1152,31 @@ function ShotStage({ list, onOpen }: { list: Shot[]; onOpen: (s: Shot) => void }
 
         {/* the other shots, beside the Earth: pick one and it takes the stage */}
         {n > 1 && (
-          <nav aria-label={tr('Shots', 'اللقطات')} className="absolute inset-x-0 bottom-3 flex gap-2.5 overflow-x-auto px-5 py-1 [--tw:44px] [scrollbar-width:none] lg:inset-x-auto lg:bottom-auto lg:right-16 lg:top-1/2 lg:-translate-y-1/2 lg:flex-col lg:gap-3 lg:overflow-visible lg:p-0 lg:[--tw:min(92px,calc((100svh-200px)/7))]">
+          <nav aria-label={tr('Shots', 'اللقطات')} className="absolute inset-x-0 bottom-3 flex items-center gap-4 overflow-x-auto px-6 py-2 [--tw:46px] [scrollbar-width:none] lg:inset-x-auto lg:bottom-auto lg:right-16 lg:top-1/2 lg:-translate-y-1/2 lg:flex-col lg:items-end lg:gap-[min(34px,3.4svh)] lg:overflow-visible lg:p-0 lg:[--tw:min(72px,9svh)]">
+            {/* meteors on an arc around the Earth: each one carries a design */}
             {list.map((s, i) => {
               const on = i === at;
+              const d = i - (n - 1) / 2;
               return (
-                <button
+                <motion.button
                   key={s.id}
                   type="button"
                   onClick={() => pick(i)}
                   aria-pressed={on}
                   aria-label={`${s.project}: ${tr(s.title[0], s.title[1])}`}
                   title={tr(s.short[0], s.short[1])}
-                  className="relative block shrink-0 overflow-hidden rounded-[10px] transition-transform duration-300 hover:scale-[1.05] lg:rounded-[14px]"
-                  style={{ width: 'var(--tw)', aspectRatio: '10 / 14', background: s.bg, outline: `2px solid ${on ? GOLD : 'rgba(255,255,255,0.22)'}`, outlineOffset: on ? 3 : 0 }}
+                  className="group relative block shrink-0 rounded-full"
+                  style={{ width: 'var(--tw)', height: 'var(--tw)', marginInlineEnd: narrow ? 0 : d * d * 13 }}
+                  animate={reduce ? undefined : { y: [0, i % 2 ? 5 : -5, 0] }}
+                  transition={{ duration: 5 + i * 0.7, repeat: Infinity, ease: 'easeInOut' }}
                 >
-                  <img src={s.screens[0] + '.webp'} alt="" loading="lazy" decoding="async" draggable={false} className="absolute inset-0 h-full w-full object-cover object-top" />
-                </button>
+                  {/* the trail it leaves across the sky */}
+                  <span aria-hidden className="pointer-events-none absolute left-1/2 top-1/2 hidden h-[2px] origin-left rounded-full lg:block" style={{ width: on ? 'calc(var(--tw)*1.9)' : 'calc(var(--tw)*1.4)', transform: 'rotate(-34deg)', background: `linear-gradient(90deg, ${on ? GOLD : 'rgba(255,255,255,0.75)'}, transparent)` }} />
+                  <span aria-hidden className="pointer-events-none absolute left-1/2 top-1/2 hidden h-[calc(var(--tw)*0.5)] origin-left rounded-full opacity-25 blur-[6px] lg:block" style={{ width: 'calc(var(--tw)*1.2)', transform: 'translateY(-50%) rotate(-34deg)', transformOrigin: '0 50%', background: `linear-gradient(90deg, ${on ? GOLD : '#fff'}, transparent)` }} />
+                  <span className="absolute inset-0 overflow-hidden rounded-full transition-transform duration-300 group-hover:scale-110" style={{ background: s.bg, transform: on ? 'scale(1.16)' : undefined, boxShadow: on ? `0 0 0 2px ${GOLD}, 0 0 26px 2px rgba(242,190,110,0.55)` : '0 0 0 1px rgba(255,255,255,0.35), 0 0 18px rgba(255,255,255,0.22)' }}>
+                    <img src={s.screens[0] + '.webp'} alt="" loading="lazy" decoding="async" draggable={false} className="absolute left-0 top-0 w-full" style={{ transform: 'scale(1.08)', transformOrigin: '50% 10%' }} />
+                  </span>
+                </motion.button>
               );
             })}
           </nav>
