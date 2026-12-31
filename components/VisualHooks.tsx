@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom';
 import { ArrowDown, ArrowLeft, ArrowRight, Leaf, Maximize2, Pause, Play, RotateCcw, X } from 'lucide-react';
 import { useLang } from '../lib/i18n';
 import { SectionHeader } from './SectionHeader';
+import { MeteorCanvas } from './home/MeteorCanvas';
 import { ShotPlanet } from './home/ShotPlanet';
 import { Bezel, type IPhoneFinish } from './IPhone';
 import { LiveBasket } from './live/LiveBasket';
@@ -1076,6 +1077,9 @@ function ShotStage({ list, onOpen }: { list: Shot[]; onOpen: (s: Shot) => void }
   useEffect(() => travel.set(at + 0.14 + raw.get() * 0.36), [at, travel, raw]);
   const [step, setStep] = useState(shot.widgets[0]);
   const [narrow, setNarrow] = useState(false);
+  const navRef = useRef<HTMLElement>(null);
+  const [hov, setHov] = useState<number | null>(null);
+  const [rocks, setRocks] = useState(false);
   useEffect(() => {
     const m = matchMedia('(max-width: 1023px)');
     const f = () => setNarrow(m.matches);
@@ -1152,8 +1156,8 @@ function ShotStage({ list, onOpen }: { list: Shot[]; onOpen: (s: Shot) => void }
 
         {/* the other shots, beside the Earth: pick one and it takes the stage */}
         {n > 1 && (
-          <nav aria-label={tr('Shots', 'اللقطات')} className="absolute inset-x-0 bottom-3 flex items-center gap-4 overflow-x-auto px-6 py-2 [--tw:46px] [scrollbar-width:none] lg:inset-x-auto lg:bottom-auto lg:right-16 lg:top-1/2 lg:-translate-y-1/2 lg:flex-col lg:items-end lg:gap-[min(34px,3.4svh)] lg:overflow-visible lg:p-0 lg:[--tw:min(72px,9svh)]">
-            {/* meteors on an arc around the Earth: each one carries a design */}
+          <nav ref={navRef} aria-label={tr('Shots', 'اللقطات')} className="absolute inset-x-0 bottom-2 flex items-start gap-3 overflow-x-auto px-5 pt-2 [--tw:44px] [scrollbar-width:none] lg:inset-x-auto lg:bottom-auto lg:right-16 lg:top-1/2 lg:-translate-y-1/2 lg:flex-col lg:items-end lg:gap-[min(38px,3.8svh)] lg:overflow-visible lg:p-0 lg:[--tw:min(64px,8svh)]">
+            {/* meteors on an arc around the Earth: point at one to see its design, click to put it on stage */}
             {list.map((s, i) => {
               const on = i === at;
               const d = i - (n - 1) / 2;
@@ -1162,25 +1166,56 @@ function ShotStage({ list, onOpen }: { list: Shot[]; onOpen: (s: Shot) => void }
                   key={s.id}
                   type="button"
                   onClick={() => pick(i)}
+                  onPointerEnter={(e) => e.pointerType === 'mouse' && setHov(i)}
+                  onPointerLeave={() => setHov((h) => (h === i ? null : h))}
+                  onFocus={() => setHov(i)}
+                  onBlur={() => setHov((h) => (h === i ? null : h))}
                   aria-pressed={on}
                   aria-label={`${s.project}: ${tr(s.title[0], s.title[1])}`}
-                  title={tr(s.short[0], s.short[1])}
-                  className="group relative block shrink-0 rounded-full"
-                  style={{ width: 'var(--tw)', height: 'var(--tw)', marginInlineEnd: narrow ? 0 : d * d * 13 }}
-                  animate={reduce ? undefined : { y: [0, i % 2 ? 5 : -5, 0] }}
+                  className="relative flex shrink-0 flex-col items-center gap-1.5 rounded-full outline-none focus-visible:[&_[data-rock]]:outline focus-visible:[&_[data-rock]]:outline-2 focus-visible:[&_[data-rock]]:outline-offset-4 focus-visible:[&_[data-rock]]:outline-[#F2BE6E]"
+                  style={{ marginInlineEnd: narrow ? 0 : d * d * 13 }}
+                  animate={reduce || narrow ? { y: 0 } : { y: [0, i % 2 ? 5 : -5, 0] }}
                   transition={{ duration: 5 + i * 0.7, repeat: Infinity, ease: 'easeInOut' }}
                 >
-                  {/* the trail it leaves across the sky */}
-                  <span aria-hidden className="pointer-events-none absolute left-1/2 top-1/2 hidden h-[2px] origin-left rounded-full lg:block" style={{ width: on ? 'calc(var(--tw)*1.9)' : 'calc(var(--tw)*1.4)', transform: 'rotate(-34deg)', background: `linear-gradient(90deg, ${on ? GOLD : 'rgba(255,255,255,0.75)'}, transparent)` }} />
-                  <span aria-hidden className="pointer-events-none absolute left-1/2 top-1/2 hidden h-[calc(var(--tw)*0.5)] origin-left rounded-full opacity-25 blur-[6px] lg:block" style={{ width: 'calc(var(--tw)*1.2)', transform: 'translateY(-50%) rotate(-34deg)', transformOrigin: '0 50%', background: `linear-gradient(90deg, ${on ? GOLD : '#fff'}, transparent)` }} />
-                  <span className="absolute inset-0 overflow-hidden rounded-full transition-transform duration-300 group-hover:scale-110" style={{ background: s.bg, transform: on ? 'scale(1.16)' : undefined, boxShadow: on ? `0 0 0 2px ${GOLD}, 0 0 26px 2px rgba(242,190,110,0.55)` : '0 0 0 1px rgba(255,255,255,0.35), 0 0 18px rgba(255,255,255,0.22)' }}>
-                    <img src={s.screens[0] + '.webp'} alt="" loading="lazy" decoding="async" draggable={false} className="absolute left-0 top-0 w-full" style={{ transform: 'scale(1.08)', transformOrigin: '50% 10%' }} />
+                  <span className="relative block" style={{ width: 'var(--tw)', height: 'var(--tw)' }}>
+                    {/* the trail it leaves across the sky */}
+                    <span aria-hidden className="pointer-events-none absolute left-1/2 top-1/2 hidden h-[2px] origin-left rounded-full lg:block" style={{ width: on ? 'calc(var(--tw)*2.1)' : 'calc(var(--tw)*1.5)', transform: 'rotate(-34deg)', background: `linear-gradient(90deg, ${on ? GOLD : 'rgba(255,255,255,0.7)'}, transparent)` }} />
+                    <span aria-hidden className="pointer-events-none absolute left-1/2 top-1/2 hidden h-[calc(var(--tw)*0.5)] rounded-full opacity-25 blur-[6px] lg:block" style={{ width: 'calc(var(--tw)*1.3)', transform: 'translateY(-50%) rotate(-34deg)', transformOrigin: '0 50%', background: `linear-gradient(90deg, ${on ? GOLD : '#fff'}, transparent)` }} />
+                    {/* the rock is drawn on the canvas over this slot; this plain stone shows until it is ready */}
+                    <span data-rock className="absolute inset-0 rounded-full" style={rocks ? undefined : { background: 'radial-gradient(circle at 32% 30%, #8d857b, #3a3531 58%, #171514)', boxShadow: on ? `0 0 0 2px ${GOLD}` : undefined }} />
                   </span>
+                  <span className="whitespace-nowrap text-[11px] leading-none lg:hidden" style={{ color: on ? GOLD : 'rgba(255,255,255,0.75)', fontWeight: on ? 650 : 500 }}>{tr(s.short[0], s.short[1])}</span>
+                  {/* its design, shown while the pointer is on it */}
+                  <AnimatePresence>
+                    {hov === i && !narrow && (
+                      <motion.span
+                        aria-hidden
+                        className="pointer-events-none absolute right-[calc(100%+46px)] top-1/2 z-10 block w-[168px] overflow-hidden rounded-[18px] bg-[#0C0E12] text-start"
+                        style={{ y: '-50%', boxShadow: `0 0 0 1.5px ${GOLD}` }}
+                        initial={{ opacity: 0, x: 14, scale: 0.94 }}
+                        animate={{ opacity: 1, x: 0, scale: 1 }}
+                        exit={{ opacity: 0, x: 8, scale: 0.97 }}
+                        transition={{ duration: 0.28, ease: EASE }}
+                      >
+                        <span className="relative block w-full overflow-hidden" style={{ aspectRatio: '10 / 13', background: s.bg }}>
+                          <img src={s.screens[0] + '.webp'} alt="" decoding="async" draggable={false} className="absolute left-0 top-0 w-full" />
+                        </span>
+                        <span className="flex items-center gap-2 px-3 py-2.5">
+                          <Logo project={s.project} size={22} round />
+                          <span className="min-w-0">
+                            <span className="block truncate text-[13px] font-semibold text-white">{tr(s.short[0], s.short[1])}</span>
+                            <span className="block text-[11.5px] text-white/65">{on ? tr('On stage now', 'معروضة الآن') : tr('Click to play it', 'انقر لتشغيلها')}</span>
+                          </span>
+                        </span>
+                      </motion.span>
+                    )}
+                  </AnimatePresence>
                 </motion.button>
               );
             })}
           </nav>
         )}
+        {n > 1 && near && <MeteorCanvas key={list.length} nav={navRef} active={at} hover={hov} still={!!reduce} onReady={setRocks} />}
 
         {!reduce && (
           <span className="absolute bottom-5 left-16 hidden items-center gap-2 text-[14px] text-white/70 lg:flex">
