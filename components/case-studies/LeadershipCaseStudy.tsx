@@ -8,7 +8,12 @@ import { reveal } from './_shared/CaseBits';
 import { Section as ChapterSection } from './_shared/Section';
 import { CaseScrollRoot } from './_shared/CaseShell';
 import { PIN_TOP, PinnedSteps, useNarrow, type StoryStep } from './_shared/ScrollStory';
-import type { Chapter, CaseStudyComponentProps } from './_shared/types';
+import { ListBoard, type Tone } from './_shared/Boards';
+import { FocusWords } from './_shared/FocusWords';
+import { ProblemSteps } from './_shared/ProblemSteps';
+import { Walk } from './_shared/Walk';
+import { chapterOf, spine } from './_shared/spine';
+import type { CaseStudyComponentProps } from './_shared/types';
 
 /* ── How I lead design teams ─────────────────────────
    A leadership playbook, not a company story: the principles,
@@ -23,17 +28,34 @@ const DEEP = '#0343F8'; // their royal blue
 const PANEL = '#0F1413';
 const LINE = 'rgba(255,255,255,0.08)';
 
-const CHAPTERS: Chapter[] = [
-  { id: 'overview', num: '01', roman: 'I', label: 'Overview', beat: 'How I lead.' },
-  { id: 'principles', num: '02', roman: 'II', label: 'My style', beat: 'What I hold to.' },
-  { id: 'rituals', num: '03', roman: 'III', label: 'Rituals', beat: 'The rhythm.' },
-  { id: 'practice', num: '04', roman: 'IV', label: 'In practice', beat: 'Three moments.' },
-  { id: 'shape', num: '05', roman: 'V', label: 'Team shape', beat: 'Streams and one team.' },
-  { id: 'objectives', num: '06', roman: 'VI', label: 'Objectives', beat: 'One owner each.' },
-  { id: 'people', num: '07', roman: 'VII', label: 'People', beat: 'Hire and grow.' },
-  { id: 'proof', num: '08', roman: 'VIII', label: 'Proof', beat: 'Where it worked.' },
+const CHAPTERS = spine([
+  ['overview', 'Overview', 'How I lead.'],
+  ['problem', 'Problem', 'What gets lost as a team grows.'],
+  ['why', 'Why', 'What I hold to.'],
+  ['process', 'Process', 'The rhythm, and three moments.'],
+  ['solution', 'Solution', 'Shape, owners and one bar.'],
+  ['why-this', 'Why this', 'Where it worked.'],
+]);
+const at = (id: string) => chapterOf(CHAPTERS, id);
+
+const TONE: Tone = { bg: '#E9E7DF', ink: '#0B0B0B', sub: '#5C5A52', line: '#D5D2C6', on: DEEP, onInk: '#fff' };
+const PROBLEM: StoryStep[] = [
+  {
+    t: 'Designers work in streams, not side by side.',
+    d: 'Each one spends the day with a stream and its PM.',
+    visual: <ListBoard tone={TONE} numbered={false} items={['Demand', 'Supply', 'Logistics'].map((t) => ({ t, tag: 'Designers + PM' }))} />,
+  },
+  {
+    t: 'Shared goals drift.',
+    d: 'When a goal belongs to everyone, no one moves it.',
+    visual: <ListBoard tone={TONE} numbered={false} items={['Design impact', 'The design system', 'Growing the team'].map((t) => ({ t, tag: 'Who owns it?' }))} />,
+  },
+  {
+    t: 'Each stream can end up with its own idea of good.',
+    d: 'The team still has to ship one product.',
+    visual: <ListBoard tone={TONE} numbered={false} items={['Storytelling', 'Rationale', 'Quality', 'Prioritisation'].map((t) => ({ t, tag: 'What’s the bar?' }))} />,
+  },
 ];
-const TOTAL = 'VIII';
 
 const IMG = '/images/case-studies/leadership';
 
@@ -64,8 +86,23 @@ const PRACTICES: (StoryStep & { alt: string })[] = [
   visual: <img src={`${IMG}/${img}.webp`} alt={alt} loading="lazy" decoding="async" className="h-full w-full object-contain" style={{ background: '#E9E7DF' }} />,
 }));
 
-function Section({ i, ...rest }: { i: number; tone?: 'teal'; title: string; lead: string; children: ReactNode }) {
-  return <ChapterSection chapter={CHAPTERS[i]} total={TOTAL} {...rest} />;
+function Section({ id, ...rest }: { id: string; title: string; lead: string; children: ReactNode }) {
+  return <ChapterSection chapter={at(id)} {...rest} />;
+}
+
+/* a second or third part inside the same chapter */
+function Part({ title, lead, children }: { title: string; lead: string; children: ReactNode }) {
+  return (
+    <div className="mb-28 md:mb-36">
+      <motion.h3 {...reveal} className="max-w-3xl text-2xl font-semibold leading-[1.1] tracking-[-0.03em] text-white md:text-4xl">
+        {title}
+      </motion.h3>
+      <motion.p {...reveal} className="mt-4 max-w-2xl text-base leading-relaxed text-white/55 md:text-lg">
+        {lead}
+      </motion.p>
+      <div className="mt-10 md:mt-12">{children}</div>
+    </div>
+  );
 }
 
 const Panel = ({ children, className = '' }: { children: ReactNode; className?: string }) => (
@@ -146,7 +183,8 @@ const PRINCIPLES: [string, string][] = [
   ['Grow people on a clear bar', 'The same bar for hiring, feedback and promotion, written down.'],
 ];
 
-function Principles() {
+/* `on` is the line the scroll has reached */
+function Principles({ on }: { on?: number }) {
   return (
     <ol className="border-t" style={{ borderColor: LINE }}>
       {PRINCIPLES.map(([t, d], i) => (
@@ -154,8 +192,8 @@ function Principles() {
           <span className="text-sm font-semibold tabular-nums pt-1" style={{ color: ACCENT }}>
             {String(i + 1).padStart(2, '0')}
           </span>
-          <p className="text-white text-xl md:text-2xl font-semibold tracking-[-0.02em] leading-snug">{t}</p>
-          <p className="text-white/55 leading-relaxed col-start-2 md:col-start-auto">{d}</p>
+          <p className={`text-xl md:text-2xl font-semibold tracking-[-0.02em] leading-snug transition-colors duration-300 ${on === undefined || on === i ? 'text-white' : 'text-white/50'}`}>{t}</p>
+          <p className={`leading-relaxed col-start-2 md:col-start-auto transition-colors duration-300 ${on === i ? 'text-white/85' : 'text-white/55'}`}>{d}</p>
         </li>
       ))}
     </ol>
@@ -206,22 +244,22 @@ const CADENCES: { k: string; items: Ritual[] }[] = [
   },
 ];
 
-function Rhythm() {
+function Rhythm({ on }: { on?: number }) {
   return (
     <Panel>
       <ol className="relative">
         <span aria-hidden className="absolute left-[7px] top-2 bottom-2 w-px" style={{ background: `${ACCENT}55` }} />
         {CADENCES.map((c, i) => (
           <li key={c.k} className="relative grid md:grid-cols-[160px_minmax(0,1fr)] gap-x-6 gap-y-3 pl-8 pb-8 last:pb-0">
-            <span aria-hidden className="absolute left-0 top-1 w-[15px] h-[15px] rounded-full border-2" style={{ borderColor: ACCENT, background: i === CADENCES.length - 1 ? ACCENT : PANEL }} />
+            <span aria-hidden className="absolute left-0 top-1 w-[15px] h-[15px] rounded-full border-2" style={{ borderColor: ACCENT, background: i <= (on ?? -1) || (on === undefined && i === CADENCES.length - 1) ? ACCENT : PANEL, transition: 'background-color .3s' }} />
             <p className="text-lg font-bold leading-none pt-0.5" style={{ color: ACCENT }}>
               Every {c.k.toLowerCase()}
             </p>
             <div className="grid sm:grid-cols-2 gap-x-8 gap-y-4">
               {c.items.map((it) => (
                 <div key={it.name}>
-                  <p className="text-white font-semibold">{it.name}</p>
-                  <p className="text-white/50 text-sm leading-snug mt-0.5">{it.output}</p>
+                  <p className={`font-semibold transition-colors duration-300 ${on === undefined || on === i ? 'text-white' : 'text-white/50'}`}>{it.name}</p>
+                  <p className={`text-sm leading-snug mt-0.5 transition-colors duration-300 ${on === i ? 'text-white/85' : 'text-white/55'}`}>{it.output}</p>
                 </div>
               ))}
             </div>
@@ -530,7 +568,7 @@ export function LeadershipCaseStudy({ onBack, onNext }: CaseStudyComponentProps)
     <CaseShell chapters={CHAPTERS} metaLine="Design leadership" onBack={onBack} onNext={onNext} resetKey="sary-design-leadership" pillId="lead-tab-pill">
       <div className="max-w-5xl mx-auto px-6 pt-16 pb-24">
         {/* ── 01 OVERVIEW ── */}
-        <ChapterTitle chapter={CHAPTERS[0]} total={TOTAL} />
+        <ChapterTitle chapter={at('overview')} />
         <section id="overview" className="mb-28 md:mb-36 scroll-mt-24">
           <CaseIntro
             meta={[
@@ -551,31 +589,41 @@ export function LeadershipCaseStudy({ onBack, onNext }: CaseStudyComponentProps)
           />
         </section>
 
-        <Section i={1} tone="teal" title="Here’s my style." lead="Five things I hold to. Everything else on this page comes from them.">
-          <Principles />
+        <ChapterTitle chapter={at('problem')} />
+        <section id="problem" className="mb-28 md:mb-36 scroll-mt-24">
+          <FocusWords text="Keeping a growing design team aligned across several product streams." className="text-white text-3xl md:text-5xl font-semibold leading-[1.1] tracking-tight max-w-4xl mb-16" />
+          <ProblemSteps steps={PROBLEM} />
+        </section>
+
+        <Section id="why" title="Here’s my style." lead="Five things I hold to. Everything else on this page comes from them.">
+          <Walk n={PRINCIPLES.length} rest={<Principles />}>
+            {(k) => <Principles on={k} />}
+          </Walk>
         </Section>
 
-        <Section i={2} title="A rhythm from a day to a quarter." lead="Each ritual has one job. Read it top to bottom; the quarter sets what the days work on.">
-          <Rhythm />
+        <Section id="process" title="A rhythm from a day to a quarter." lead="Each ritual has one job. Read it top to bottom; the quarter sets what the days work on.">
+          <Walk n={CADENCES.length} rest={<Rhythm />}>
+            {(k) => <Rhythm on={k} />}
+          </Walk>
         </Section>
 
-        <Section i={3} tone="teal" title="Three moments where it shows." lead="How a priority, a critique and a coaching conversation run on my teams, step by step.">
+        <Part title="Three moments where it shows." lead="How a priority, a critique and a coaching conversation run on my teams, step by step.">
           <PinnedSteps steps={PRACTICES} accent={ACCENT} label="Three moments" />
-        </Section>
+        </Part>
 
-        <Section i={4} title="Designers in streams, one team behind them." lead="Designers work day to day with a stream and its PM, and come back to one team for the system, research and standard.">
+        <Section id="solution" title="Designers in streams, one team behind them." lead="Designers work day to day with a stream and its PM, and come back to one team for the system, research and standard.">
           <Shape />
         </Section>
 
-        <Section i={5} tone="teal" title="Every objective has one owner." lead="Objectives are short, measurable and owned by one person. This is the format, with one of mine as the example.">
+        <Part title="Every objective has one owner." lead="Objectives are short, measurable and owned by one person. This is the format, with one of mine as the example.">
           <OkrFormat />
-        </Section>
+        </Part>
 
-        <Section i={6} title="Hire on one bar, grow on the same one." lead="Every finalist gets the same open brief and is scored on the same four things: storytelling, rationale, quality and prioritisation. Bi-weekly 1:1s turn the same bar into a growth plan.">
+        <Part title="Hire on one bar, grow on the same one." lead="Every finalist gets the same open brief and is scored on the same four things: storytelling, rationale, quality and prioritisation. Bi-weekly 1:1s turn the same bar into a growth plan.">
           <Hiring />
-        </Section>
+        </Part>
 
-        <Section i={7} tone="teal" title="Where it worked." lead="The same playbook, two very different teams.">
+        <Section id="why-this" title="Where it worked." lead="The same playbook, two very different teams.">
           <div className="grid md:grid-cols-2 gap-3">
             {PROOF.map((t) => (
               <Panel key={t.where} className="!p-6 md:!p-9 flex flex-col">

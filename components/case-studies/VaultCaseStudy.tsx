@@ -1,6 +1,5 @@
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useState, type ReactNode } from 'react';
-import { Check } from 'lucide-react';
 import { VAULT_STEPS, VaultPlay, type VaultStage } from './vault/VaultPlay';
 import { CaseShell } from './_shared/CaseShell';
 import { ChapterTitle } from './_shared/ChapterTitle';
@@ -11,7 +10,9 @@ import { ProblemSteps } from './_shared/ProblemSteps';
 import { ChangedBoard, CommitBoard, ShownBoard } from './vault/ProblemStory';
 import { CaseFilm, reveal } from './_shared/CaseBits';
 import { Section as ChapterSection } from './_shared/Section';
-import type { Chapter, CaseStudyComponentProps } from './_shared/types';
+import { chapterOf, spine } from './_shared/spine';
+import { ChainBoard, FailBoard, PeopleBoard, ReviewBoard, RulesBoard, TestBoard, type Person } from './vault/ProcessStory';
+import type { CaseStudyComponentProps } from './_shared/types';
 
 /* ── Vault Split · see your real plan before you buy ──
    An independent fintech concept for buy now, pay later in Saudi
@@ -45,21 +46,20 @@ function BrandLogo({ who, className = '' }: { who: keyof typeof LOGOS; className
   );
 }
 
-const CHAPTERS: Chapter[] = [
-  { id: 'overview', num: '01', roman: 'I', label: 'Overview', beat: 'A promise that changes.' },
-  { id: 'problem', num: '02', roman: 'II', label: 'Problem', beat: 'A different number.' },
-  { id: 'evidence', num: '03', roman: 'III', label: 'Evidence', beat: 'What customers say.' },
-  { id: 'cause', num: '04', roman: 'IV', label: 'Root cause', beat: 'Why it changes.' },
-  { id: 'users', num: '05', roman: 'V', label: 'Users', beat: 'Four shoppers.' },
-  { id: 'solution', num: '06', roman: 'VI', label: 'Solution', beat: 'The real plan, early.' },
-  { id: 'after', num: '07', roman: 'VII', label: 'After purchase', beat: 'Keeping the promise.' },
-  { id: 'impact', num: '08', roman: 'VIII', label: 'Before & after', beat: 'Last step to first screen.' },
-  { id: 'next', num: '09', roman: 'IX', label: 'Next', beat: 'What I’d test first.' },
-];
-const TOTAL = 'IX';
+const CHAPTERS = spine([
+  ['overview', 'Overview', 'A promise that changes.'],
+  ['problem', 'Problem', 'A different number.'],
+  ['why', 'Why', 'Why it changes.'],
+  ['process', 'Process', 'Four shoppers, four rules.'],
+  ['solution', 'Solution', 'The real plan, early.'],
+  ['why-this', 'Why this', 'Last step to first screen.'],
+  ['after', 'After purchase', 'Keeping the promise.'],
+  ['next', 'Next', 'What I’d test first.'],
+]);
+const at = (id: string) => chapterOf(CHAPTERS, id);
 
-function Section({ i, ...rest }: { i: number; tone?: 'teal'; title: string; lead?: string; children: ReactNode }) {
-  return <ChapterSection chapter={CHAPTERS[i]} total={TOTAL} {...rest} />;
+function Section({ id, ...rest }: { id: string; tone?: 'teal'; title: string; lead?: string; children: ReactNode }) {
+  return <ChapterSection chapter={at(id)} {...rest} />;
 }
 
 /* one phone screen from the Figma file, with its caption */
@@ -134,7 +134,7 @@ const CHAIN: [string, string][] = [
 
 /* illustrated portraits: Open Peeps by Pablo Stanley (CC0), drawn with
    DiceBear. `tint` is the card's own colour, matched to the shirt. */
-const PEOPLE: { n: string; who: string; problem: string; fix: string; tint: string }[] = [
+const PEOPLE: Person[] = [
   { n: 'Noura', tint: '#A9EB60', who: 'First-timer, low limit', problem: 'Expects SAR 999.75 today. Her limit means SAR 2,499.', fix: 'Raises her limit with a 1-minute salary check.' },
   { n: 'Faisal', tint: '#78E185', who: 'Near his limit', problem: 'Two open plans leave little room for a new one.', fix: 'Finishes an almost-done plan to free up limit.' },
   { n: 'Lama', tint: '#8FA7DF', who: 'Over the SAR 5,000 cap', problem: 'A big-ticket item can only be partly split.', fix: 'Sees the cap upfront and picks a cheaper option.' },
@@ -146,6 +146,45 @@ const PRINCIPLES: [string, string][] = [
   ['One sentence of why', 'Every change to the plan comes with a plain reason.'],
   ['Always a choice', 'A cheaper option, a higher limit, or finishing an old plan.'],
   ['Same numbers everywhere', 'Product page, checkout and account show one plan.'],
+];
+
+const METRICS:{ group: string; q: string; rows: [string, string, string][] }[] = [
+  {
+    group: 'Design',
+    q: 'Is the plan clear and fast?',
+    rows: [
+      ['Time to see the real plan', 'Product page to plan', '< 15 s'],
+      ['“I understood my plan”', 'One-question score after checkout', '90%+'],
+      ['Shoppers who pick a fix', 'Instead of leaving', '↑'],
+      ['Steps before the real plan', 'From 5 to 1', '−80%'],
+    ],
+  },
+  {
+    group: 'Company',
+    q: 'Does it grow the business safely?',
+    rows: [
+      ['Drop-off after the plan is shown', 'North star', '↓'],
+      ['Checkout conversion', 'BNPL orders completed', '↑'],
+      ['Plan-change complaints', 'Tickets and reviews', '↓'],
+      ['Defaults and approvals', 'Guardrail: must hold', '='],
+    ],
+  },
+];
+
+// why the number changes: what shoppers wrote, then the chain behind it
+const reviews = (k: number) => <ReviewBoard quotes={EVIDENCE[k].quotes} logos={<><BrandLogo who="tabby" /><BrandLogo who="tamara" /></>} />;
+const WHY: StoryStep[] = [
+  { t: 'The plan changes at the last step.', d: 'After the shopper has already put in the time.', visual: reviews(0) },
+  { t: 'The true cost appears too late.', d: 'Fees show up once the purchase is made.', visual: reviews(1) },
+  { t: 'After buying, the account is hard to follow.', d: 'Limits and refunds move without a word on why.', visual: reviews(2) },
+  { t: 'All because the limit is checked last.', d: 'The plan is advertised before anyone knows the shopper’s limit.', visual: <ChainBoard chain={CHAIN} /> },
+];
+
+const PROCESS: StoryStep[] = [
+  { t: 'I designed for four shoppers.', d: 'The plan changes for each of them, for a different reason.', visual: <PeopleBoard people={PEOPLE} /> },
+  { t: 'I set four rules every screen had to pass.', d: 'The plan stays the same from the product page to the account.', visual: <RulesBoard rules={PRINCIPLES} /> },
+  { t: 'I designed the moments that go wrong.', d: 'Declines and timeouts each say what happened and what to do now.', visual: <FailBoard /> },
+  { t: 'Then I set the targets for a pilot.', d: 'It’s a concept, so these are targets to check, not results.', visual: <TestBoard rows={METRICS[0].rows.map(([t, , v]) => [t, v])} /> },
 ];
 
 /* the same moment before and in Vault Split: Tabby and Tamara screens
@@ -276,35 +315,13 @@ function PlayPanel() {
   );
 }
 
-const METRICS:{ group: string; q: string; rows: [string, string, string][] }[] = [
-  {
-    group: 'Design',
-    q: 'Is the plan clear and fast?',
-    rows: [
-      ['Time to see the real plan', 'Product page to plan', '< 15 s'],
-      ['“I understood my plan”', 'One-question score after checkout', '90%+'],
-      ['Shoppers who pick a fix', 'Instead of leaving', '↑'],
-      ['Steps before the real plan', 'From 5 to 1', '−80%'],
-    ],
-  },
-  {
-    group: 'Company',
-    q: 'Does it grow the business safely?',
-    rows: [
-      ['Drop-off after the plan is shown', 'North star', '↓'],
-      ['Checkout conversion', 'BNPL orders completed', '↑'],
-      ['Plan-change complaints', 'Tickets and reviews', '↓'],
-      ['Defaults and approvals', 'Guardrail: must hold', '='],
-    ],
-  },
-];
 
 export function VaultCaseStudy({ onBack, onNext }: CaseStudyComponentProps) {
   return (
     <CaseShell chapters={CHAPTERS} metaLine="Vault Split · Buy now, pay later" onBack={onBack} onNext={onNext} resetKey="vault-split" pillId="vault-tab-pill">
       <div className="max-w-6xl mx-auto px-6 pt-16 pb-24">
         {/* ── 01 OVERVIEW ── */}
-        <ChapterTitle chapter={CHAPTERS[0]} total={TOTAL} />
+        <ChapterTitle chapter={at('overview')} />
         <section id="overview" className="mb-28 md:mb-36 scroll-mt-24">
           <CaseIntro
             meta={[
@@ -346,162 +363,49 @@ export function VaultCaseStudy({ onBack, onNext }: CaseStudyComponentProps) {
         </section>
 
         {/* ── 02 PROBLEM ── */}
-        <ChapterTitle chapter={CHAPTERS[1]} total={TOTAL} tone="red" />
+        <ChapterTitle chapter={at('problem')} tone="red" />
         <section id="problem" className="mb-28 md:mb-36 scroll-mt-24">
           <FocusWords text="Same phone. Same shopper. A different number." className="text-white text-3xl md:text-5xl font-semibold leading-[1.1] tracking-tight max-w-4xl mb-16" />
           <ProblemSteps steps={PROBLEM} />
           <FocusWords text="The question I had to answer: why does a shopper see their real plan only after they’ve committed?" as="p" className="mt-16 text-white text-2xl md:text-[34px] font-semibold leading-[1.15] tracking-tight max-w-3xl" />
         </section>
 
-        {/* ── 03 EVIDENCE ── */}
-        <Section
-          i={2}
-          title="What GCC customers are saying."
-          lead="Recent public reviews of Tabby and Tamara on Trustpilot, June to October 2026, paraphrased and grouped into three themes."
-        >
-          <div className="flex items-center gap-3 mb-6 text-sm text-white/45">
-            <span className="mr-1">Reviews of</span>
-            <BrandLogo who="tabby" />
-            <BrandLogo who="tamara" />
-          </div>
-          <ol className="grid md:grid-cols-3 gap-4">
-            {EVIDENCE.map((e, k) => (
-              <li key={e.theme} className="rounded-[24px] border p-6 md:p-7" style={{ borderColor: LINE, background: PANEL }}>
-                <p className="text-sm font-semibold tabular-nums" style={{ color: LIME }}>
-                  {String(k + 1).padStart(2, '0')}
-                </p>
-                <p className="text-white text-lg font-semibold leading-snug mt-2 mb-5">{e.theme}</p>
-                <ul className="grid gap-3">
-                  {e.quotes.map((q) => (
-                    <li key={q} className="text-white/65 text-sm leading-relaxed pl-3 border-l-2" style={{ borderColor: 'rgba(255,255,255,0.15)' }}>
-                      “{q}”
-                    </li>
-                  ))}
-                </ul>
-              </li>
-            ))}
-          </ol>
-          <div className="rounded-[24px] p-7 md:p-9 mt-4" style={{ background: `${LIME}14`, border: `1px solid ${LIME}40` }}>
-            <p className="text-sm font-semibold mb-2" style={{ color: LIME }}>
-              Insight
-            </p>
-            <p className="text-white text-xl md:text-2xl leading-snug">
-              The number is shown, but too late.
-            </p>
-          </div>
-          <p className="text-white/35 text-xs leading-relaxed mt-4 max-w-3xl">
-            Sources: trustpilot.com/review/tabby.ai and trustpilot.com/review/tamara.co, read October 2026. Reviews are
-            paraphrased individual opinions, not verified by Trustpilot.
+        {/* ── 03 WHY ── */}
+        <ChapterTitle chapter={at('why')} />
+        <section id="why" className="mb-28 md:mb-36 scroll-mt-24">
+          <FocusWords text="The number is shown, but too late." className="text-white text-3xl md:text-5xl font-semibold leading-[1.1] tracking-tight max-w-4xl mb-16" />
+          <ProblemSteps steps={WHY} accent={LIME} label="Why the number changes" />
+          <FocusWords text="How might we show the real plan before the shopper commits?" as="p" className="mt-16 text-white text-2xl md:text-[34px] font-semibold leading-[1.15] tracking-tight max-w-3xl" />
+          <p className="mt-8 max-w-3xl text-xs leading-relaxed text-white/50">
+            Sources: trustpilot.com/review/tabby.ai and trustpilot.com/review/tamara.co, June to October 2026, read October 2026.
+            Reviews are paraphrased individual opinions, not verified by Trustpilot.
           </p>
-        </Section>
+        </section>
 
-        {/* ── 04 ROOT CAUSE ── */}
+        {/* ── 04 PROCESS ── */}
+        <ChapterTitle chapter={at('process')} />
+        <section id="process" className="mb-28 md:mb-36 scroll-mt-24">
+          <ProblemSteps steps={PROCESS} accent={LIME} label="The process, step by step" />
+        </section>
+
+        {/* ── 05 SOLUTION ── */}
         <Section
-          i={3}
-          tone="teal"
-          title="Why the number changes."
-          lead="The plan is advertised before anyone knows the shopper’s limit. The limit is only checked after they’ve committed."
-        >
-          <ol className="grid md:grid-cols-5 gap-3">
-            {CHAIN.map(([t, d], k) => {
-              const last = k === CHAIN.length - 1;
-              return (
-                <li
-                  key={t}
-                  className="rounded-2xl border p-5"
-                  style={{ borderColor: last ? 'rgba(255,120,100,0.4)' : LINE, background: last ? 'rgba(255,107,91,0.08)' : PANEL }}
-                >
-                  <p className="text-sm font-semibold tabular-nums" style={{ color: last ? '#FF9C8F' : LIME }}>
-                    {k + 1}
-                  </p>
-                  <p className="text-white font-semibold leading-snug mt-2">{t}</p>
-                  <p className="text-white/50 text-sm mt-1">{d}</p>
-                </li>
-              );
-            })}
-          </ol>
-          <p className="text-white text-2xl md:text-3xl font-semibold tracking-[-0.02em] leading-snug mt-10 max-w-3xl">
-            How might we show the real plan <span style={{ color: LIME }}>before</span> the shopper commits?
-          </p>
-        </Section>
-
-        {/* ── 05 USERS + PRINCIPLES ── */}
-        <Section i={4} title="Four shoppers, four reasons the plan changes.">
-          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {PEOPLE.map((p, k) => (
-              <motion.article
-                key={p.n}
-                initial={{ opacity: 0, y: 18 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: '-10% 0px' }}
-                transition={{ duration: 0.5, delay: k * 0.08, ease: [0.22, 1, 0.36, 1] }}
-                className="group relative rounded-[28px] border overflow-hidden flex flex-col transition-[transform,border-color] duration-300 motion-safe:hover:-translate-y-1"
-                style={{ borderColor: LINE, background: PANEL }}
-              >
-                {/* portrait band in the shopper's own colour */}
-                <div className="relative h-24 flex-none" style={{ background: `${p.tint}26` }}>
-                  <span className="absolute right-6 top-5 text-xs font-semibold tabular-nums text-white/50">
-                    {String(k + 1).padStart(2, '0')} / 04
-                  </span>
-                  <span
-                    className="absolute left-6 top-8 w-24 h-24 rounded-full overflow-hidden transition-transform duration-300 ease-out motion-safe:group-hover:-rotate-3 motion-safe:group-hover:scale-[1.04]"
-                    style={{ background: '#F2F0EA', boxShadow: `0 0 0 5px ${PANEL}, 0 0 0 6px ${p.tint}80` }}
-                  >
-                    <img src={`${IMG}/people/${p.n.toLowerCase()}.svg`} alt={`Illustration of ${p.n}`} className="w-full h-full" loading="lazy" />
-                  </span>
-                </div>
-                <div className="px-6 pt-12">
-                  <p className="text-white text-xl font-semibold tracking-[-0.02em]">{p.n}</p>
-                  <p className="text-sm font-medium mt-0.5" style={{ color: p.tint }}>{p.who}</p>
-                </div>
-                {/* the plan story: what goes wrong today, then what Vault Split does */}
-                <ol className="relative flex-1 flex flex-col p-6 pt-6 gap-5">
-                  <span aria-hidden className="absolute left-[33px] top-9 bottom-16 w-px" style={{ background: 'rgba(255,255,255,0.1)' }} />
-                  <li className="relative pl-9">
-                    <span aria-hidden className="absolute left-0 top-0.5 w-5 h-5 rounded-full grid place-items-center" style={{ background: '#FF9C8F22', boxShadow: 'inset 0 0 0 1.5px #FF9C8F' }}>
-                      <span className="w-1.5 h-1.5 rounded-full" style={{ background: '#FF9C8F' }} />
-                    </span>
-                    <p className="text-xs font-semibold mb-1" style={{ color: '#FF9C8F' }}>Today</p>
-                    <p className="text-white/70 text-sm leading-relaxed">{p.problem}</p>
-                  </li>
-                  <li className="relative pl-9 mt-auto">
-                    <span aria-hidden className="absolute left-0 top-0.5 w-5 h-5 rounded-full grid place-items-center" style={{ background: LIME }}>
-                      <Check className="w-3 h-3" strokeWidth={3} style={{ color: DEEP }} />
-                    </span>
-                    <p className="text-xs font-semibold mb-1" style={{ color: LIME }}>With Vault Split</p>
-                    <p className="text-white text-sm leading-relaxed">{p.fix}</p>
-                  </li>
-                </ol>
-              </motion.article>
-            ))}
-          </div>
-          <p className="text-white/45 text-sm mt-14 mb-4">Four rules every screen had to pass</p>
-          <ol className="grid sm:grid-cols-2 lg:grid-cols-4 border-t" style={{ borderColor: LINE }}>
-            {PRINCIPLES.map(([t, d], k) => (
-              <li key={t} className="pt-5 pb-2 pr-6">
-                <span className="text-sm font-semibold tabular-nums" style={{ color: LIME }}>
-                  {String(k + 1).padStart(2, '0')}
-                </span>
-                <p className="text-white font-semibold mt-2">{t}</p>
-                <p className="text-white/55 text-sm leading-relaxed mt-1">{d}</p>
-              </li>
-            ))}
-          </ol>
-        </Section>
-
-        {/* ── 06 SOLUTION ── */}
-        <Section
-          i={5}
-          tone="teal"
+          id="solution"
           title="The real plan, on the product page."
           lead="Shoppers check their plan where they’re deciding, see the reason behind the number, and fix it before they buy."
         >
           <PlayPanel />
         </Section>
 
-        {/* ── 07 AFTER PURCHASE + EDGE CASES ── */}
+        {/* ── 06 WHY THIS ── */}
+        <Section id="why-this" title="From the last step to the first screen." lead="Three moments in today’s buy now, pay later journeys, against Vault Split.">
+          <PinnedCompare items={MOMENTS} accent={LIME} aspect={726 / 1572} device="phone" label="Moment" />
+
+        </Section>
+
+        {/* ── 07 AFTER PURCHASE ── */}
         <Section
-          i={6}
+          id="after"
           title="Keeping the promise after checkout."
           lead="The same plan follows the shopper into their account. Declines, timeouts and missed payments each say what happened and what to do now."
         >
@@ -518,11 +422,24 @@ export function VaultCaseStudy({ onBack, onNext }: CaseStudyComponentProps) {
           />
         </Section>
 
-        {/* ── 08 BEFORE AND AFTER + MEASURING ── */}
-        <Section i={7} tone="teal" title="From the last step to the first screen." lead="Three moments in today’s buy now, pay later journeys, against Vault Split.">
-          <PinnedCompare items={MOMENTS} accent={LIME} aspect={726 / 1572} device="phone" label="Moment" keptLabel="Why it stays" />
-
-          <h3 className="text-white text-2xl md:text-3xl font-semibold tracking-[-0.02em] mt-20 mb-3">How we’d know it works.</h3>
+        {/* ── 08 NEXT ── */}
+        <Section id="next" title="What I’d do next.">
+          <div className="grid md:grid-cols-3 gap-4 mb-16">
+            {[
+              ['Test first', 'A 5-second test of “range” vs. “ideal” pricing on the product page, then a prototype test of the plan reveal with 6 to 8 Saudi BNPL users.'],
+              ['The trade-off', 'Honesty can lower the headline conversion. The bet is that fewer surprises and fewer abandoned checkouts win it back, with risk rates as the guardrail.'],
+              ['Next', 'An Arabic-first, right-to-left version, merchant-side analytics, and a soft eligibility check that works without full ID verification.'],
+            ].map(([t, d]) => (
+              <div key={t} className="rounded-[24px] border p-6 md:p-7" style={{ borderColor: LINE, background: PANEL }}>
+                <p className="font-semibold mb-2" style={{ color: LIME }}>
+                  {t}
+                </p>
+                <p className="text-white/75 leading-relaxed">{d}</p>
+              </div>
+            ))}
+          </div>
+          <div className="mb-20">
+          <h3 className="text-white text-2xl md:text-3xl font-semibold tracking-[-0.02em] mb-3">How we’d know it works.</h3>
           <p className="text-white/55 leading-relaxed max-w-2xl mb-8">Targets to validate in a pilot, balanced against risk.</p>
           <div className="grid lg:grid-cols-2 gap-4">
             {METRICS.map((m) => (
@@ -543,23 +460,6 @@ export function VaultCaseStudy({ onBack, onNext }: CaseStudyComponentProps) {
               </div>
             ))}
           </div>
-        </Section>
-
-        {/* ── 09 NEXT ── */}
-        <Section i={8} title="What I’d do next.">
-          <div className="grid md:grid-cols-3 gap-4 mb-16">
-            {[
-              ['Test first', 'A 5-second test of “range” vs. “ideal” pricing on the product page, then a prototype test of the plan reveal with 6 to 8 Saudi BNPL users.'],
-              ['The trade-off', 'Honesty can lower the headline conversion. The bet is that fewer surprises and fewer abandoned checkouts win it back, with risk rates as the guardrail.'],
-              ['Next', 'An Arabic-first, right-to-left version, merchant-side analytics, and a soft eligibility check that works without full ID verification.'],
-            ].map(([t, d]) => (
-              <div key={t} className="rounded-[24px] border p-6 md:p-7" style={{ borderColor: LINE, background: PANEL }}>
-                <p className="font-semibold mb-2" style={{ color: LIME }}>
-                  {t}
-                </p>
-                <p className="text-white/75 leading-relaxed">{d}</p>
-              </div>
-            ))}
           </div>
           <Learnings accent={LIME}>
             <p>

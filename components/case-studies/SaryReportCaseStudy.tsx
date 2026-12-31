@@ -4,7 +4,18 @@ import { CaseShell } from "./_shared/CaseShell";
 import { ChapterTitle } from "./_shared/ChapterTitle";
 import { CaseIntro, Learnings } from "./_shared/CaseLayout";
 import { Eyebrow as BaseEyebrow, reveal } from "./_shared/CaseBits";
-import type { Chapter, CaseStudyComponentProps } from "./_shared/types";
+import { ProblemSteps } from "./_shared/ProblemSteps";
+import { Walk } from "./_shared/Walk";
+import { FUNNEL, FUNNEL_GUIDE, HEAT } from "./report/ReportData";
+import { chapterOf, spine } from "./_shared/spine";
+import type { CaseStudyComponentProps } from "./_shared/types";
+import {
+  CountBoard,
+  EvidenceBoard,
+  FixBoard,
+  HeatBoard,
+  QuarterBoard,
+} from "./report/ReportStory";
 import { ConversionTiles, Funnel, HeatReel } from "./report/ReportUI";
 import {
   FIXES,
@@ -15,7 +26,7 @@ import {
   PAPER_INK,
 } from "./report/ReportData";
 import { BuildStory } from "./report/BuildStory";
-import { PinnedCases, type StoryCase } from "./_shared/ScrollStory";
+import { PinnedCases, type StoryCase, type StoryStep } from "./_shared/ScrollStory";
 
 /* ── Sary · Usability performance report ─────────────
    The Q4 '22 Flagship report for Sary's Discover tab, campaigns
@@ -28,48 +39,81 @@ const ACCENT = PAPER_INK;
 const PAPER = "#EFF5FB";
 const IMG = "/images/case-studies/sary-report";
 
-const CHAPTERS: Chapter[] = [
+const CHAPTERS = spine([
+  ["overview", "Overview", "One report, every quarter."],
+  ["problem", "Problem", "Where shoppers drop."],
+  ["why", "Why", "Where thumbs actually go."],
+  ["process", "Process", "How I built it each quarter."],
+  ["solution", "Solution", "From numbers to fixes."],
+  ["why-this", "Why this", "What each fix rests on."],
+  ["ai", "With AI", "How I rebuilt it with Claude."],
+]);
+const at = (id: string) => chapterOf(CHAPTERS, id);
+
+// the funnel on its paper card; the scroll walks it step by step
+function FunnelCard({ stage }: { stage?: number }) {
+  return (
+    <div className="rounded-[28px] p-5 md:p-10" style={{ background: PAPER }}>
+      <Funnel stage={stage} />
+      {stage !== undefined && (
+        <p className="mt-6 text-center text-xl font-semibold tracking-tight md:text-2xl" style={{ color: "#1E3A8A" }}>
+          {FUNNEL_GUIDE[stage].note}
+        </p>
+      )}
+      <p className="mt-6 text-[13px]" style={{ color: "#5B6478" }}>
+        Each step shows how many shoppers reached it, out of everyone who
+        viewed the catalogue in Q4. Point at or tap a step to see what I found
+        there.
+      </p>
+    </div>
+  );
+}
+
+const PROCESS: StoryStep[] = [
   {
-    id: "overview",
-    num: "01",
-    roman: "I",
-    label: "Overview",
-    beat: "One report, every quarter.",
+    t: "I counted who reached each step.",
+    d: "The path from the catalogue to Discover, out of everyone who opened the catalogue.",
+    visual: <CountBoard />,
   },
   {
-    id: "funnel",
-    num: "02",
-    roman: "II",
-    label: "Funnel",
-    beat: "Where shoppers drop.",
+    t: "I put each surface next to the quarter before.",
+    d: "Banners slipped 1.7 points. The pop-up dipped 1.6.",
+    visual: <QuarterBoard />,
   },
   {
-    id: "conversion",
-    num: "03",
-    roman: "III",
-    label: "Conversion",
-    beat: "Quarter against quarter.",
+    t: "I read the heatmaps beside the numbers.",
+    d: "The funnel shows where shoppers left. The heatmaps show what they did there.",
+    visual: <HeatBoard />,
   },
   {
-    id: "heatmaps",
-    num: "04",
-    roman: "IV",
-    label: "Heatmaps",
-    beat: "Where thumbs actually go.",
+    t: "I closed with a list of fixes.",
+    d: "A report only matters if it changes what the team does next.",
+    visual: <FixBoard />,
+  },
+];
+
+const WHY_THIS: StoryStep[] = [
+  {
+    t: "Discover needed something of its own.",
+    d: "The new sections come from what shoppers already search for and open.",
+    visual: (
+      <EvidenceBoard
+        img="heat-2"
+        saw="Few clicks beyond the categories. The page offered nothing the catalogue did not."
+        fix="Sections built from what shoppers search for and the ads they open."
+      />
+    ),
   },
   {
-    id: "findings",
-    num: "05",
-    roman: "V",
-    label: "Findings",
-    beat: "From numbers to fixes.",
-  },
-  {
-    id: "ai",
-    num: "06",
-    roman: "VI",
-    label: "With AI",
-    beat: "How I rebuilt it with Claude.",
+    t: "A copied code should do something.",
+    d: "Shoppers had no way to tell whether the offer had worked.",
+    visual: (
+      <EvidenceBoard
+        img="heat-1"
+        saw="Copying a code gave no success message, and nothing changed in the basket."
+        fix="Apply it to the basket automatically, and say so."
+      />
+    ),
   },
 ];
 
@@ -159,7 +203,7 @@ export function SaryReportCaseStudy({
     >
       <div className="max-w-6xl mx-auto px-6 pt-16 pb-24">
         {/* ── 01 OVERVIEW ── */}
-        <ChapterTitle chapter={CHAPTERS[0]} />
+        <ChapterTitle chapter={at("overview")} />
         <section id="overview" className="mb-32 scroll-mt-24">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
@@ -241,9 +285,9 @@ export function SaryReportCaseStudy({
           </motion.div>
         </section>
 
-        {/* ── 02 FUNNEL ── */}
-        <ChapterTitle chapter={CHAPTERS[1]} tone="teal" />
-        <section id="funnel" className="mb-32 scroll-mt-24">
+        {/* ── 02 PROBLEM ── */}
+        <ChapterTitle chapter={at("problem")} tone="teal" />
+        <section id="problem" className="mb-32 scroll-mt-24">
           <motion.p
             {...reveal}
             className="text-white/55 text-base md:text-lg leading-relaxed max-w-2xl mb-4"
@@ -257,29 +301,48 @@ export function SaryReportCaseStudy({
           >
             34,860 shoppers opened the catalogue. 3,357 reached Discover.
           </motion.h2>
-          <motion.div
-            {...reveal}
-            className="rounded-[28px] p-5 md:p-10"
-            style={{ background: PAPER }}
-          >
-            <Funnel />
-            <p className="text-[13px] mt-6" style={{ color: "#5B6478" }}>
-              Each step shows how many shoppers reached it, out of everyone who
-              viewed the catalogue in Q4. Point at or tap a step to see what I
-              found there.
-            </p>
-          </motion.div>
+          <Walk n={FUNNEL.length} rest={<FunnelCard />}>
+            {(k) => <FunnelCard stage={k} />}
+          </Walk>
         </section>
 
-        {/* ── 03 CONVERSION ── */}
-        <ChapterTitle chapter={CHAPTERS[2]} />
-        <section id="conversion" className="mb-32 scroll-mt-24">
+        {/* ── 03 WHY ── */}
+        <ChapterTitle chapter={at("why")} tone="teal" />
+        <section id="why" className="mb-32 scroll-mt-24">
           <motion.p
             {...reveal}
             className="text-white/55 text-base md:text-lg leading-relaxed max-w-2xl mb-4"
           >
-            Next I put each campaign surface next to the quarter before. Switch
-            the quarter to read each one.
+            The numbers told me where shoppers left. The heatmaps told me why.
+          </motion.p>
+          <motion.h2
+            {...reveal}
+            className="text-white text-3xl md:text-5xl font-semibold tracking-[-0.03em] mb-10 max-w-3xl"
+          >
+            Busy search bar, quiet Discover.
+          </motion.h2>
+          <Walk n={HEAT.length} rest={<HeatReel accent={ACCENT} />}>
+            {(k) => <HeatReel accent={ACCENT} stage={k} />}
+          </Walk>
+          <motion.p
+            {...reveal}
+            className="mt-16 max-w-3xl text-white text-2xl md:text-[34px] font-semibold leading-[1.15] tracking-tight"
+          >
+            The question for the fix list: what would make Discover worth a
+            tap, and campaigns worth trusting?
+          </motion.p>
+        </section>
+
+        {/* ── 04 PROCESS ── */}
+        <ChapterTitle chapter={at("process")} />
+        <section id="process" className="mb-32 scroll-mt-24">
+          <ProblemSteps steps={PROCESS} accent={ACCENT} label="The process, step by step" />
+          <div className="mt-20">
+          <motion.p
+            {...reveal}
+            className="text-white/55 text-base md:text-lg leading-relaxed max-w-2xl mb-4"
+          >
+            Switch the quarter to read each campaign surface.
           </motion.p>
           <ConversionTiles
             story={{
@@ -293,36 +356,12 @@ export function SaryReportCaseStudy({
               },
             }}
           />
+          </div>
         </section>
 
-        {/* ── 04 HEATMAPS ── */}
-        <ChapterTitle chapter={CHAPTERS[3]} tone="teal" />
-        <section id="heatmaps" className="mb-32 scroll-mt-24">
-          <motion.p
-            {...reveal}
-            className="text-white/55 text-base md:text-lg leading-relaxed max-w-2xl mb-4"
-          >
-            The numbers told me where shoppers left. The heatmaps told me why.
-          </motion.p>
-          <motion.h2
-            {...reveal}
-            className="text-white text-3xl md:text-5xl font-semibold tracking-[-0.03em] mb-10 max-w-3xl"
-          >
-            Busy search bar, quiet Discover.
-          </motion.h2>
-          <HeatReel accent={ACCENT} />
-          <motion.p
-            {...reveal}
-            className="mt-16 max-w-3xl text-white text-2xl md:text-[34px] font-semibold leading-[1.15] tracking-tight"
-          >
-            The question for the fix list: what would make Discover worth a
-            tap, and campaigns worth trusting?
-          </motion.p>
-        </section>
-
-        {/* ── 05 FINDINGS ── */}
-        <ChapterTitle chapter={CHAPTERS[4]} />
-        <section id="findings" className="mb-32 scroll-mt-24">
+        {/* ── 05 SOLUTION ── */}
+        <ChapterTitle chapter={at("solution")} />
+        <section id="solution" className="mb-32 scroll-mt-24">
           <PinnedCases
             cases={FINDINGS}
             accent={ACCENT}
@@ -346,8 +385,14 @@ export function SaryReportCaseStudy({
           />
         </section>
 
-        {/* ── 06 WITH AI ── */}
-        <ChapterTitle chapter={CHAPTERS[5]} tone="teal" />
+        {/* ── 06 WHY THIS ── */}
+        <ChapterTitle chapter={at("why-this")} />
+        <section id="why-this" className="mb-32 scroll-mt-24">
+          <ProblemSteps steps={WHY_THIS} accent={ACCENT} label="Why these fixes" />
+        </section>
+
+        {/* ── 07 WITH AI ── */}
+        <ChapterTitle chapter={at("ai")} tone="teal" />
         <section id="ai" className="mb-16 scroll-mt-24">
           <motion.p
             {...reveal}

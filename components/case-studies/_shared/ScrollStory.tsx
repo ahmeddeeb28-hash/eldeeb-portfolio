@@ -46,7 +46,7 @@ export function useMedia(query: string) {
 
 export const useNarrow = () => useMedia('(max-width: 1023px), (max-height: 640px)');
 
-function usePinned(n: number) {
+export function usePinned(n: number) {
   const root = useContext(CaseScrollRoot);
   const wrap = useRef<HTMLDivElement>(null);
   const { scrollYProgress: p } = useScroll({ target: wrap, container: root ?? undefined, offset: ['start start', 'end end'] });
@@ -54,7 +54,7 @@ function usePinned(n: number) {
   return { wrap, pos };
 }
 
-const panel = { top: PIN_TOP, height: `calc(100svh - ${PIN_TOP + 24}px)` };
+export const panel = { top: PIN_TOP, height: `calc(100svh - ${PIN_TOP + 24}px)` };
 
 /* ── Steps ── */
 export type StoryStep = { t: string; d: string; visual: ReactNode };
@@ -177,7 +177,7 @@ export function PinnedCompare(props: CompareProps) {
   return reduce || narrow ? <CompareList {...props} /> : <ComparePinned {...props} />;
 }
 
-function CompareList({ items, accent, aspect, device = 'screen', label = 'Decision', keptLabel = 'Why we kept it' }: CompareProps) {
+function CompareList({ items, accent, aspect, device = 'screen', label = 'Decision', keptLabel = 'Why this' }: CompareProps) {
   return (
     <div className="space-y-24">
       {items.map((d) => (
@@ -215,7 +215,7 @@ function CompareList({ items, accent, aspect, device = 'screen', label = 'Decisi
   );
 }
 
-function ComparePinned({ items, accent, aspect, device = 'screen', label = 'Decision', keptLabel = 'Why we kept it' }: CompareProps) {
+function ComparePinned({ items, accent, aspect, device = 'screen', label = 'Decision', keptLabel = 'Why this' }: CompareProps) {
   const n = items.length;
   const { wrap, pos } = usePinned(n);
   const [k, setK] = useState(0);
@@ -444,7 +444,7 @@ function Seam({
    The cases listed on the left; the one in view opens to say what it
    does and how it is measured, and its screen shows on the right. The
    scroll moves through them; clicking one scrolls to it. */
-export type StoryCase = { id: string; title: string; what: string; measured?: string; node: ReactNode };
+export type StoryCase = { id: string; title: string; what: string; why?: string; measured?: string; node: ReactNode };
 
 export function PinnedCases({ cases, accent, label = 'Use cases', fallback }: { cases: StoryCase[]; accent: string; label?: string; fallback: ReactNode }) {
   const reduce = useReducedMotion();
@@ -510,6 +510,14 @@ function CasesPinned({ cases, accent, label }: { cases: StoryCase[]; accent: str
                         className="overflow-hidden"
                       >
                         <p className="pt-2 text-[16px] leading-snug text-white/75">{x.what}</p>
+                        {x.why && (
+                          <p className="pt-2 text-[16px] leading-snug text-white">
+                            <span className="font-semibold" style={{ color: accent }}>
+                              Why
+                            </span>{' '}
+                            {x.why}
+                          </p>
+                        )}
                         {x.measured && (
                           <p className="pt-3 text-[14px] text-white/45">
                             Measured by <span className="text-white/80">{x.measured}</span>

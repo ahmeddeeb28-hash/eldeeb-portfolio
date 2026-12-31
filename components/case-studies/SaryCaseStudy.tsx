@@ -5,13 +5,16 @@ import { CaseShell } from './_shared/CaseShell';
 import { ChapterTitle } from './_shared/ChapterTitle';
 import { CaseFilm, UseCaseExplorer, reveal, type UseCase as BaseUseCase } from './_shared/CaseBits';
 import { PinnedCompare, type CompareItem, type StoryStep } from './_shared/ScrollStory';
-import type { Chapter, CaseStudyComponentProps } from './_shared/types';
+import { chapterOf, spine } from './_shared/spine';
+import type { CaseStudyComponentProps } from './_shared/types';
 import { MarqueeGallery, type Screen } from './_shared/MarqueeGallery';
 import { SaryCover } from './sary/SaryCover';
 import { FocusWords } from './_shared/FocusWords';
 import { ProblemSteps } from './_shared/ProblemSteps';
 import { DiscoveryBoard, MissingBoard, OrdersBoard, SearchBoard } from './sary/ProblemStory';
-import { RetentionFunnel } from './sary/RetentionFunnel';
+import { Walk } from './_shared/Walk';
+import { CycleBoard, FramesBoard, ReplayBoard, UnusualBoard } from './sary/ProcessStory';
+import { FUNNEL_STAGES, RetentionFunnel } from './sary/RetentionFunnel';
 import { BannerWall, CampaignStage } from './sary/SaryCampaigns';
 import { SaryAddAllLoop, SaryAddAllPlay, SaryPhone, type SaryState } from './sary/SaryPhone';
 
@@ -31,17 +34,18 @@ const ACCENT = '#7DA2FF';
 const FILM = '/videos/sary-buy-again-film.mp4';
 const POSTER = '/images/case-studies/sary/film-poster.webp';
 
-const CHAPTERS: Chapter[] = [
-  { id: 'overview', num: '01', roman: 'I', label: 'Overview', beat: 'A home for stores that come back.' },
-  { id: 'problem', num: '02', roman: 'II', label: 'Problem', beat: 'What was in the way.' },
-  { id: 'compare', num: '03', roman: 'III', label: 'Before and after', beat: 'What changed on screen, and why it stayed.' },
-  { id: 'funnel', num: '04', roman: 'IV', label: 'Funnel', beat: 'Where stores dropped off, and the gate.' },
-  { id: 'screens', num: '05', roman: 'V', label: 'Screens', beat: 'Every screen, side by side.' },
-  { id: 'cases', num: '06', roman: 'VI', label: 'Use Cases', beat: 'Each case and its design.' },
-  { id: 'motion', num: '07', roman: 'VII', label: 'Motion', beat: 'Try Add all yourself.' },
-  { id: 'campaigns', num: '08', roman: 'VIII', label: 'Campaigns', beat: 'The banner system around it.' },
-  { id: 'impact', num: '09', roman: 'IX', label: 'Impact', beat: 'What changed.' },
-];
+const CHAPTERS = spine([
+  ['overview', 'Overview', 'A home for stores that come back.'],
+  ['problem', 'Problem', 'What was in the way.'],
+  ['why', 'Why', 'Where the week broke.'],
+  ['process', 'Process', 'How I got to one tap.'],
+  ['solution', 'Solution', 'The Buy Again hub.'],
+  ['why-this', 'Why this', 'What changed, and why it stayed.'],
+  ['screens', 'Screens', 'Every screen, side by side.'],
+  ['campaigns', 'Campaigns', 'The banner system around it.'],
+  ['impact', 'Impact', 'What changed.'],
+]);
+const at = (id: string) => chapterOf(CHAPTERS, id);
 
 // the problem as store owners met it, before any answer
 const PROBLEM: StoryStep[] = [
@@ -49,6 +53,14 @@ const PROBLEM: StoryStep[] = [
   { t: 'The first screen was built for discovery.', d: 'Campaigns and sponsored products, the same for every store.', visual: <DiscoveryBoard /> },
   { t: 'Every item was found again, one by one.', d: 'About 39 taps for 18 items they already knew.', visual: <SearchBoard /> },
   { t: 'Last week’s order was nowhere on screen.', d: 'Owners hovered over the suggestions, then closed the app. Most ordered once and didn’t come back.', visual: <MissingBoard /> },
+];
+
+// how the hub came together
+const PROCESS: StoryStep[] = [
+  { t: 'I started with the order history.', d: 'Stores reorder the same few dozen products, usually on the same weekday.', visual: <CycleBoard /> },
+  { t: 'Session replays showed where owners gave up.', d: 'They hovered over the suggestions, then closed the app. The products didn’t match their kind of store.', visual: <ReplayBoard /> },
+  { t: 'Then I designed for the weeks that aren’t usual.', d: 'An out of stock item shouldn’t stop the whole order at checkout.', visual: <UnusualBoard /> },
+  { t: 'I worked out Add all frame by frame.', d: 'Adding 18 items at once only feels safe when owners watch their own products go in.', visual: <FramesBoard /> },
 ];
 
 const PAIRS: CompareItem[] = [
@@ -177,7 +189,7 @@ export function SaryCaseStudy({ onBack, onNext }: CaseStudyComponentProps) {
       <div className="max-w-5xl mx-auto px-6 pt-16">
         <SaryCover />
         {/* ── 01 OVERVIEW ── */}
-        <ChapterTitle chapter={CHAPTERS[0]} />
+        <ChapterTitle chapter={at('overview')} />
         <section id="overview" className="mb-24 scroll-mt-24">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
@@ -215,56 +227,40 @@ export function SaryCaseStudy({ onBack, onNext }: CaseStudyComponentProps) {
         </section>
 
         {/* ── 02 PROBLEM ── */}
-        <ChapterTitle chapter={CHAPTERS[1]} tone="red" />
+        <ChapterTitle chapter={at('problem')} tone="red" />
         <section id="problem" className="mb-24 scroll-mt-24">
           <FocusWords text="Stores that order the same basket every week had to build it from scratch every time." className="text-white text-3xl md:text-5xl font-semibold leading-[1.1] tracking-tight max-w-4xl mb-16" />
           <ProblemSteps steps={PROBLEM} />
           <FocusWords text="The question I had to answer: why should a store rebuild a basket it already knows, every single week?" as="p" className="mt-16 text-white text-2xl md:text-[34px] font-semibold leading-[1.15] tracking-tight max-w-3xl" />
         </section>
 
-        {/* ── 03 BEFORE AND AFTER ── */}
-        <ChapterTitle chapter={CHAPTERS[2]} tone="red" />
-        <section id="compare" className="mb-32 scroll-mt-24">
-          <PinnedCompare items={PAIRS} accent={ACCENT} aspect={390 / 844} device="phone" label="Change" />
+        {/* ── 03 WHY ── */}
+        <ChapterTitle chapter={at('why')} />
+        <section id="why" className="mb-32 scroll-mt-24">
+          <FocusWords text="The gate wasn’t price or range. It was the basket." className="text-white text-3xl md:text-5xl font-semibold leading-[1.1] tracking-tight max-w-4xl mb-6" />
+          <p className="mb-12 max-w-3xl text-white/65 text-lg leading-relaxed">
+            Between knowing what to buy and buying it sat about 39 taps. Follow one store through its week to see where it stops.
+          </p>
+          <Walk n={FUNNEL_STAGES} rest={<RetentionFunnel stage={2} />}>
+            {(k) => <RetentionFunnel stage={k} />}
+          </Walk>
         </section>
 
-        {/* ── 04 FUNNEL ── */}
-        <ChapterTitle chapter={CHAPTERS[3]} />
-        <section id="funnel" className="mb-32 scroll-mt-24">
-          <motion.div {...reveal} className="mb-10 max-w-3xl">
-            <p className="text-white text-2xl md:text-[34px] font-bold leading-[1.15] tracking-tight mb-4">
-              The gate wasn’t price or range. It was the basket.
-            </p>
-            <p className="text-white/60 text-lg leading-relaxed">
-              Stores came back every week with the same list, and most of them still ordered once and didn’t return. Between
-              knowing what to buy and buying it sat about 39 taps. Switch to Buy Again to see the gate open, or pick a step.
-            </p>
-          </motion.div>
-          <motion.div {...reveal}>
-            <RetentionFunnel />
-          </motion.div>
+        {/* ── 04 PROCESS ── */}
+        <ChapterTitle chapter={at('process')} />
+        <section id="process" className="mb-32 scroll-mt-24">
+          <ProblemSteps steps={PROCESS} accent={ACCENT} label="The process, step by step" />
         </section>
 
-        {/* ── 04 SCREENS ── */}
-        <ChapterTitle chapter={CHAPTERS[4]} />
-      </div>
-      <section id="screens" className="mb-32 scroll-mt-24">
-        <MarqueeGallery columns={SCREENS} aspect={390 / 844} label="Sary screens in columns: Buy Again, Discover and the Supermarket aisle" />
-      </section>
-      <div className="max-w-5xl mx-auto px-6 pb-24">
-        {/* ── 04 USE CASES ── */}
-        <ChapterTitle chapter={CHAPTERS[5]} />
-        <section id="cases" className="mb-32 scroll-mt-24">
+        {/* ── 05 SOLUTION ── */}
+        <ChapterTitle chapter={at('solution')} />
+        <section id="solution" className="mb-32 scroll-mt-24">
           <UseCaseExplorer
             cases={USE_CASES}
             accent={ACCENT}
             renderPhone={(c) => (c.live ? <SaryAddAllLoop width={290} /> : <SaryPhone state={c.state} width={290} />)}
           />
-        </section>
-
-        {/* ── 05 MOTION ── */}
-        <ChapterTitle chapter={CHAPTERS[6]} />
-        <section id="motion" className="mb-32 scroll-mt-24">
+          <p className="mb-6 mt-24 text-white text-2xl md:text-[34px] font-semibold leading-[1.15] tracking-tight">Try Add all yourself.</p>
           {/* framed as a playground, so it reads as something to try before anyone taps */}
           <motion.div
             {...reveal}
@@ -286,8 +282,28 @@ export function SaryCaseStudy({ onBack, onNext }: CaseStudyComponentProps) {
           </motion.div>
         </section>
 
-        {/* ── 06 CAMPAIGNS ── */}
-        <ChapterTitle chapter={CHAPTERS[7]} />
+        {/* ── 06 WHY THIS ── */}
+        <ChapterTitle chapter={at('why-this')} />
+        <section id="why-this" className="mb-32 scroll-mt-24">
+          <PinnedCompare items={PAIRS} accent={ACCENT} aspect={390 / 844} device="phone" label="Change" />
+          <motion.div {...reveal} className="mb-10 mt-28 max-w-3xl">
+            <p className="text-white text-2xl md:text-[34px] font-bold leading-[1.15] tracking-tight mb-4">The same week, with the basket ready.</p>
+            <p className="text-white/60 text-lg leading-relaxed">Switch between before and with Buy Again, or pick a step.</p>
+          </motion.div>
+          <motion.div {...reveal}>
+            <RetentionFunnel />
+          </motion.div>
+        </section>
+
+        {/* ── 07 SCREENS ── */}
+        <ChapterTitle chapter={at('screens')} />
+      </div>
+      <section id="screens" className="mb-32 scroll-mt-24">
+        <MarqueeGallery columns={SCREENS} aspect={390 / 844} label="Sary screens in columns: Buy Again, Discover and the Supermarket aisle" />
+      </section>
+      <div className="max-w-5xl mx-auto px-6 pb-24">
+        {/* ── 08 CAMPAIGNS ── */}
+        <ChapterTitle chapter={at('campaigns')} />
         <section id="campaigns" className="scroll-mt-24">
           <motion.p {...reveal} className="max-w-2xl text-white/70 text-lg leading-relaxed mb-10">
             Buy Again sits inside Sary’s catalogue, and the catalogue runs on banners: brand launches, seasonal deals, cashback,
@@ -302,8 +318,8 @@ export function SaryCaseStudy({ onBack, onNext }: CaseStudyComponentProps) {
         <BannerWall />
       </div>
       <div className="max-w-5xl mx-auto px-6 pb-24">
-        {/* ── 07 IMPACT ── */}
-        <ChapterTitle chapter={CHAPTERS[8]} />
+        {/* ── 09 IMPACT ── */}
+        <ChapterTitle chapter={at('impact')} />
         <section id="impact" className="mb-16 scroll-mt-24">
           <LeadStats lead={RESULTS[0]} note="The number this project was built to move." rest={RESULTS.slice(1)} accent={ACCENT} />
           <Learnings accent={ACCENT}>

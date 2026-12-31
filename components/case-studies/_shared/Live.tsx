@@ -52,7 +52,9 @@ export function Board({ children, fit = true, style }: { children: ReactNode; fi
     const read = () => {
       const s = getComputedStyle(b);
       const room = b.clientHeight - parseFloat(s.paddingTop) - parseFloat(s.paddingBottom);
-      setScale(c.offsetHeight > 0 && room > 0 ? Math.min(1, room / c.offsetHeight) : 1);
+      const across = b.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight);
+      const wide = (c.firstElementChild as HTMLElement | null)?.offsetWidth ?? 0;
+      setScale(c.offsetHeight > 0 && room > 0 ? Math.min(1, room / c.offsetHeight, wide > 0 ? across / wide : 1) : 1);
     };
     read();
     const ro = new ResizeObserver(read);
@@ -69,7 +71,7 @@ export function Board({ children, fit = true, style }: { children: ReactNode; fi
   }
   return (
     <div ref={box} className="flex h-full w-full items-center justify-center overflow-hidden p-5 md:p-8" style={style}>
-      <div ref={inner} className="grid w-full shrink-0 justify-items-center" style={scale < 1 ? { transform: `scale(${scale})` } : undefined}>
+      <div ref={inner} className="grid w-full shrink-0 grid-cols-[100%] justify-items-center" style={scale < 1 ? { transform: `scale(${scale})` } : undefined}>
         {children}
       </div>
     </div>

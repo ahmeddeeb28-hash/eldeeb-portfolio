@@ -251,7 +251,7 @@ export function UseCaseExplorer<T extends UseCase>(props: { cases: T[]; accent: 
   return (
     <PinnedCases
       accent={props.accent}
-      cases={props.cases.map((c) => ({ id: c.id, title: c.title, what: c.what, measured: c.measured, node: props.renderPhone(c) }))}
+      cases={props.cases.map((c) => ({ id: c.id, title: c.title, what: c.what, why: c.why, measured: c.measured, node: props.renderPhone(c) }))}
       fallback={<UseCaseTabs {...props} />}
     />
   );
@@ -308,7 +308,7 @@ function UseCaseTabs<T extends UseCase>({
 
             <dl className="grid gap-px rounded-2xl overflow-hidden border border-white/10 bg-white/10 max-w-xl">
               {[
-                ['Why it exists', c.why],
+                ['Why this', c.why],
                 ['Shown to', c.shown],
                 ['Measured by', c.measured],
               ].map(([k, v]) => (

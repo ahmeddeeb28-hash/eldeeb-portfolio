@@ -36,7 +36,8 @@ function useDrops(count: number) {
   })[0];
 }
 
-export function Funnel() {
+/* `stage` lights one step from the scroll; pointing at a step still works */
+export function Funnel({ stage }: { stage?: number } = {}) {
   const ref = useRef<HTMLDivElement>(null);
   const seen = useInView(ref, { once: true, margin: '-15% 0px' });
   const reduced = useReducedMotion();
@@ -74,7 +75,8 @@ export function Funnel() {
           const btm = wAt(i + 1);
           const L1 = (100 - tw) / 2;
           const L2 = (100 - btm) / 2;
-          const on = tip?.i === i;
+          const lit = tip?.i ?? stage;
+          const on = lit === i;
           const s2 = STATUS[FUNNEL_GUIDE[i].status];
           return (
             <motion.button
@@ -90,10 +92,13 @@ export function Funnel() {
                 height: ROW,
                 clipPath: `polygon(${L1}% 0, ${100 - L1}% 0, ${100 - L2}% 100%, ${L2}% 100%)`,
                 background: `linear-gradient(180deg, ${s2.color}, ${s2.deep})`,
+                // steps the scroll isn't on turn grey, not pale, so their numbers stay readable
+                filter: !tip && stage !== undefined && !on ? 'saturate(0.35) brightness(0.85)' : 'none',
+                transition: 'filter 0.35s',
               }}
               initial={{ opacity: 0, y: -14 }}
               animate={seen ? { opacity: !tip || on ? 1 : 0.55, y: 0 } : { opacity: 0, y: -14 }}
-              transition={{ duration: 0.4, delay: seen && !tip ? i * 0.12 : 0, ease: [0.22, 1, 0.36, 1] }}
+              transition={{ duration: 0.4, delay: seen && !tip && !stage ? i * 0.12 : 0, ease: [0.22, 1, 0.36, 1] }}
             >
               <span className="leading-tight px-2">
                 <span className="block text-[11px] sm:text-xs font-semibold text-white/85">{x.k}</span>
@@ -367,17 +372,20 @@ function Compare({ t, q, seen, i }: { t: (typeof TILES)[number]; q: Quarter; see
 }
 
 /* the heatmaps as a reel: the camera pushes into each hot spot */
-export function HeatReel({ accent = TEAL, ms = 3200 }: { accent?: string; ms?: number }) {
+export function HeatReel({ accent = TEAL, ms = 3200, stage }: { accent?: string; ms?: number; stage?: number }) {
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { margin: '-15% 0px' });
   const reduced = useReducedMotion();
   const [i, setI] = useState(0);
   const run = inView && !reduced;
   useEffect(() => {
-    if (!run) return;
+    if (stage !== undefined) setI(stage);
+  }, [stage]);
+  useEffect(() => {
+    if (!run || stage !== undefined) return;
     const t = setTimeout(() => setI((n) => (n + 1) % HEAT.length), ms);
     return () => clearTimeout(t);
-  }, [i, run, ms]);
+  }, [i, run, ms, stage]);
   const h = HEAT[i];
   return (
     <div ref={ref} className="grid md:grid-cols-[minmax(0,0.8fr)_minmax(0,1fr)] gap-8 md:gap-12 items-center">
