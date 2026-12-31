@@ -2,6 +2,7 @@ import { ArrowUpRight, ArrowUp, ArrowDown, Check, Copy } from 'lucide-react';
 import { AnimatePresence, motion, useInView, useReducedMotion, useScroll, useTransform } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import { HeroSpace } from './home/HeroSpace';
+import { SunCanvas } from './home/SunCanvas';
 import { scrollPageTo } from '../lib/homeScroll';
 import { SECTION_IDS, scrollToSection } from '../lib/scrollToSection';
 import { useLang } from '../lib/i18n';
@@ -53,7 +54,8 @@ export function Footer({ onOpenAboutPage, onOpenPodcastPage, onOpenConnectPage }
   const { scrollYProgress } = useScroll({ target: rootRef, offset: ['start end', 'end end'] });
   const starScale = useTransform(scrollYProgress, [0, 0.35, 1], [0.012, 0.03, 1]);
   const starGlow = useTransform(scrollYProgress, [0, 0.4, 0.8, 1], [0, 0.25, 0.9, 1]);
-  const coreScale = useTransform(scrollYProgress, [0, 0.8], [1, 3.4]);
+  const coreScale = useTransform(scrollYProgress, [0, 0.85], [0.16, 1]);
+  const [sun, setSun] = useState(true);
 
   useEffect(() => {
     const check = () =>
@@ -118,12 +120,14 @@ export function Footer({ onOpenAboutPage, onOpenPodcastPage, onOpenConnectPage }
               'radial-gradient(closest-side, rgba(242,190,110,0.34), rgba(242,190,110,0.13) 32%, rgba(242,190,110,0.04) 58%, transparent 74%)',
           }}
         />
-        {!reduce && (
-          <motion.span
-            className="absolute left-1/2 top-[26svh] -ml-[5px] -mt-[5px] h-[10px] w-[10px] rounded-full bg-white"
-            style={{ scale: coreScale, boxShadow: `0 0 18px 4px ${GOLD}` }}
-          />
-        )}
+        {/* the sun itself: far and small at first, close by the end */}
+        <motion.div
+          className="absolute left-1/2 top-[26svh] h-[clamp(240px,46vmin,460px)] w-[clamp(240px,46vmin,460px)] -translate-x-1/2 -translate-y-1/2"
+          style={{ scale: reduce ? 1 : coreScale }}
+        >
+          <SunCanvas still={!!reduce} onReady={setSun} />
+          {!sun && <span className="absolute left-1/2 top-1/2 h-[34%] w-[34%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#FFE9B8]" style={{ boxShadow: `0 0 40px 10px ${GOLD}` }} />}
+        </motion.div>
       </div>
 
       <div className="relative z-10 mx-auto flex min-h-[100svh] w-full max-w-[1480px] flex-col px-6 pt-[46svh] text-center lg:px-16">
