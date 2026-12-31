@@ -65,7 +65,7 @@ function build() {
   el.preload = 'auto';
   tone = c.createBiquadFilter();
   tone.type = 'lowpass';
-  tone.frequency.value = 1100;
+  tone.frequency.value = 2600;
   tone.Q.value = 0.5;
   body = c.createGain();
   body.gain.value = 0.55;
@@ -91,7 +91,7 @@ function tick() {
   const now = ctx.currentTime;
   push *= 0.82;
   pace += (Math.min(1, push) - pace) * (push > pace ? 0.35 : 0.05);
-  tone.frequency.setTargetAtTime(1100 + pace * pace * 15000, now, 0.3);
+  tone.frequency.setTargetAtTime(2600 + pace * pace * 14000, now, 0.3);
   body.gain.setTargetAtTime(0.55 + pace * 0.45, now, 0.4);
   wet.gain.setTargetAtTime(0.5 - pace * 0.35, now, 0.5);
   /* the rising track swells in slowly and lingers a while after the scrolling stops */
