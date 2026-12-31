@@ -21,6 +21,18 @@ float n(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f);
   return mix(mix(mix(h(i), h(i + vec3(1,0,0)), f.x), mix(h(i + vec3(0,1,0)), h(i + vec3(1,1,0)), f.x), f.y),
              mix(mix(h(i + vec3(0,0,1)), h(i + vec3(1,0,1)), f.x), mix(h(i + vec3(0,1,1)), h(i + vec3(1,1,1)), f.x), f.y), f.z); }
 float fbm(vec3 p){ float a = .5, s = 0.; for(int i = 0; i < 6; i++){ s += a * n(p); p = p * 2.03 + 11.7; a *= .5; } return s; }
+/* convection cells: bright in the middle, dark lanes between them, and they churn */
+vec3 h3(vec3 p){ return fract(sin(vec3(dot(p, vec3(127.1, 311.7, 74.7)), dot(p, vec3(269.5, 183.3, 246.1)), dot(p, vec3(113.5, 271.9, 124.6)))) * 43758.5453); }
+float cells(vec3 x, float t){
+  vec3 i = floor(x), f = fract(x); float d1 = 8., d2 = 8.;
+  for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++) for (int c = -1; c <= 1; c++){
+    vec3 g = vec3(float(a), float(b), float(c));
+    vec3 o = h3(i + g); o = .5 + .42 * sin(t + 6.2831 * o);
+    float d = length(g + o - f);
+    if (d < d1){ d2 = d1; d1 = d; } else if (d < d2) d2 = d;
+  }
+  return d2 - d1;
+}
 void main(){
   const float R = .34;
   float r = length(uv);
@@ -38,7 +50,14 @@ void main(){
     float fl = smoothstep(.6, .9, fbm(w * 1.3 + 40.)) * (.6 + .6 * sin(T * 1.3 + g * 9.));
     /* a bright patch that follows the pointer across the face */
     fl += K * .9 * exp(-dot(uv / R - M, uv / R - M) * 5.);       /* bright faculae */
-    float v = .42 + .75 * g * (.6 + .7 * big) + .5 * fl - .42 * spot;
+    /* two sizes of cell, the small ones riding on the flow */
+    float c1 = cells(w * 2.6, T * .9), c2 = cells(w * 6.5 + 3., T * 1.7);
+    float gran = smoothstep(.0, .32, c1) * .65 + smoothstep(.0, .3, c2) * .35;
+    /* each region flickers on its own clock */
+    float fk = .86 + .14 * sin(T * 2.6 + big * 24.) * sin(T * 1.7 + g * 17.);
+    float v = (.22 + .5 * g * (.6 + .7 * big) + .5 * gran) * fk + .5 * fl - .42 * spot;
+    /* thin bright threads between the big cells */
+    v += .22 * smoothstep(.08, .0, abs(fbm(w * 1.1 + 9.) - .5)) * (.5 + .5 * sin(T * 1.1 + q.y * 8.));
     float limb = pow(s.z, .42);
     v *= .32 + .78 * limb;
     col = mix(vec3(.55, .09, .0), vec3(1., .47, .06), smoothstep(.15, .6, v));
@@ -68,10 +87,13 @@ void main(){
   }
   float cor = exp(-d * (7.5 - 4.2 * st) / (beat * lean)) * (.55 + .7 * st2 * st) * beat;
   float halo = exp(-d * 3.2) * .22;
-  float rim = smoothstep(R + .012, R - .012, r);
+  /* the edge is not a clean circle: a fur of fine jets that flick in and out */
+  float fur = n(vec3(ang * 46., T * 1.6, 2.)) * n(vec3(ang * 17., T * .7, 9.));
+  float spic = exp(-d / (.006 + .03 * fur)) * (.35 + .9 * fur);
+  float rim = smoothstep(R + .012, R - .012, r + (n(vec3(ang * 60., T * 2., 4.)) - .5) * .006);
   float edge = smoothstep(.98, .62, r);      /* never touch the square's edge */
   vec3 cc = mix(vec3(1., .5, .12), vec3(1., .86, .55), cor);
-  float ca = (cor * .9 + halo + pr * .95) * edge * (1. - rim * al);
+  float ca = (cor * .9 + halo + pr * .95 + spic * .8) * edge * (1. - rim * al);
   cc = mix(cc, vec3(1., .62, .25), clamp(pr, 0., 1.));
   col = col * al + cc * ca;
   al = max(al * rim + (1. - rim) * 0., 0.) ;
