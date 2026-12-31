@@ -217,7 +217,7 @@ export function CaseShell({
             <span className="text-sm font-medium">Back</span>
           </button>
 
-          <div className="text-white/40 text-sm">
+          <div className="min-w-0 truncate px-3 text-white/60 text-sm">
             {metaLine}
           </div>
 

@@ -1,9 +1,8 @@
 import { motion, transform, useMotionValue, useMotionValueEvent, useReducedMotion, useScroll, useTransform, type MotionValue } from 'motion/react';
-import { createElement, useContext, useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 import { CaseScrollRoot } from '../_shared/CaseShell';
 
-/* Motion pieces for the Sampo page: headlines that come into focus
-   word by word, an earlier idea struck through above the call that
+/* Motion pieces for the Sampo page: an earlier idea struck through above the call that
    replaced it, and the scroll scene where the problems pull together
    into the one promise the work had to keep. */
 
@@ -17,31 +16,6 @@ function useMapped(p: MotionValue<number>, input: number[], output: number[]) {
   const v = useMotionValue(map(p.get()));
   useMotionValueEvent(p, 'change', (x) => v.set(map(x)));
   return v;
-}
-
-/* a headline that sharpens into place, one word after another */
-export function FocusWords({ text, as = 'h2', className }: { text: string; as?: 'h2' | 'h3' | 'p'; className?: string }) {
-  const reduce = useReducedMotion();
-  if (reduce) return createElement(as, { className }, text);
-  const words = text.split(' ');
-  return createElement(
-    as,
-    { className, 'aria-label': text },
-    words.map((w, i) => (
-      <span key={i} aria-hidden>
-        <motion.span
-          className="inline-block"
-          initial={{ opacity: 0, filter: 'blur(10px)', y: '0.2em' }}
-          whileInView={{ opacity: 1, filter: 'blur(0px)', y: 0 }}
-          viewport={{ once: true, margin: '-12% 0px' }}
-          transition={{ duration: 0.7, delay: i * 0.045, ease: EASE }}
-        >
-          {w}
-        </motion.span>
-        {i < words.length - 1 ? ' ' : ''}
-      </span>
-    )),
-  );
 }
 
 /* the earlier version, crossed out as it comes into view */

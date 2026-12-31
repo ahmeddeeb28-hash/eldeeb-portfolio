@@ -12,6 +12,7 @@ import {
 import { ChevronsLeftRight } from 'lucide-react';
 import { useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { CaseScrollRoot } from './CaseShell';
+import { LiveContext } from './Live';
 import { ScrollSteps } from './ScrollSteps';
 
 /* ── Scroll stories ──────────────────────────────────
@@ -31,17 +32,19 @@ import { ScrollSteps } from './ScrollSteps';
 
 export const PIN_TOP = 128; // under the sticky chapter bar
 
-export function useNarrow() {
-  const [narrow, setNarrow] = useState(false);
+export function useMedia(query: string) {
+  const [match, setMatch] = useState(() => window.matchMedia(query).matches);
   useEffect(() => {
-    const m = window.matchMedia('(max-width: 1023px), (max-height: 640px)');
-    const on = () => setNarrow(m.matches);
+    const m = window.matchMedia(query);
+    const on = () => setMatch(m.matches);
     on();
     m.addEventListener('change', on);
     return () => m.removeEventListener('change', on);
-  }, []);
-  return narrow;
+  }, [query]);
+  return match;
 }
+
+export const useNarrow = () => useMedia('(max-width: 1023px), (max-height: 640px)');
 
 function usePinned(n: number) {
   const root = useContext(CaseScrollRoot);
@@ -62,7 +65,7 @@ export function PinnedSteps({ steps, accent, label = 'Process steps' }: { steps:
   return reduce || narrow ? <ScrollSteps steps={steps} accent={accent} label={label} /> : <StepsPinned steps={steps} accent={accent} />;
 }
 
-function StepsPinned({ steps, accent }: { steps: StoryStep[]; accent: string }) {
+export function StepsPinned({ steps, accent, paused = false, control }: { steps: StoryStep[]; accent: string; paused?: boolean; control?: ReactNode }) {
   const n = steps.length;
   const { wrap, pos } = usePinned(n);
   const [k, setK] = useState(0);
@@ -70,7 +73,7 @@ function StepsPinned({ steps, accent }: { steps: StoryStep[]; accent: string }) 
   return (
     <div ref={wrap} className="relative" style={{ height: `${n * 120}svh` }}>
       <div className="sticky flex flex-col" style={panel}>
-        <div className="mx-auto mb-8 flex w-full max-w-[820px] items-center gap-5 text-sm text-white/40">
+        <div className="mx-auto mb-8 flex w-full max-w-[820px] items-center gap-5 text-sm text-white/60">
           <span className="tabular-nums">
             <span className="text-white">{String(k + 1).padStart(2, '0')}</span> / {String(n).padStart(2, '0')}
           </span>
@@ -79,10 +82,11 @@ function StepsPinned({ steps, accent }: { steps: StoryStep[]; accent: string }) 
               <Seg key={x.t} i={i} pos={pos} accent={accent} />
             ))}
           </div>
+          {control}
         </div>
         <div className="relative min-h-0 flex-1">
           {steps.map((x, i) => (
-            <Step key={x.t} i={i} n={n} pos={pos} on={i === k} step={x} />
+            <Step key={x.t} i={i} n={n} pos={pos} on={i === k} step={x} paused={paused} />
           ))}
         </div>
       </div>
@@ -99,7 +103,7 @@ function Seg({ i, pos, accent }: { i: number; pos: MotionValue<number>; accent: 
   );
 }
 
-function Step({ i, n, pos, on, step }: { i: number; n: number; pos: MotionValue<number>; on: boolean; step: StoryStep }) {
+function Step({ i, n, pos, on, step, paused }: { i: number; n: number; pos: MotionValue<number>; on: boolean; step: StoryStep; paused: boolean }) {
   const first = i === 0;
   const last = i === n - 1;
   // each step owns its own slice of the scroll, so two never show at once
@@ -110,7 +114,7 @@ function Step({ i, n, pos, on, step }: { i: number; n: number; pos: MotionValue<
   const restY = useTransform(pos, [i + 0.12, i + 0.26], [first ? 0 : 24, 0]);
   const words = step.t.split(' ');
   return (
-    <motion.div className="absolute inset-0 flex flex-col items-center text-center" style={{ opacity, y, pointerEvents: on ? 'auto' : 'none' }} aria-hidden={!on}>
+    <motion.div className="absolute inset-0 flex flex-col items-center text-center" style={{ opacity, y, pointerEvents: on ? 'auto' : 'none' }}>
       <h3 className="mb-7 max-w-[24ch] text-4xl font-semibold leading-[1.05] tracking-[-0.035em] text-white xl:text-[52px]" aria-label={step.t}>
         {words.map((w, j) => (
           <ScrubWord key={j} pos={pos} at={i + 0.03 + (j / words.length) * 0.14} first={first}>
@@ -119,7 +123,9 @@ function Step({ i, n, pos, on, step }: { i: number; n: number; pos: MotionValue<
         ))}
       </h3>
       <motion.div className="flex min-h-0 w-full max-w-[820px] flex-1 flex-col" style={{ opacity: restO, y: restY }}>
-        <div className="min-h-0 flex-1 overflow-hidden rounded-[18px] text-left">{step.visual}</div>
+        <div className="min-h-0 flex-1 overflow-hidden rounded-[18px] text-left">
+          <LiveContext.Provider value={{ on, paused, stacked: false }}>{step.visual}</LiveContext.Provider>
+        </div>
         <p className="mt-4 text-[17px] text-white/60">{step.d}</p>
       </motion.div>
     </motion.div>

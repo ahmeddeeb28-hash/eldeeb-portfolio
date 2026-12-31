@@ -8,8 +8,10 @@ import { FreshPlay } from './fresh/FreshPlay';
 import { MousePointerClick } from 'lucide-react';
 import { MarqueeGallery, type Screen } from './_shared/MarqueeGallery';
 import { CaseFilm, Eyebrow as BaseEyebrow, UseCaseExplorer, reveal, type UseCase as BaseUseCase } from './_shared/CaseBits';
-import { PinnedSteps, type StoryStep } from './_shared/ScrollStory';
-import { FocusWords } from './sampo/SampoMotion';
+import { Board, useLive } from './_shared/Live';
+import type { StoryStep } from './_shared/ScrollStory';
+import { FocusWords } from './_shared/FocusWords';
+import { ProblemSteps } from './_shared/ProblemSteps';
 import { CancelBoard, MistakeBoard, SpinnerBoard, SupportBoard } from './fresh/ProblemStory';
 
 /* ── fresh · Order placed ────────────────────────────
@@ -95,9 +97,14 @@ const TIMELINE = [
 ];
 
 /* each insight beside the screen that answers it */
-const insightPhone = (node: React.ReactNode) => <div className="flex h-full items-center justify-center">{node}</div>;
+// the whole phone always shows: it scales down where the panel is short
+const insightPhone = (node: React.ReactNode) => <Board style={{ padding: '8px 0' }}>{node}</Board>;
+function WaitingPhone() {
+  const { on, paused } = useLive();
+  return <LoopingPhone width={210} only="placing" playing={on && !paused} />;
+}
 const INSIGHT_STEPS: StoryStep[] = [
-  { t: INSIGHTS[0].t, d: INSIGHTS[0].d, visual: insightPhone(<LoopingPhone width={210} only="placing" />) },
+  { t: INSIGHTS[0].t, d: INSIGHTS[0].d, visual: insightPhone(<WaitingPhone />) },
   { t: INSIGHTS[1].t, d: INSIGHTS[1].d, visual: insightPhone(<FreshPhone state="edit-address" width={210} />) },
   { t: INSIGHTS[2].t, d: INSIGHTS[2].d, visual: insightPhone(<FreshPhone state="edit-items" width={210} />) },
   { t: INSIGHTS[3].t, d: INSIGHTS[3].d, visual: insightPhone(<FreshPhone state="late" width={210} />) },
@@ -287,14 +294,14 @@ export function FreshOrderPlacedCaseStudy({ onBack, onNext }: CaseStudyComponent
         <ChapterTitle chapter={CHAPTERS[1]} tone="red" />
         <section id="problem" className="mb-32 scroll-mt-24">
           <FocusWords text="Right after Pay, people are watching the screen but can’t change anything." className="text-white text-3xl md:text-5xl font-semibold leading-[1.1] tracking-tight max-w-4xl mb-16" />
-          <PinnedSteps steps={PROBLEM} accent="#FF8A8A" label="The problem, step by step" />
+          <ProblemSteps steps={PROBLEM} />
           <FocusWords text="The question I had to answer: what should those seconds after Pay do for the person watching?" as="p" className="mt-16 text-white text-2xl md:text-[34px] font-semibold leading-[1.15] tracking-tight max-w-3xl" />
         </section>
 
         {/* ── 03 INSIGHTS ── */}
         <ChapterTitle chapter={CHAPTERS[2]} tone="teal" />
         <section id="insight" className="mb-32 scroll-mt-24">
-          <PinnedSteps steps={INSIGHT_STEPS} accent={ACCENT} label="Insights" />
+          <ProblemSteps steps={INSIGHT_STEPS} accent={ACCENT} label="Insights" />
         </section>
 
         {/* ── 04 STANDARDS ── */}
