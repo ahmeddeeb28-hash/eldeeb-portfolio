@@ -1085,7 +1085,7 @@ function Flight({ shot, i, last, v, on, onOpen, onStep, label }: { shot: Shot; i
       aria-hidden={!on}
     >
       <motion.div className="relative will-change-transform" style={{ transformStyle: 'preserve-3d', transformPerspective: 1500, ...(reduce ? {} : { x, y, scale, rotateX, rotateY, rotateZ }) }}>
-        <div className={`relative ${wall ? 'aspect-[1/1.5] w-[min(82vw,calc(var(--ph)*0.64))] md:aspect-[1/0.72] md:w-[min(52vw,calc(var(--ph)*1.22))] lg:-translate-x-[3.5vw]' : 'h-[var(--ph)] w-[calc(var(--ph)*0.46025)]'}`} style={{ transformStyle: 'preserve-3d' }}>
+        <div className={`relative ${wall ? 'aspect-[1/1.5] w-[min(82vw,calc(var(--ph)*0.64))] md:aspect-[1/0.72] md:w-[min(52vw,calc(var(--ph)*1.22))] lg:translate-x-[4.5vw]' : 'h-[var(--ph)] w-[calc(var(--ph)*0.46025)]'}`} style={{ transformStyle: 'preserve-3d' }}>
           {wall ? (
             <span className="absolute inset-0 grid grid-cols-2 content-center gap-[2.6%] md:grid-cols-3" style={{ transformStyle: 'preserve-3d' }}>
               {shot.screens.map((src, k) => (
@@ -1214,9 +1214,9 @@ function ShotStage({ list, onOpen }: { list: Shot[]; onOpen: (s: Shot) => void }
   const now = WIDGETS[shot.widgets.includes(step) ? step : shot.widgets[0]];
   return (
     <div ref={wrap} className="relative" style={{ height: `${(screens + 1) * 100}svh` }}>
-      <div className="sticky top-0 h-[100svh] overflow-hidden bg-black text-white [--ph:max(290px,calc(100svh-350px))] md:[--ph:min(calc(100svh-232px),86vw)] lg:[--ph:calc(100svh-184px)] [@media(min-width:768px)_and_(max-height:500px)]:[--ph:calc(100svh-150px)]" style={{ fontFamily: 'Inter, system-ui, sans-serif' }}>
+      <div className="sticky top-0 h-[100svh] overflow-hidden bg-black text-white [--ph:max(290px,calc(100svh-350px))] md:[--ph:min(calc(100svh-232px),86vw)] lg:[--ph:calc(100svh-232px)] [@media(min-width:768px)_and_(max-height:500px)]:[--ph:calc(100svh-150px)]" style={{ fontFamily: 'Inter, system-ui, sans-serif' }}>
         {/* the sky */}
-        <motion.div aria-hidden className="absolute inset-0 will-change-transform" style={{ scale: reduce ? 1.08 : rush, transformOrigin: narrow ? '50% 60%' : '77% 48%' }}>
+        <motion.div aria-hidden className="absolute inset-0 will-change-transform" style={{ scale: reduce ? 1.08 : rush, transformOrigin: narrow ? '50% 60%' : '66% 48%' }}>
           <span className="absolute left-0 top-0 h-px w-px rounded-full" style={{ boxShadow: SKY }} />
         </motion.div>
         {/* the planet: one per app, in the app's own colour */}
@@ -1224,7 +1224,7 @@ function ShotStage({ list, onOpen }: { list: Shot[]; onOpen: (s: Shot) => void }
           <div
             key={p}
             aria-hidden
-            className="absolute left-1/2 top-[64%] h-[118vw] w-[118vw] -translate-x-1/2 -translate-y-1/2 transition-[opacity,visibility] duration-700 md:left-[69%] md:top-[56%] md:h-[112svh] md:w-[112svh] lg:left-[77%]"
+            className="absolute left-1/2 top-[64%] h-[118vw] w-[118vw] -translate-x-1/2 -translate-y-1/2 transition-[opacity,visibility] duration-700 md:left-[69%] md:top-[56%] md:h-[112svh] md:w-[112svh] lg:left-[66%]"
             style={{ opacity: p === shot.project ? 1 : 0, visibility: p === shot.project ? 'visible' : 'hidden' }}
           >
             {/* the surface turns with the scroll, under a light that stays put */}
@@ -1233,8 +1233,11 @@ function ShotStage({ list, onOpen }: { list: Shot[]; onOpen: (s: Shot) => void }
           </div>
         ))}
 
+        {/* the headline runs over the planet's lit edge: shade it there so the words stay easy to read */}
+        <div aria-hidden className="absolute inset-y-0 left-0 hidden w-[56%] lg:block" style={{ background: 'linear-gradient(90deg, rgba(0,0,0,0.62) 62%, transparent)' }} />
+
         {/* the shots */}
-        <div className="absolute inset-x-0 bottom-[118px] top-[226px] md:bottom-[142px] md:left-[38%] md:right-0 md:top-[84px] lg:left-[54%] lg:top-[34px]">
+        <div className="absolute inset-x-0 bottom-[118px] top-[226px] md:bottom-[142px] md:left-[38%] md:right-0 md:top-[84px] lg:left-[32%]">
           {near &&
             list.map((s, i) =>
               i <= reach ? (
@@ -1254,8 +1257,8 @@ function ShotStage({ list, onOpen }: { list: Shot[]; onOpen: (s: Shot) => void }
         </div>
 
         {/* the words */}
-        <div className="pointer-events-none absolute inset-x-5 top-[84px] md:inset-x-auto md:bottom-[150px] md:left-10 md:top-[84px] md:flex md:w-[36%] md:flex-col md:justify-center lg:left-14 lg:w-[38%]">
-          <div className="mb-3 flex items-center gap-3 text-[13px] tabular-nums text-white/70 md:mb-6">
+        <div className={`pointer-events-none absolute inset-x-5 top-[84px] md:inset-x-auto md:bottom-[150px] md:left-10 md:top-[84px] md:flex md:w-[36%] md:flex-col md:justify-center lg:left-14 ${shot.layout === 'wall' ? 'lg:w-[40%]' : 'lg:w-[46%]'}`}>
+          <div className="mb-3 flex items-center gap-3 text-[13px] tabular-nums text-white/70 md:mb-6 lg:[@media(max-height:760px)]:mb-3 lg:[@media(max-height:660px)]:hidden">
             <span>{String(at + 1).padStart(2, '0')}</span>
             <span className="h-px w-8 bg-white/40" />
             <span>{String(n).padStart(2, '0')}</span>
@@ -1274,14 +1277,14 @@ function ShotStage({ list, onOpen }: { list: Shot[]; onOpen: (s: Shot) => void }
                 <span className="text-[15px] font-semibold">{shot.project}</span>
                 <span className="text-[14px] text-white/65">{tr(meta.kind[0], meta.kind[1])}</span>
               </div>
-              <h3 className="max-w-[16ch] text-balance text-[26px] font-semibold leading-[1.06] tracking-[-0.03em] md:text-[clamp(32px,3.7vw,64px)]" style={{ fontFamily: "'Inter Tight', Inter, system-ui, sans-serif" }}>{tr(shot.title[0], shot.title[1])}</h3>
+              <h3 className="max-w-[16ch] text-balance text-[26px] font-semibold leading-[1.06] tracking-[-0.03em] md:text-[clamp(32px,3.7vw,64px)] lg:text-[clamp(36px,min(5.4vw,9svh),108px)] lg:[@media(max-height:760px)]:text-[min(5.4vw,7.4svh)]" style={{ fontFamily: "'Inter Tight', Inter, system-ui, sans-serif" }}>{tr(shot.title[0], shot.title[1])}</h3>
               {/* what is happening on the phone right now */}
               {!reduce && (
-                <div className="relative mt-7 hidden min-h-[104px] max-w-[34ch] border-s-2 border-[#F2BE6E]/70 ps-4 md:block [@media(max-height:560px)]:!hidden">
+                <div className="relative mt-7 hidden min-h-[104px] lg:[@media(max-height:760px)]:mt-4 lg:[@media(max-height:760px)]:min-h-[88px] max-w-[34ch] lg:min-h-[116px] lg:max-w-[min(100%,34vw)] lg:ps-5 [@media(min-width:1280px)_and_(min-height:760px)]:min-h-[132px] border-s-2 border-[#F2BE6E]/70 ps-4 md:block [@media(max-height:560px)]:!hidden">
                   <AnimatePresence mode="popLayout" initial={false}>
                     <motion.div key={now.name[0]} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.4, ease: EASE }}>
-                      <div className="text-[18px] font-semibold tracking-[-0.01em] text-[#F4C988]">{tr(now.name[0], now.name[1])}</div>
-                      <p className="mt-1.5 text-[16px] leading-[1.5] text-white/75">{tr(now.what[0], now.what[1])}</p>
+                      <div className="text-[18px] font-semibold tracking-[-0.01em] text-[#F4C988] lg:text-[clamp(20px,1.75vw,28px)]">{tr(now.name[0], now.name[1])}</div>
+                      <p className="mt-1.5 text-pretty text-[16px] leading-[1.5] text-white/75 lg:text-white/90 lg:text-[clamp(17px,1.35vw,21px)]">{tr(now.what[0], now.what[1])}</p>
                     </motion.div>
                   </AnimatePresence>
                 </div>
@@ -1289,7 +1292,7 @@ function ShotStage({ list, onOpen }: { list: Shot[]; onOpen: (s: Shot) => void }
               <button
                 type="button"
                 onClick={() => onOpen(shot)}
-                className="pointer-events-auto mt-7 hidden h-11 items-center gap-2 rounded-full px-5 text-[14px] font-semibold transition-transform hover:scale-105 md:inline-flex"
+                className="pointer-events-auto mt-7 hidden h-11 lg:[@media(max-height:760px)]:mt-4 items-center gap-2 rounded-full px-5 text-[14px] font-semibold transition-transform hover:scale-105 md:inline-flex lg:h-12 lg:px-6 lg:text-[16px]"
                 style={{ background: brand.accent, color: brand.onAccent }}
               >
                 <Play size={13} fill="currentColor" />
@@ -1363,7 +1366,7 @@ function ShotStage({ list, onOpen }: { list: Shot[]; onOpen: (s: Shot) => void }
                   </span>
                   <span
                     className="hidden items-center whitespace-nowrap text-[13px] transition-opacity duration-300 md:flex"
-                    style={{ marginTop: ROAD_H / 2 + 4 - roadY(t) + (on ? 9 : 0), opacity: on ? 1 : 0.7, fontWeight: on ? 650 : 500 }}
+                    style={{ marginTop: ROAD_H / 2 + 11 - roadY(t) + (on ? 9 : 0), opacity: on ? 1 : 0.7, fontWeight: on ? 650 : 500 }}
                   >
                     {s.project}
                   </span>
