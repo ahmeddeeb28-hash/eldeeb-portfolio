@@ -1159,6 +1159,12 @@ function ShotStage({ list, onOpen }: { list: Shot[]; onOpen: (s: Shot) => void }
   const [dir, setDir] = useState(1);
   /* shots stay mounted once they have been close, so scrolling never waits */
   const [reach, setReach] = useState(1);
+  /* the rest get ready one by one, before the reader is there */
+  useEffect(() => {
+    if (!near || reach >= n - 1) return;
+    const id = window.setTimeout(() => setReach((r) => r + 1), 700);
+    return () => window.clearTimeout(id);
+  }, [near, reach, n]);
   /* the sky drifts, and rushes past between two stops */
   const rush = useTransform(stops, (f) => {
     const k = Math.round(f);
