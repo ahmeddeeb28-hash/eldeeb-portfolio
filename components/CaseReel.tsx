@@ -388,9 +388,8 @@ function ReportStage({ p }: { p: MotionValue<number> }) {
                       <OldDiscover />
                       <Heat k="discover" style={{ clipPath: `circle(${heat * 135}% at 0 ${in_ / k}px)` }} />
                       <span className="absolute left-0 rounded-e-full" style={{ top: (in_ - at[3].r) / k, height: (at[3].r * 2) / k, width: 200, background: 'linear-gradient(90deg,#1E3A8A,rgba(30,58,138,0))', opacity: drawn < 1 ? 0 : 1 - heat, transition: 'opacity .4s' }} />
-                      <Layer on={fixed} className="bg-white [&>div:first-child]:transition-transform [&>div:first-child]:duration-500 [&_[style*='--spot-b']]:transition-opacity [&_[style*='--spot-b']]:duration-500">
+                      <Layer on={fixed} className="bg-white [&_[style*='--y']]:transition-transform [&_[style*='--y']]:duration-500 [&_[style*='--spot-b']]:transition-opacity [&_[style*='--spot-b']]:duration-500">
                         <NewDiscover />
-                        <span className="absolute rounded-[20px]" style={{ left: 6, top: 316, width: 402, height: 306, border: '4px solid #F2BE6E', boxShadow: '0 0 0 1400px rgba(6,10,16,.5), 0 0 34px 4px rgba(242,190,110,.55)', opacity: 'var(--spot-b)' }} />
                       </Layer>
                     </Screen>
                   </div>

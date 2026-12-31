@@ -1,13 +1,15 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { Bezel } from '../../IPhone';
+import { SaryPhone } from '../sary/SaryPhone';
 import { SARY_LOGO_PATH } from '../sary/saryLogoPath';
 
 /* ── Report screens ──────────────────────────────────
    Every screen is drawn here, in English, at 414 × 896. The 2022 screens
    are redrawn from the report's screenshots, which were small and soft,
    and each carries a note on what was wrong with it. The three fixes are
-   Ahmad's Sary designs from the Main Catalogue Hub file, set in English;
-   product pictures and logos are cut from those files. The heatmaps are
+   Ahmad's Sary designs from the Main Catalogue Hub file, built in English
+   with the Buy Again prototype's components (sary/SaryPhone.tsx); product
+   pictures and logos are cut from his files. The heatmaps are
    redrawn after the report's own, tap for tap. The film moves between old
    and new with CSS variables, and a lit frame spots the part the words
    are about. */
@@ -441,7 +443,7 @@ export const HeatPhone = ({ k }: { k: string }) => (
   </div>
 );
 
-/* ── the fixes ── */
+/* ── shared by the old screens ── */
 
 function CafeBanner({ y }: { y: number }) {
   return (
@@ -456,11 +458,6 @@ function CafeBanner({ y }: { y: number }) {
   );
 }
 
-const BOUGHT: [string, string, string][] = [
-  ['Pringles Barbecue', 'Carton · 6 pcs', `${EN}pringles.webp`],
-  ['Italian penne pasta', 'Carton · 24 × 330 g', `${EN}pasta.webp`],
-  ['Pringles Original', 'Carton · 6 pcs', `${EN}pringles.webp`],
-];
 const Dots = ({ x, y }: { x: number; y: number }) => (
   <>
     <i style={{ ...abs([x, y, 20, 6]), borderRadius: 3, background: C.navy }} />
@@ -469,181 +466,13 @@ const Dots = ({ x, y }: { x: number; y: number }) => (
   </>
 );
 
-/* how far the new Discover scrolls to bring "Because you bought it before" into the light */
-const DISCOVER_RUN = 770;
-
-export const NewDiscover = () => (
-  <>
-    <div style={{ position: 'absolute', left: 0, top: 160, width: PW, height: 1500, transform: `translateY(calc(var(--y, 0) * -${DISCOVER_RUN}px))` }}>
-      <CafeBanner y={8} />
-      <Dots x={185} y={190} />
-      <Title y={214} t="Sections for you" more="View more" />
-      <Block at={[16, 254, 186, 96]}>
-        <Ico n="clock" at={[14, 14]} s={20} c={C.navy} />
-        <T at={[14, 42, 80]} s={13.500} w={500}>You order these often</T>
-        <Img src={`${EN}bag.webp`} at={[84, 6, 104, 90]} fit="cover" />
-      </Block>
-      <Tile at={[210, 254, 90, 96]} t="Rice & pasta" src={`${EN}t-rice.webp`} />
-      <Tile at={[308, 254, 90, 96]} t="Dairy" src={`${EN}t-dairy.webp`} />
-      <Tile at={[16, 358, 90, 96]} t="Baking" src={`${EN}t-baking.webp`} />
-      <Tile at={[114, 358, 90, 96]} t="Cleaning" src={`${EN}t-clean.webp`} />
-      <Tile at={[212, 358, 90, 96]} t="Grains" src={`${EN}t-grains.webp`} />
-      <Tile at={[310, 358, 90, 96]} t="Snacks" src={`${EN}t-snacks.webp`} />
-      <T at={[16, 486]} s={19} w={600}>Our partners <span style={{ fontSize: 13, fontWeight: 400, color: C.sub }}>(29 brands)</span></T>
-      {([['Nescafé', 'l-nescafe'], ['illy', 'l-illy'], ['Lavazza', 'l-lavazza'], ['Almarai', 'l-almarai'], ['Freshly', 'l-freshly']] as string[][]).map(([t, k], i) => (
-        <Brand key={k} x={16 + i * 80} y={528} s={62} t={t} src={`${EN}${k}.webp`} />
-      ))}
-      <Title y={650} t="Best sellers" sub="Add your key products faster" />
-      <Card x={8} y={712} src={`${SARY}nes.webp`} t="Nescafé Gold" pack="Carton · 6 × 200 g" price="56.34 SAR" unit="7.5 SAR per piece" tag="20%" />
-      <Card x={158} y={712} src={`${SARY}oil.webp`} t="Afia corn oil" pack="Carton · 6 × 1.5 L" price="56.34 SAR" unit="7.5 SAR per piece" />
-      <Card x={308} y={712} src={`${SARY}tea.webp`} t="Al Kbous tea" pack="Carton · 10 packs" price="56.34 SAR" />
-      {/* the section the report asked for */}
-      <Title y={938} t="Because you bought it before" sub="Add your key products faster" />
-      <Dots x={348} y={950} />
-      {BOUGHT.map(([t, pack, src], i) => (
-        <Card key={t} x={8 + i * 150} y={1000} src={src} t={t} pack={pack} price="56.34 SAR" unit="7.5 SAR per piece" tag={i === 2 ? '20%' : undefined} />
-      ))}
-      <Block at={[16, 1240, 382, 150]} bg="#FFEBEB" r={14}>
-        <Img src={`${EN}nescafe-jars.webp`} at={[172, 10, 216, 140]} fit="cover" />
-        <T at={[20, 34]} s={14} c={C.sub}>Sections from</T>
-        <Img src={`${EN}nescafe-word.webp`} at={[18, 58, 136, 48]} />
-        <Ico n="next" at={[20, 108]} s={22} />
-      </Block>
-      {['Gold range', 'Premium range', 'Frozen range'].map((t, i) => (
-        <Block key={t} at={[16 + i * 130, 1402, 122, 90]} bg="#FFEBEB" r={10}>
-          <T at={[12, 12, 90]} s={13} w={500}>{t}</T>
-        </Block>
-      ))}
-    </div>
-    <div style={{ ...abs([0, 0, PW, 162]), background: '#fff' }}>
-      <Status />
-      <T at={[18, 62]} s={26} w={600}>Discover</T>
-      <Ico n="cart" at={[368, 66]} s={28} />
-      <Search y={106} label="Search for a product, brand or category" />
-    </div>
-    <Tabs on="Discover" />
-  </>
-);
-
-const Coupon = ({ x, tone, edge, children }: { x: number; tone: string; edge: string; children: ReactNode }) => (
-  <div style={{ ...abs([x, 648, 166, 224]), background: tone, borderRadius: 12, boxShadow: `inset 0 0 0 1.5px ${edge}` }}>
-    <i style={{ ...abs([10, 166, 146, 0]), borderTop: `1.5px dashed ${edge}`, opacity: 0.5 }} />
-    {[-9, 157].map((l) => (
-      <i key={l} style={{ ...abs([l, 157, 18, 18]), borderRadius: 9, background: '#fff', boxShadow: `inset 0 0 0 1.5px ${edge}` }} />
-    ))}
-    {[-10, 166].map((l) => (
-      <i key={l} style={{ ...abs([l, 155, 10, 22]), background: '#fff' }} />
-    ))}
-    {children}
+/* ── the fixes: Ahmad's designs in the Buy Again prototype's own components ── */
+const Fix = ({ state }: { state: 'foryou' | 'coupon' | 'brands' }) => (
+  <div style={{ position: 'absolute', left: 0, top: 0 }}>
+    <SaryPhone device state={state} width={PW} />
   </div>
 );
-const Activate = () => (
-  <>
-    <Ico n="plus" at={[42, 187]} s={18} c={C.navy} sw={2.200} />
-    <T at={[64, 186]} s={14} w={600} c={C.navy}>Activate</T>
-  </>
-);
-
-/* offers: one tap, and the coupon says it is on */
-export const NewOffers = () => (
-  <>
-    <Head place="Al Amana Grocery, Riyadh" />
-    <Search y={112} label="Search for what you're missing" />
-    <Block at={[16, 176, 382, 190]} bg="#E9F8FC" r={14}>
-      <Img src={`${EN}almarai-art.webp`} at={[196, 24, 184, 166]} fit="cover" />
-      <span style={{ ...abs([0, 16, 58, 30]), background: C.red, borderRadius: '0 6px 6px 0' }}>
-        <T at={[0, 5, 54]} s={15} w={600} c="#fff" a="center">2%</T>
-      </span>
-      <T at={[20, 62]} s={22} w={600} lh={1.15}>2% off</T>
-      <T at={[20, 90]} s={22} w={600} c={C.navy} lh={1.15}>Almarai products</T>
-      <span style={{ ...abs([20, 134, 136, 36]), background: C.navy, borderRadius: 6 }}>
-        <T at={[0, 9, 136]} s={13} w={500} c="#fff" a="center">Explore the range</T>
-      </span>
-    </Block>
-    <Dots x={185} y={378} />
-    <Title y={406} t="Shop by brand" />
-    {([['Almarai', `${EN}l-almarai.webp`], ['Al Taie', `${SARY}cat/brand-altaie.webp`], ['Freshly', `${EN}l-freshly.webp`], ['Aljawad', `${SARY}cat/brand-aljawad.webp`], ['Nescafé', `${EN}l-nescafe.webp`]] as string[][]).map(([t, src], i) => (
-      <Brand key={t} x={16 + i * 80} y={448} s={62} t={t} src={src} />
-    ))}
-    <Title y={596} t="Offers from our partners" more="View all" />
-    <Coupon x={16} tone="#E2F5F4" edge="#35BDB2">
-      <span style={{ ...abs([55, 20, 56, 56]), borderRadius: 28, background: '#35BDB2' }}>
-        <Ico n="truck" at={[14, 14]} s={28} c="#fff" />
-      </span>
-      <T at={[0, 88, 166]} s={17} w={600} c="#1E9C92" a="center">Free delivery</T>
-      <T at={[16, 114, 134]} s={12} c={C.sub} a="center">on everything in this order</T>
-      <span style={{ opacity: 'calc(1 - var(--ok, 0))' }}>
-        <Activate />
-      </span>
-      <span style={{ opacity: 'var(--ok, 0)' }}>
-        <span style={{ ...abs([28, 178, 110, 34]), borderRadius: 17, background: '#1E9C92' }}>
-          <Ico n="check" at={[10, 8]} s={18} c="#fff" sw={2.400} />
-          <T at={[32, 8]} s={13.500} w={600} c="#fff">It’s on</T>
-        </span>
-      </span>
-    </Coupon>
-    <Coupon x={194} tone="#E9F4EC" edge="#3FA66B">
-      <Img src={`${EN}l-tang.webp`} at={[55, 20, 56, 56]} r={28} />
-      <T at={[0, 88, 166]} s={17} w={600} c="#2E8B57" a="center">20% off</T>
-      <T at={[16, 114, 134]} s={12} c={C.sub} a="center">on Tang products</T>
-      <Activate />
-    </Coupon>
-    <Coupon x={372} tone="#FDEDEC" edge="#E5746C">
-      <T at={[14, 88]} s={17} w={600} c="#D2453C">20%</T>
-    </Coupon>
-  </>
-);
-
-const FLAVOURS: [string, string, boolean][] = [['Original', `${EN}pringles.webp`, true], ['Cheese', `${EN}p3.webp`, false], ['Paprika', `${EN}p5.webp`, true], ['Salt & vinegar', `${EN}p4.webp`, false]];
-
-/* a category: every brand says how many products it has */
-export const NewBrands = () => (
-  <>
-    <Status />
-    <Ico n="back" at={[16, 64]} s={26} />
-    <T at={[0, 64, PW]} s={17} w={600} a="center">Snacks</T>
-    <Ico n="search" at={[322, 64]} s={26} />
-    <Ico n="cart" at={[368, 62]} s={28} />
-    <i style={{ ...abs([0, 106, PW, 1]), background: C.line }} />
-    <T at={[16, 124]} s={17} w={600}>Categories</T>
-    {([['Drinks', 'c-drinks'], ['Nuts', 'c-nuts'], ['Cheese', 'c-cheese']] as string[][]).map(([t, k], i) => (
-      <span key={t} style={{ ...abs([16 + i * 130, 160, 122, 46]), borderRadius: 8, boxShadow: `inset 0 0 0 ${i ? 1 : 2}px ${i ? C.line : C.navy}` }}>
-        <Img src={`${EN}${k}.webp`} at={[8, 6, 40, 34]} />
-        <T at={[56, 13]} s={13} w={i ? 400 : 600} c={i ? C.ink : C.navy}>{t}</T>
-      </span>
-    ))}
-    <Block at={[16, 226, 382, 104]} bg="#EFF6E6" r={12}>
-      <Img src={`${EN}gum.webp`} at={[278, 0, 104, 104]} fit="cover" />
-      <span style={{ ...abs([18, 26, 52, 52]), borderRadius: 26, background: '#CFE5B4' }}>
-        <Ico n="percent" at={[12, 12]} s={28} c="#3F6B12" sw={2} />
-      </span>
-      <T at={[84, 30]} s={18} w={600} c="#3F6B12">3% off</T>
-      <T at={[84, 56]} s={12.500} c={C.sub}>on gum and mints</T>
-    </Block>
-    <T at={[16, 356]} s={19} w={600}>Our partners <span style={{ fontSize: 13, fontWeight: 400, color: C.sub }}>(29 products)</span></T>
-    <Brand x={22} y={396} t="All" sub="29 products" s={60} />
-    <Brand x={104} y={396} t="McVitie’s" sub="8 products" src={`${EN}l-mcvities.webp`} s={60} />
-    <Brand x={186} y={396} t="Pringles" sub="8 products" src={`${EN}l-pringles.webp`} s={60} on />
-    <Brand x={268} y={396} t="Lay’s" sub="8 products" src={`${EN}l-lays.webp`} s={60} />
-    <Brand x={350} y={396} t="Tang" sub="5 products" src={`${EN}l-tang.webp`} s={60} />
-    <i style={{ ...abs([174, 512, 84, 2]), background: C.navy }} />
-    {FLAVOURS.map(([t, src, off], i) => {
-      const y = 532 + i * 92;
-      return (
-        <span key={t} style={{ ...abs([0, y, PW, 92]) }}>
-          <Block at={[16, 8, 64, 72]} bg="#fff" r={8} style={{ boxShadow: `inset 0 0 0 1px ${C.line}` }}>
-            <Img src={src} at={[8, 6, 48, 60]} />
-          </Block>
-          <T at={[94, 14]} s={14.500} w={500}>Pringles 130 g · {t}</T>
-          <T at={[94, 38]} s={12.500} c={C.sub}>Carton · 6 pcs</T>
-          {off && <span style={{ ...abs([94, 60, 40, 20]), background: '#FDECEC', color: C.red, fontSize: 11.500, fontWeight: 600, borderRadius: 5, textAlign: 'center', lineHeight: '20px' }}>20%</span>}
-          <T at={[0, 14, 398]} s={15} w={600} a="right">90.20 SAR</T>
-          <T at={[0, 38, 398]} s={12} c={C.sub} a="right">4.20 SAR per piece</T>
-        </span>
-      );
-    })}
-  </>
-);
+export const NewDiscover = () => <Fix state="foryou" />;
 
 /* ── the three phones of the film ── */
 
@@ -653,7 +482,6 @@ export const DiscoverScreen = () => (
     <Spot at={[8, 172, 398, 632]} on="--spot-a" note="Only category tiles, like the catalogue" />
     <Layer show="--fix">
       <NewDiscover />
-      <Spot at={[6, 316, 402, 306]} on="--spot-b" />
     </Layer>
   </Frame>
 );
@@ -663,8 +491,7 @@ export const OfferScreen = () => (
     <OldHome />
     <Spot at={[8, 168, 398, 176]} on="--spot-a" note="Code copied. No message, no change." />
     <Layer show="--fix">
-      <NewOffers />
-      <Spot at={[8, 638, 182, 244]} on="--spot-b" />
+      <Fix state="coupon" />
     </Layer>
   </Frame>
 );
@@ -678,8 +505,7 @@ export const BrandScreen = () => (
       <Spot at={[8, 214, 398, 116]} on="--spot-c" note="Some of these brands have nothing to buy" />
     </Layer>
     <Layer show="--fix">
-      <NewBrands />
-      <Spot at={[6, 386, 402, 134]} on="--spot-b" />
+      <Fix state="brands" />
     </Layer>
   </Frame>
 );
