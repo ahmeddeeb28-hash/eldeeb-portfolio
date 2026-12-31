@@ -5,6 +5,7 @@ import { ArrowDown, ArrowLeft, ArrowRight, Leaf, Maximize2, Pause, Play, RotateC
 import { useLang } from '../lib/i18n';
 import { SectionHeader } from './SectionHeader';
 import { MeteorCanvas } from './home/MeteorCanvas';
+import { spaceSound } from '../lib/spaceSound';
 import { ShotPlanet } from './home/ShotPlanet';
 import { Bezel, type IPhoneFinish } from './IPhone';
 import { LiveBasket } from './live/LiveBasket';
@@ -1124,6 +1125,7 @@ function ShotStage({ list, onOpen }: { list: Shot[]; onOpen: (s: Shot) => void }
   /* switching starts the new shot from its first frame */
   const pick = (i: number) => {
     if (i === at) return;
+    spaceSound.fx('pick');
     setAt(i);
     setStep(list[i].widgets[0]);
     const el = wrap.current;
