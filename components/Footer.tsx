@@ -79,12 +79,12 @@ export function Footer({ onOpenAboutPage, onOpenPodcastPage, onOpenConnectPage }
     }
   };
 
-  /* the four ways out, laid like cards dropped on a table: each at its own angle, overlapping its neighbour */
+  /* the four ways out, as one even row of cards (two by two on phones) */
   const links = [
-    { label: 'LinkedIn', note: tr('Profile', 'الملف الشخصي'), href: 'https://www.linkedin.com/in/el-deeb-39032b131/', Icon: Linkedin, turn: -5, drop: 6, down: false },
-    { label: tr('Download CV', 'حمّل السيرة الذاتية'), note: 'PDF', href: CV_URL, Icon: FileText, turn: 3.5, drop: -8, down: true },
-    { label: 'ADPList', note: tr('Mentoring', 'إرشاد'), href: 'https://adplist.org/mentors/ahmad-el-deeb', Icon: Users, turn: -2.5, drop: 10, down: false },
-    { label: 'Medium', note: tr('Articles', 'مقالات'), href: 'https://medium.com/@ahmedmohammedeldeeb', Icon: PenLine, turn: 6, drop: -4, down: false },
+    { label: 'LinkedIn', note: tr('Profile', 'الملف الشخصي'), href: 'https://www.linkedin.com/in/el-deeb-39032b131/', Icon: Linkedin, down: false },
+    { label: tr('Download CV', 'حمّل السيرة الذاتية'), note: 'PDF', href: CV_URL, Icon: FileText, down: true },
+    { label: 'ADPList', note: tr('Mentoring', 'إرشاد'), href: 'https://adplist.org/mentors/ahmad-el-deeb', Icon: Users, down: false },
+    { label: 'Medium', note: tr('Articles', 'مقالات'), href: 'https://medium.com/@ahmedmohammedeldeeb', Icon: PenLine, down: false },
   ];
 
   /* Mirrors the top nav so the footer never points somewhere the page does not have. */
@@ -188,25 +188,21 @@ export function Footer({ onOpenAboutPage, onOpenPodcastPage, onOpenConnectPage }
             </AnimatePresence>
           </div>
 
-          <ul className="mt-10 flex flex-wrap items-center justify-center gap-y-4 px-2 md:mt-12">
-            {links.map((l, i) => (
+          <ul className="mt-9 grid w-full max-w-[820px] grid-cols-2 gap-3 md:mt-10 md:grid-cols-4 md:gap-4">
+            {links.map((l) => (
               <motion.li
                 key={l.href}
-                initial={reduce ? false : { opacity: 0, y: 40, rotate: l.turn * 3 }}
-                animate={seen ? { opacity: 1, y: l.drop, rotate: l.turn } : {}}
-                whileHover={reduce ? undefined : { y: l.drop - 10, rotate: 0, scale: 1.06, zIndex: 5 }}
-                transition={{ type: 'spring', stiffness: 220, damping: 18, delay: seen ? 0 : 0.8 + i * 0.09 }}
-                className="relative -mx-1.5 md:-mx-2.5"
-                style={{ zIndex: i % 2 ? 2 : 1 }}
+                initial={reduce ? false : { opacity: 0, y: 24 }}
+                animate={seen ? { opacity: 1, y: 0 } : {}}
+                whileHover={reduce ? undefined : { y: -6 }}
+                transition={{ type: 'spring', stiffness: 240, damping: 22 }}
+                className="relative"
               >
-                <motion.div
-                  animate={reduce ? undefined : { y: [0, i % 2 ? 5 : -5, 0] }}
-                  transition={{ duration: 5 + i * 0.8, repeat: Infinity, ease: 'easeInOut', delay: i * 0.6 }}
-                >
+                <div>
                   <a
                     href={l.href}
                     {...(l.down ? { download: true } : { target: '_blank', rel: 'noopener noreferrer' })}
-                    className="group/l flex w-[150px] flex-col gap-5 rounded-2xl border border-white/15 bg-[#17130d] p-4 text-start no-underline shadow-[0_18px_40px_-18px_rgba(0,0,0,0.9)] transition-colors duration-300 hover:border-[#F2BE6E]/70 hover:bg-[#211a10] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F2BE6E] md:w-[178px] md:p-5"
+                    className="group/l flex h-full w-full flex-col gap-5 rounded-2xl border border-white/15 bg-[#17130d] p-4 text-start no-underline shadow-[0_18px_40px_-18px_rgba(0,0,0,0.9)] transition-colors duration-300 hover:border-[#F2BE6E]/70 hover:bg-[#211a10] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F2BE6E] md:p-5"
                   >
                     <span className="flex items-center justify-between">
                       <span className="grid h-9 w-9 place-items-center rounded-full bg-[#F2BE6E]/12 text-[#F2BE6E]">
@@ -223,7 +219,7 @@ export function Footer({ onOpenAboutPage, onOpenPodcastPage, onOpenConnectPage }
                       <span className="mt-1 block text-[15px] font-semibold text-white md:text-[16px]">{l.label}</span>
                     </span>
                   </a>
-                </motion.div>
+                </div>
               </motion.li>
             ))}
           </ul>
