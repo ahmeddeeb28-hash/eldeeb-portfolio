@@ -3,6 +3,7 @@ import { motion, useMotionValue, useReducedMotion, useSpring, useScroll, useTran
 import { useEffect, useRef } from 'react';
 import { useLang } from '../lib/i18n';
 import { Grain } from './home/Grain';
+import { HeroSpace } from './home/HeroSpace';
 
 /* the line's point, in one colour: it underlines itself on load, fills in
    word by word as you start to scroll or when you point at it, and leads to
@@ -85,7 +86,9 @@ export function PremiumHero() {
     <section ref={section} data-track-area="hero" className="relative min-h-screen flex items-center overflow-hidden bg-black">
       {/* dusk light from the photo's own colours: warm stone, autumn leaves, sky */}
       <div aria-hidden className="pointer-events-none absolute inset-0">
-        <div className="absolute inset-0 motion-safe:animate-[hero-drift_18s_ease-in-out_infinite_alternate]" style={{ background: 'radial-gradient(46% 52% at 12% 104%, rgba(196,98,48,0.62), transparent 72%), radial-gradient(52% 46% at 52% 112%, rgba(214,164,92,0.44), transparent 72%), radial-gradient(44% 56% at 96% -6%, rgba(74,118,206,0.58), transparent 72%), radial-gradient(38% 40% at 30% -14%, rgba(58,84,160,0.42), transparent 74%)' }} />
+        <div className="absolute inset-0 motion-safe:animate-[hero-drift_18s_ease-in-out_infinite_alternate]" style={{ background: 'radial-gradient(46% 52% at 12% 104%, rgba(196,98,48,0.30), transparent 72%), radial-gradient(52% 46% at 52% 112%, rgba(214,164,92,0.20), transparent 72%), radial-gradient(44% 56% at 96% -6%, rgba(74,118,206,0.28), transparent 72%), radial-gradient(38% 40% at 30% -14%, rgba(58,84,160,0.20), transparent 74%)' }} />
+        {/* space behind the words: quiet stars that answer the pointer and the scroll */}
+        <HeroSpace still={!!reduced} />
         <motion.div className="absolute left-0 top-0 h-[70vmin] w-[86vmin]" style={{ x: lx, y: ly, opacity: warmth }}>
           <div className="h-full w-full -translate-x-1/2 -translate-y-1/2" style={{ background: 'radial-gradient(closest-side, rgba(226,176,104,0.50), rgba(206,140,76,0.20) 48%, transparent)' }} />
         </motion.div>

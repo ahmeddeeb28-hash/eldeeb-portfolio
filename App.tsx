@@ -9,6 +9,7 @@ import { Footer } from './components/Footer';
 import { CASE_STUDY_REGISTRY, HIDDEN_PROJECTS } from './components/case-studies/registry';
 import { AnimatePresence } from 'motion/react';
 import { HeroMessages } from './components/home/HeroMessages';
+import { SoundToggle } from './components/home/SoundToggle';
 import { StackLayer } from './components/home/Stack';
 import { canSlide, changePage, whenLoaded } from './components/home/pageTransition';
 import { startHomeScroll } from './lib/homeScroll';
@@ -223,6 +224,7 @@ export default function App() {
         }`}
       >
         <Navigation onOpenAboutPage={openAboutPage} onOpenPodcastPage={openPodcastPage} onOpenConnectPage={openConnectPage} />
+        <SoundToggle hold={overlayOpen} />
         {/* the sections stack: each pins and the next slides over it. The
             work pins its own cards, so it scrolls straight through. */}
         <div className="relative isolate">
