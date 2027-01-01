@@ -1,4 +1,4 @@
-import { ArrowUpRight, ArrowUp, ArrowDown, Check, Copy, FileText, Linkedin, PenLine, Users } from 'lucide-react';
+import { ArrowUpRight, ArrowUp, ArrowDown, Check, Copy } from 'lucide-react';
 import { AnimatePresence, motion, useInView, useReducedMotion, useScroll, useTransform } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import { HeroSpace } from './home/HeroSpace';
@@ -79,12 +79,11 @@ export function Footer({ onOpenAboutPage, onOpenPodcastPage, onOpenConnectPage }
     }
   };
 
-  /* the four ways out, as one even row of cards (two by two on phones) */
-  const links = [
-    { label: 'LinkedIn', note: tr('Profile', 'الملف الشخصي'), href: 'https://www.linkedin.com/in/el-deeb-39032b131/', Icon: Linkedin, down: false },
-    { label: tr('Download CV', 'حمّل السيرة الذاتية'), note: 'PDF', href: CV_URL, Icon: FileText, down: true },
-    { label: 'ADPList', note: tr('Mentoring', 'إرشاد'), href: 'https://adplist.org/mentors/ahmad-el-deeb', Icon: Users, down: false },
-    { label: 'Medium', note: tr('Articles', 'مقالات'), href: 'https://medium.com/@ahmedmohammedeldeeb', Icon: PenLine, down: false },
+  const links: { label: string; href: string; down?: boolean }[] = [
+    { label: 'LinkedIn', href: 'https://www.linkedin.com/in/el-deeb-39032b131/' },
+    { label: tr('Download CV', 'حمّل السيرة الذاتية'), href: CV_URL, down: true },
+    { label: tr('Mentoring on ADPList', 'إرشاد على ADPList'), href: 'https://adplist.org/mentors/ahmad-el-deeb' },
+    { label: 'Medium', href: 'https://medium.com/@ahmedmohammedeldeeb' },
   ];
 
   /* Mirrors the top nav so the footer never points somewhere the page does not have. */
@@ -188,43 +187,31 @@ export function Footer({ onOpenAboutPage, onOpenPodcastPage, onOpenConnectPage }
             </AnimatePresence>
           </div>
 
-          <ul className="mt-9 grid w-full max-w-[820px] grid-cols-2 gap-3 md:mt-10 md:grid-cols-4 md:gap-4">
+          <motion.ul
+            initial={reduce ? false : { opacity: 0 }}
+            animate={seen ? { opacity: 1 } : {}}
+            transition={{ duration: 0.9, delay: 0.9 }}
+            className="mt-8 flex flex-wrap items-center justify-center gap-x-7 gap-y-3 text-[14px] md:text-[15px]"
+          >
             {links.map((l) => (
-              <motion.li
-                key={l.href}
-                initial={reduce ? false : { opacity: 0, y: 24 }}
-                animate={seen ? { opacity: 1, y: 0 } : {}}
-                whileHover={reduce ? undefined : { y: -6 }}
-                transition={{ type: 'spring', stiffness: 240, damping: 22 }}
-                className="relative"
-              >
-                <div>
-                  <a
-                    href={l.href}
-                    {...(l.down ? { download: true } : { target: '_blank', rel: 'noopener noreferrer' })}
-                    className="group/l flex h-full w-full flex-col gap-5 rounded-2xl border border-white/15 bg-[#17130d] p-4 text-start no-underline shadow-[0_18px_40px_-18px_rgba(0,0,0,0.9)] transition-colors duration-300 hover:border-[#F2BE6E]/70 hover:bg-[#211a10] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F2BE6E] md:p-5"
-                  >
-                    <span className="flex items-center justify-between">
-                      <span className="grid h-9 w-9 place-items-center rounded-full bg-[#F2BE6E]/12 text-[#F2BE6E]">
-                        <l.Icon className="h-4 w-4" aria-hidden />
-                      </span>
-                      {l.down ? (
-                        <ArrowDown className="h-4 w-4 text-white/45 transition-all group-hover/l:translate-y-0.5 group-hover/l:text-[#F2BE6E]" aria-hidden />
-                      ) : (
-                        <ArrowUpRight className="h-4 w-4 text-white/45 transition-all group-hover/l:-translate-y-0.5 group-hover/l:translate-x-0.5 group-hover/l:text-[#F2BE6E] rtl:-scale-x-100" aria-hidden />
-                      )}
-                    </span>
-                    <span>
-                      <span className="block text-[11px] font-medium uppercase tracking-[0.12em] text-white/50">{l.note}</span>
-                      <span className="mt-1 block text-[15px] font-semibold text-white md:text-[16px]">{l.label}</span>
-                    </span>
-                  </a>
-                </div>
-              </motion.li>
+              <li key={l.href}>
+                <a
+                  href={l.href}
+                  {...(l.down ? { download: true } : { target: '_blank', rel: 'noopener noreferrer' })}
+                  className="group/l inline-flex items-center gap-1.5 border-b border-white/25 pb-1 text-white/85 no-underline transition-colors hover:border-[#F2BE6E] hover:text-[#F2BE6E]"
+                >
+                  {l.label}
+                  {l.down ? (
+                    <ArrowDown className="h-3.5 w-3.5 transition-transform group-hover/l:translate-y-0.5" aria-hidden />
+                  ) : (
+                    <ArrowUpRight className="h-3.5 w-3.5 transition-transform group-hover/l:-translate-y-0.5 group-hover/l:translate-x-0.5 rtl:-scale-x-100" aria-hidden />
+                  )}
+                </a>
+              </li>
             ))}
-          </ul>
+          </motion.ul>
 
-          <nav aria-label={tr('Footer', 'أسفل الصفحة')} className="mt-10 flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
+          <nav aria-label={tr('Footer', 'أسفل الصفحة')} className="mt-9 flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
             {navLinks.map((link) => (
               <a
                 key={link.label}
