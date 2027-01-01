@@ -1,4 +1,4 @@
-import { ArrowUpRight, ArrowUp, ArrowDown, Check, Copy } from 'lucide-react';
+import { ArrowUpRight, ArrowUp, ArrowDown, Check, Copy, Instagram, Youtube } from 'lucide-react';
 import { AnimatePresence, motion, useInView, useReducedMotion, useScroll, useTransform } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import { HeroSpace } from './home/HeroSpace';
@@ -82,19 +82,14 @@ export function Footer({ onOpenAboutPage, onOpenPodcastPage, onOpenConnectPage }
   const links: { label: string; href: string; down?: boolean }[] = [
     { label: 'LinkedIn', href: 'https://www.linkedin.com/in/el-deeb-39032b131/' },
     { label: tr('Download CV', 'حمّل السيرة الذاتية'), href: CV_URL, down: true },
-    { label: tr('Mentoring on ADPList', 'إرشاد على ADPList'), href: 'https://adplist.org/mentors/ahmad-el-deeb' },
+    { label: tr('Mentoring', 'إرشاد'), href: 'https://adplist.org/mentors/ahmad-el-deeb' },
     { label: 'Medium', href: 'https://medium.com/@ahmedmohammedeldeeb' },
   ];
 
-  /* Mirrors the top nav so the footer never points somewhere the page does not have. */
-  const navLinks: { label: string; href: string; onClick?: () => void }[] = [
-    { label: tr('Work', 'أعمالي'), href: `#${SECTION_IDS.work}`, onClick: () => scrollToSection(SECTION_IDS.work) },
-    { label: tr('My story', 'قصتي'), href: '/about', onClick: onOpenAboutPage },
-    { label: tr('Podcast', 'البودكاست'), href: '/podcast', onClick: onOpenPodcastPage },
-    // Hidden with the Mentorship section in App.tsx — restore together.
-    { label: tr('Speaking', 'محاضرات'), href: `#${SECTION_IDS.speaking}`, onClick: () => scrollToSection(SECTION_IDS.speaking) },
-    { label: tr('Articles', 'مقالات'), href: `#${SECTION_IDS.articles}`, onClick: () => scrollToSection(SECTION_IDS.articles) },
-    { label: tr('Connect', 'روابطي'), href: '/connect', onClick: onOpenConnectPage },
+  const socials = [
+    { label: 'Instagram', href: 'https://www.instagram.com/ahmaddeeb199/', Icon: Instagram },
+    { label: 'YouTube', href: 'https://www.youtube.com/@Deeb_Talks', Icon: Youtube },
+    { label: 'X', href: 'https://x.com/eldeeb422', Icon: null },
   ];
 
   const letters = EMAIL.split('');
@@ -187,46 +182,50 @@ export function Footer({ onOpenAboutPage, onOpenPodcastPage, onOpenConnectPage }
             </AnimatePresence>
           </div>
 
-          <motion.ul
-            initial={reduce ? false : { opacity: 0 }}
-            animate={seen ? { opacity: 1 } : {}}
-            transition={{ duration: 0.9, delay: 0.9 }}
-            className="mt-8 flex flex-wrap items-center justify-center gap-x-7 gap-y-3 text-[14px] md:text-[15px]"
-          >
-            {links.map((l) => (
-              <li key={l.href}>
+          {/* the links land one after another, each dropping into place */}
+          <ul className="mt-9 flex flex-wrap items-center justify-center gap-x-6 gap-y-3 text-[13.5px] md:text-[14px]">
+            {links.map((l, i) => (
+              <motion.li
+                key={l.href}
+                initial={reduce ? false : { opacity: 0, y: 16 }}
+                animate={seen ? { opacity: 1, y: 0 } : {}}
+                transition={{ duration: 0.55, delay: 1.0 + i * 0.14, ease: [0.22, 1, 0.36, 1] }}
+              >
                 <a
                   href={l.href}
                   {...(l.down ? { download: true } : { target: '_blank', rel: 'noopener noreferrer' })}
-                  className="group/l inline-flex items-center gap-1.5 border-b border-white/25 pb-1 text-white/85 no-underline transition-colors hover:border-[#F2BE6E] hover:text-[#F2BE6E]"
+                  className="group/l inline-flex items-center gap-1.5 border-b border-white/30 pb-[3px] text-white/85 no-underline transition-colors hover:border-[#F2BE6E] hover:text-[#F2BE6E]"
                 >
                   {l.label}
                   {l.down ? (
-                    <ArrowDown className="h-3.5 w-3.5 transition-transform group-hover/l:translate-y-0.5" aria-hidden />
+                    <ArrowDown className="h-3 w-3 transition-transform group-hover/l:translate-y-0.5" aria-hidden />
                   ) : (
-                    <ArrowUpRight className="h-3.5 w-3.5 transition-transform group-hover/l:-translate-y-0.5 group-hover/l:translate-x-0.5 rtl:-scale-x-100" aria-hidden />
+                    <ArrowUpRight className="h-3 w-3 transition-transform group-hover/l:-translate-y-0.5 group-hover/l:translate-x-0.5 rtl:-scale-x-100" aria-hidden />
                   )}
                 </a>
-              </li>
+              </motion.li>
             ))}
-          </motion.ul>
-
-          <nav aria-label={tr('Footer', 'أسفل الصفحة')} className="mt-9 flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
-            {navLinks.map((link) => (
-              <a
-                key={link.label}
-                href={link.href}
-                onClick={(e) => {
-                  if (!link.onClick) return;
-                  e.preventDefault();
-                  link.onClick();
-                }}
-                className="text-[13px] font-medium text-white/55 no-underline transition-colors hover:text-white"
+          </ul>
+          <ul className="mt-6 flex items-center justify-center gap-2">
+            {socials.map((x, i) => (
+              <motion.li
+                key={x.href}
+                initial={reduce ? false : { opacity: 0, y: 12 }}
+                animate={seen ? { opacity: 1, y: 0 } : {}}
+                transition={{ duration: 0.5, delay: 1.6 + i * 0.12, ease: [0.22, 1, 0.36, 1] }}
               >
-                {link.label}
-              </a>
+                <a
+                  href={x.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={x.label}
+                  className="grid h-11 w-11 place-items-center rounded-full text-white/60 transition-colors hover:text-[#F2BE6E] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#F2BE6E]"
+                >
+                  {x.Icon ? <x.Icon className="h-[17px] w-[17px]" aria-hidden /> : <span aria-hidden className="text-[15px] font-bold leading-none">X</span>}
+                </a>
+              </motion.li>
             ))}
-          </nav>
+          </ul>
         </div>
 
         <div className="mt-14 grid grid-cols-1 items-center gap-3 border-t border-white/10 py-6 text-[12.5px] text-white/55 md:grid-cols-3">
