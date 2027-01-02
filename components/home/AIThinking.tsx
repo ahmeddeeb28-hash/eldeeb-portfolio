@@ -1,26 +1,23 @@
 import { AnimatePresence, motion, useTransform, type MotionValue } from 'motion/react';
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useRef, useState } from 'react';
 import { scrollPageTo } from '../../lib/homeScroll';
 import { useLang } from '../../lib/i18n';
 import { BrandMark, type Brand } from '../BrandMarks';
 import { SectionHeader } from '../SectionHeader';
-import { LiveContext, MotionToggle } from '../case-studies/_shared/Live';
+import { MotionToggle } from '../case-studies/_shared/Live';
 import { useMedia } from '../case-studies/_shared/ScrollStory';
-import { LeftOffBoard } from '../case-studies/sampo/ProblemStory';
-import { PromptBoard, SuccessBoard, TestingBoard } from '../case-studies/sampo/ProcessStory';
-import { DesktopFrame, PreviewView, type ModeId } from '../case-studies/sampo/SampoUI';
 import { AlignCanvas } from './AlignCanvas';
 import { HeroSpace } from './HeroSpace';
+import { WorkflowBoard } from './WorkflowBoards';
 import { clamp01, useActive, useStill, useTrack } from './scenes';
 
-/* ── How I decide what to build with AI ──────────────
+/* ── How I work with AI ──────────────────────────────
    Under the case studies, in three parts:
-   1. Design thinking, product thinking and AI, one world each. They line up
-      as you scroll, and the idea worth building is where they meet.
-   2. The same three on one real product, Sampo AI, from the problem to what
-      testing changed. Every line and board comes from that case study.
-   3. Results from the CV, where AI works with me today, and what it never
-      decides. Gold is the only colour. */
+   1. Design thinking, product thinking and AI, one world each, lining up
+      into an eclipse as you scroll.
+   2. The workflow in five steps, each run by a Skill Ahmad wrote, with the
+      call that stays his. No case studies here, at his request.
+   3. What it runs on. Gold is the only colour. */
 
 type T2 = [string, string];
 const GOLD = '#F2BE6E';
@@ -40,9 +37,9 @@ function Header() {
   const { tr } = useLang();
   return (
     <SectionHeader
-      title={tr('How I decide what to build', 'كيف أقرر ما نبنيه')}
+      title={tr('How I work', 'كيف أعمل')}
       flourish={tr('with AI.', 'مع الذكاء الاصطناعي.')}
-      subtitle={tr('AI makes building faster. Choosing the right thing to build is still the hard part, and that’s my job.', 'الذكاء الاصطناعي يسرّع البناء. لكن اختيار ما يستحق البناء يبقى الجزء الأصعب، وهذا عملي.')}
+      subtitle={tr('I bring the design and product thinking. AI takes on the repeated work around it.', 'أنا آتي بالتفكير التصميمي والتفكير في المنتج، والذكاء الاصطناعي يتولى العمل المتكرر حولهما.')}
       maxWidth={1120}
       marginBottom={0}
     />
@@ -98,105 +95,74 @@ function Worlds() {
   );
 }
 
-/* the prototype itself, with the modes being tried one after another */
-function Prototype({ on }: { on: boolean }) {
-  const order: ModeId[] = ['balanced', 'careful', 'high'];
-  const [k, setK] = useState(0);
-  useEffect(() => {
-    if (!on) return;
-    const t = setInterval(() => setK((x) => (x + 1) % order.length), 2400);
-    return () => clearInterval(t);
-  }, [on]); // eslint-disable-line react-hooks/exhaustive-deps
-  return (
-    <div inert className="grid h-full w-full grid-cols-[100%] place-items-center bg-[#F6F5FB] p-7" aria-label="The Sampo AI prototype: three pricing modes, each previewed before anything goes live." role="img">
-      {/* as large as the panel allows: the frame is 1180 by 870 */}
-      <div className="grid h-full w-full place-items-center [container-type:size]">
-        <div style={{ width: 'min(100cqw, 135.6cqh)' }}>
-          <DesktopFrame canvasH={830}>
-            <PreviewView selected={order[k]} stage="preview" interactive={false} />
-          </DesktopFrame>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-type Step = { lens: T2; title: T2; text: T2; tool?: Brand };
+type Step = { name: T2; title: T2; text: T2; call: T2 };
 const STEPS: Step[] = [
   {
-    lens: ['Design thinking', 'التفكير التصميمي'],
-    title: ['Find the real problem', 'إيجاد المشكلة الحقيقية'],
-    text: ['The AI pricing engine worked, but few merchants turned it on. They couldn’t see what it would do to their prices.', 'محرك التسعير كان يعمل، لكن قلة من التجار شغّلوه. لم يكونوا يرون ما سيفعله بأسعارهم.'],
+    name: ['Design', 'التصميم'],
+    title: ['From an idea to something people can try', 'من فكرة إلى شيء يمكن تجربته'],
+    text: ['I set the direction in Figma and build a working prototype with Claude Code. My deeb-tweaks Skill then lists what to improve, and why.', 'أحدد الاتجاه في Figma وأبني نموذجًا يعمل مع Claude Code. ثم تسرد مهارة deeb-tweaks ما يمكن تحسينه ولماذا.'],
+    call: ['I accept or reject every change.', 'أقبل أو أرفض كل تغيير.'],
   },
   {
-    lens: ['Product thinking', 'التفكير في المنتج'],
-    title: ['Agree what success means', 'الاتفاق على معنى النجاح'],
-    text: ['Before any screen was final, we chose what to measure: do merchants start, how fast, and do they keep it on.', 'قبل اعتماد أي شاشة، اخترنا ما نقيسه: هل يبدأ التجار، وبأي سرعة، وهل يُبقونه مفعّلًا.'],
+    name: ['Design system', 'نظام التصميم'],
+    title: ['Rules written once, checked every time', 'قواعد تُكتب مرة وتُراجع كل مرة'],
+    text: ['I write tokens, components and naming into a Skill. Claude reads it before it touches a screen and flags anything that doesn’t match.', 'أكتب الرموز والمكوّنات والتسميات في مهارة. يقرؤها Claude قبل أن يلمس أي شاشة، وينبّه إلى ما لا يطابقها.'],
+    call: ['I decide when a rule should change.', 'أقرر متى تتغير القاعدة.'],
   },
   {
-    lens: ['AI', 'الذكاء الاصطناعي'],
-    title: ['Make it something people can use', 'تحويله إلى شيء يُستخدم'],
-    text: ['I built the prototype with Claude. Merchants can compare three modes and preview each one before prices change.', 'بنيت النموذج مع Claude. يقارن التاجر بين ثلاثة أوضاع ويعاين كلًّا منها قبل أن تتغير الأسعار.'],
-    tool: 'Claude',
+    name: ['Design reviews', 'مراجعات التصميم'],
+    title: ['The basics are checked before we meet', 'الأساسيات تُراجع قبل أن نجتمع'],
+    text: ['My review Skill reads the Jira task, the spec and the design system. Every comment says where it comes from and why it matters.', 'تقرأ مهارة المراجعة مهمة Jira والمواصفات ونظام التصميم. وكل تعليق يوضح مصدره وسبب أهميته.'],
+    call: ['We meet only for the real trade-offs.', 'نجتمع للمفاضلات الحقيقية فقط.'],
   },
   {
-    lens: ['Measure', 'القياس'],
-    title: ['Test it, then fix it', 'اختباره ثم إصلاحه'],
-    text: ['Every finding became a fix. In the pilot, the dashboards were used more and setup got easier.', 'كل ملاحظة تحولت إلى إصلاح. وفي التجربة الأولية زاد استخدام لوحات البيانات وصار الإعداد أسهل.'],
+    name: ['Handoff', 'التسليم'],
+    title: ['One design, ready for every team', 'تصميم واحد جاهز لكل فريق'],
+    text: ['Claude turns the approved design into a Jira task, a Confluence spec and an organised Figma board, so each team gets what it needs.', 'يحوّل Claude التصميم المعتمد إلى مهمة Jira ومواصفات Confluence ولوحة Figma منظمة، فيحصل كل فريق على ما يحتاجه.'],
+    call: ['Nothing is sent before I read it.', 'لا يُرسل شيء قبل أن أقرأه.'],
+  },
+  {
+    name: ['Insights', 'الرؤى'],
+    title: ['Design decisions anyone can follow', 'قرارات تصميم يفهمها الجميع'],
+    text: ['My rough notes become a weekly page in Confluence: what changed, why, and how we’ll measure it.', 'تتحول ملاحظاتي السريعة إلى صفحة أسبوعية في Confluence: ما تغيّر، ولماذا، وكيف سنقيسه.'],
+    call: ['I choose what is worth telling.', 'أختار ما يستحق أن يُقال.'],
   },
 ];
 const N = STEPS.length;
 
-/* the boards are drawn for a smaller panel, so the big one shows them larger */
-const Large = ({ k, children }: { k: number; children: ReactNode }) => (
-  <div style={{ width: `${100 / k}%`, height: `${100 / k}%`, transform: `scale(${k})`, transformOrigin: '0 0' }}>{children}</div>
-);
-
-const board = (i: number, wide: boolean, on: boolean): ReactNode => {
-  if (i === 2 && wide) return <Prototype on={on} />;
-  const b = [<LeftOffBoard key="a" />, <SuccessBoard key="b" />, <PromptBoard key="c" />, <TestingBoard key="d" />][i];
-  return <Large k={wide ? [1.4, 1.12, 1, 1.25][i] : i === 2 ? 0.85 : 1}>{b}</Large>;
-};
-
-const CASE = 'sampo-ai-pricing';
-function CaseLink({ onOpen }: { onOpen?: (id: string) => void }) {
-  const { tr, isAr } = useLang();
-  return (
-    <a
-      href={`/work/${CASE}`}
-      onClick={(e) => {
-        if (!onOpen || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
-        e.preventDefault();
-        onOpen(CASE);
-      }}
-      className="inline-flex min-h-11 items-center gap-1.5 text-[16px] font-semibold text-white underline decoration-white/40 decoration-2 underline-offset-4 transition-colors hover:decoration-white"
-    >
-      {tr('See the Sampo AI case', 'شاهد دراسة Sampo AI')} <span aria-hidden>{isAr ? '←' : '→'}</span>
-    </a>
-  );
-}
-
 function StoryHead() {
   const { tr } = useLang();
   return (
-    <h3 className="text-balance text-[clamp(20px,6.3vw,28px)] font-semibold leading-[1.08] tracking-[-0.03em] text-white md:text-[clamp(30px,3vw,44px)]">
-      {tr('How that worked on Sampo AI', 'كيف حدث ذلك في Sampo AI')}
-      <span className="mt-1 block text-[16px] font-normal leading-snug tracking-normal text-white/65 lg:mt-2 md:text-[18px]">{tr('An AI pricing tool for online stores.', 'أداة تسعير بالذكاء الاصطناعي للمتاجر الإلكترونية.')}</span>
+    <h3 className="text-balance text-[clamp(18px,5.7vw,28px)] font-semibold leading-[1.08] tracking-[-0.03em] text-white md:text-[clamp(30px,3vw,44px)]">
+      {tr('I turn the way I work into Skills.', 'أحوّل طريقة عملي إلى مهارات.')}
+      <span className="mt-1 block text-[15px] font-normal leading-snug tracking-normal text-white/65 lg:mt-2 lg:text-[18px]">{tr('Claude runs the repeated parts. I make the calls.', 'ينفّذ Claude الأجزاء المتكررة، وأنا أتخذ القرارات.')}</span>
     </h3>
   );
 }
 
-function Lens({ s }: { s: Step }) {
+function Name({ s }: { s: Step }) {
   const { tr } = useLang();
   return (
-    <span className="flex items-center gap-2 text-[15px] font-semibold" style={{ color: GOLD }}>
-      {tr(...s.lens)}
-      {s.tool && <BrandMark tool={s.tool} size={20} />}
+    <span className="block text-[15px] font-semibold" style={{ color: GOLD }}>
+      {tr(...s.name)}
     </span>
   );
 }
 
-function Story({ onOpen }: { onOpen?: (id: string) => void }) {
+function Words({ s }: { s: Step }) {
+  const { tr } = useLang();
+  return (
+    <>
+      {tr(...s.text)}
+      <span className="mt-1.5 block font-semibold text-white">{tr(...s.call)}</span>
+    </>
+  );
+}
+
+/* dark glass, lit from above by the same gold as the eclipse */
+const PANEL = { background: 'radial-gradient(90% 60% at 50% -12%, rgba(242,190,110,0.17), transparent 70%), #12100E', boxShadow: 'inset 0 0 0 1px rgba(242,190,110,0.2)' };
+
+function Story() {
   const { tr } = useLang();
   const track = useRef<HTMLDivElement>(null);
   const p = useTrack(track);
@@ -204,7 +170,6 @@ function Story({ onOpen }: { onOpen?: (id: string) => void }) {
   const wide = useMedia('(min-width: 1024px)');
   const roomy = useMedia('(min-width: 640px)');
   const [paused, setPaused] = useState(false);
-  const live = useMemo(() => ({ on: true, paused, stacked: false }), [paused]);
   const go = (i: number) => {
     const el = track.current;
     if (!el) return;
@@ -212,25 +177,27 @@ function Story({ onOpen }: { onOpen?: (id: string) => void }) {
   };
   const s = STEPS[at];
   return (
-    <div ref={track} className="relative h-[330svh]">
+    <div ref={track} className="relative h-[400svh]">
       <div className="sticky top-0 mx-auto flex h-[100svh] max-w-[1400px] flex-col gap-3 px-5 pb-5 pt-[88px] sm:gap-5 md:px-10 lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-center lg:gap-14 lg:pb-6 lg:pt-[88px]">
         <div className="min-w-0">
           <StoryHead />
           {wide ? (
-            <ol className="mt-[clamp(14px,3.4svh,32px)]">
+            <ol className="mt-[clamp(12px,3svh,28px)]">
               {STEPS.map((x, i) => {
                 const on = i === at;
                 return (
-                  <li key={x.lens[0]} className="relative border-t border-white/15">
+                  <li key={x.name[0]} className="relative border-t border-white/15">
                     <Fill p={p} i={i} />
-                    <button type="button" onClick={() => go(i)} aria-current={on ? 'step' : undefined} className="block w-full py-[clamp(9px,1.7svh,16px)] text-start focus:outline-none focus-visible:ring-2 focus-visible:ring-white">
+                    <button type="button" onClick={() => go(i)} aria-current={on ? 'step' : undefined} className="block w-full py-[clamp(6px,1.4svh,14px)] text-start focus:outline-none focus-visible:ring-2 focus-visible:ring-white">
                       <span className="block transition-opacity duration-300" style={{ opacity: on ? 1 : 0.7 }}>
-                        <Lens s={x} />
+                        <Name s={x} />
                       </span>
-                      <span className={`mt-1 block text-[22px] font-semibold leading-tight tracking-[-0.02em] transition-colors duration-300 xl:text-[26px] ${on ? 'text-white' : 'text-white/60'}`}>{tr(...x.title)}</span>
+                      <span className={`mt-0.5 block text-[19px] font-semibold leading-tight tracking-[-0.02em] transition-colors duration-300 xl:text-[22px] ${on ? 'text-white' : 'text-white/60'}`}>{tr(...x.title)}</span>
                       <span className="grid transition-[grid-template-rows,opacity] duration-500 ease-out" style={{ gridTemplateRows: on ? '1fr' : '0fr', opacity: on ? 1 : 0 }}>
                         <span className="overflow-hidden">
-                          <span className="block max-w-[46ch] pt-2 text-[16px] leading-relaxed text-white/75 xl:text-[17px]">{tr(...x.text)}</span>
+                          <span className="block max-w-[50ch] pt-2 text-[15px] leading-relaxed text-white/75 xl:text-[16px]">
+                            <Words s={x} />
+                          </span>
                         </span>
                       </span>
                     </button>
@@ -240,36 +207,36 @@ function Story({ onOpen }: { onOpen?: (id: string) => void }) {
             </ol>
           ) : (
             <>
-              <div className="mt-1 grid grid-cols-4 sm:mt-4 gap-1.5">
+              <div className="grid grid-cols-5 gap-1.5 sm:mt-3">
                 {STEPS.map((x, i) => (
-                  <button key={x.lens[0]} type="button" onClick={() => go(i)} aria-current={i === at ? 'step' : undefined} aria-label={`${tr(...x.lens)}: ${tr(...x.title)}`} className="relative h-11">
+                  <button key={x.name[0]} type="button" onClick={() => go(i)} aria-current={i === at ? 'step' : undefined} aria-label={`${tr(...x.name)}: ${tr(...x.title)}`} className="relative h-9">
                     <span className="absolute inset-x-0 top-1/2 h-[3px] rounded-full bg-white/15" />
                     <Fill p={p} i={i} thick />
                   </button>
                 ))}
               </div>
-              <div className="min-h-[132px] sm:min-h-[128px]" aria-live="off">
+              <div className="min-h-[204px] sm:min-h-[132px]">
                 <motion.div key={at} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, ease: EASE }}>
-                  <Lens s={s} />
-                  <p className="mt-1 text-[22px] font-semibold leading-tight tracking-[-0.02em] text-white">{tr(...s.title)}</p>
-                  <p className="mt-2 text-[16px] leading-snug text-white/75">{tr(...s.text)}</p>
+                  <Name s={s} />
+                  <p className="mt-0.5 text-balance text-[21px] font-semibold leading-tight tracking-[-0.02em] text-white">{tr(...s.title)}</p>
+                  <p className="mt-1.5 text-[15px] leading-snug text-white/75">
+                    <Words s={s} />
+                  </p>
                 </motion.div>
               </div>
             </>
           )}
-          <div className="mt-2 flex items-center justify-between gap-4 lg:mt-5">
-            <CaseLink onOpen={onOpen} />
+        </div>
+        <div dir="ltr" className="relative min-h-0 flex-1 overflow-hidden rounded-[24px] lg:h-[min(74svh,660px)] lg:flex-none lg:rounded-[32px]" style={PANEL}>
+          <AnimatePresence initial={false}>
+            <motion.div key={at} className="absolute inset-x-0 bottom-9 top-0 lg:bottom-10" initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -16 }} transition={{ duration: 0.4, ease: EASE }}>
+              <WorkflowBoard i={at} still={paused} small={!roomy} />
+            </motion.div>
+          </AnimatePresence>
+          <div className="absolute inset-x-4 bottom-2 flex items-center justify-between lg:inset-x-6 lg:bottom-4">
+            <span className="text-[12px] text-white/60">{tr('Example screen, my real steps', 'شاشة للمثال، وخطواتي الحقيقية')}</span>
             <MotionToggle paused={paused} onToggle={() => setPaused((x) => !x)} />
           </div>
-        </div>
-        <div dir="ltr" className="relative min-h-0 flex-1 overflow-hidden rounded-[24px] bg-[#F6F5FB] lg:h-[min(74svh,660px)] lg:flex-none lg:rounded-[32px]">
-          <LiveContext.Provider value={live}>
-            <AnimatePresence initial={false}>
-              <motion.div key={`${at}-${roomy}`} className="absolute inset-0" initial={{ opacity: 0, scale: 1.03 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.45, ease: EASE }}>
-                {board(at, roomy, !paused)}
-              </motion.div>
-            </AnimatePresence>
-          </LiveContext.Provider>
         </div>
       </div>
     </div>
@@ -283,68 +250,44 @@ function Fill({ p, i, thick }: { p: MotionValue<number>; i: number; thick?: bool
   return <motion.span aria-hidden className={`absolute inset-x-0 ${thick ? 'top-1/2 h-[3px] rounded-full' : '-top-px h-px'}`} style={{ background: GOLD, scaleX, transformOrigin: isAr ? '100% 50%' : '0% 50%' }} />;
 }
 
-/* the CV's own numbers */
-const RESULTS: { n: T2; what: T2; where: T2 }[] = [
-  { n: ['36%', '36%'], what: ['better order-closure accuracy', 'دقة أعلى في إغلاق الطلبات'], where: ['Delivery operations at Sary', 'عمليات التوصيل في ساري'] },
-  { n: ['35%', '35%'], what: ['higher notification open rates', 'معدل فتح أعلى للإشعارات'], where: ['Notifications at Hakbah', 'الإشعارات في هكبة'] },
-  { n: ['54% to 80%', '54% إلى 80%'], what: ['property-search relevance', 'دقة نتائج البحث عن العقارات'], where: ['Search at Aqarmap', 'البحث في عقار ماب'] },
-];
-const TODAY: { t: T2; d: T2; tools: Brand[] }[] = [
-  { t: ['Prototypes', 'النماذج'], d: ['Ideas become something people can click before engineering commits to them.', 'تصبح الأفكار شيئًا يمكن تجربته قبل أن يلتزم بها المهندسون.'], tools: ['Claude Code', 'Figma'] },
-  { t: ['Design reviews', 'مراجعات التصميم'], d: ['A Claude Skill linked to Jira, Confluence and our design system checks the basics first, so we meet to discuss the trade-offs.', 'مهارة Claude مرتبطة بـ Jira وConfluence ونظام التصميم تراجع الأساسيات أولًا، فنجتمع لمناقشة المفاضلات.'], tools: ['Claude', 'Jira', 'Confluence'] },
-  { t: ['This website', 'هذا الموقع'], d: ['I designed and built it with Claude Code, in English and Arabic.', 'صممته وبنيته مع Claude Code، بالعربية والإنجليزية.'], tools: ['Claude Code'] },
+/* what it runs on: the Skills, the connections and the limits */
+const SETUP: { t: T2; d: T2; tools: Brand[] }[] = [
+  { t: ['Skills I wrote', 'مهارات كتبتها'], d: ['Plain files that hold how I design, review, name, hand over and report. A correction that keeps coming back becomes a rule in the file.', 'ملفات بسيطة تحفظ كيف أصمم وأراجع وأسمّي وأسلّم وأكتب التقارير. والتصحيح الذي يتكرر يصبح قاعدة في الملف.'], tools: ['Claude'] },
+  { t: ['Connected tools', 'الأدوات المتصلة'], d: ['Claude reads and writes in Figma, Jira and Confluence through MCP, so nobody has to copy and paste between them.', 'يقرأ Claude ويكتب في Figma وJira وConfluence عبر MCP، فلا يحتاج أحد إلى النسخ واللصق بينها.'], tools: ['Figma', 'Jira', 'Confluence'] },
+  { t: ['Prototypes in code', 'نماذج بالكود'], d: ['I build them with Claude Code. This website was made the same way.', 'أبنيها مع Claude Code. وهذا الموقع صُنع بالطريقة نفسها.'], tools: ['Claude Code'] },
+  { t: ['What stays with me', 'ما يبقى لي'], d: ['The design decision, and the final check before anything goes out. Company data stays out of tools the company hasn’t approved.', 'قرار التصميم، والمراجعة الأخيرة قبل أن يخرج أي شيء. وبيانات الشركة لا تدخل أدوات لم تعتمدها.'], tools: [] },
 ];
 
-function Proof() {
+function Setup() {
   const { tr } = useLang();
   const still = useStill();
-  const rise = (i: number) => (still ? {} : { initial: { opacity: 0, y: 24 }, whileInView: { opacity: 1, y: 0 }, viewport: { once: true, amount: 0.3 }, transition: { duration: 0.7, ease: EASE, delay: i * 0.1 } });
+  const rise = (i: number) => (still ? {} : { initial: { opacity: 0, y: 24 }, whileInView: { opacity: 1, y: 0 }, viewport: { once: true, amount: 0.3 }, transition: { duration: 0.7, ease: EASE, delay: i * 0.08 } });
   return (
-    <div className="mx-auto max-w-[1400px] px-5 pb-28 pt-20 md:px-10 md:pb-36 md:pt-28">
-      <h3 className="max-w-[22ch] text-balance text-[30px] font-semibold leading-[1.06] tracking-[-0.035em] text-white md:text-[clamp(36px,4vw,56px)]">{tr('I judge the work by what changed.', 'أحكم على العمل بما تغيّر.')}</h3>
-      <p className="mt-4 max-w-[52ch] text-[17px] leading-relaxed text-white/70">{tr('These results come from my earlier product work. What I build with AI has to pass the same test.', 'هذه نتائج من عملي السابق على المنتجات. وما أبنيه بالذكاء الاصطناعي يمر بالاختبار نفسه.')}</p>
-      <dl className="mt-10 grid gap-8 md:mt-14 md:grid-cols-3 md:gap-10">
-        {RESULTS.map((r, i) => (
-          <motion.div key={r.n[0]} {...rise(i)} className="flex flex-col border-t border-white/15 pt-5">
-            <dt className="order-2 mt-3 text-[18px] leading-snug text-white">
-              {tr(...r.what)}
-              <span className="mt-1 block text-[15px] text-white/60">{tr(...r.where)}</span>
-            </dt>
-            <dd className="whitespace-nowrap font-semibold leading-none tracking-[-0.045em]" style={{ color: GOLD, fontSize: 'clamp(44px, 4.6vw, 72px)' }}>
-              {tr(...r.n)}
-            </dd>
-          </motion.div>
-        ))}
-      </dl>
-      <div className="mt-20 grid gap-8 md:mt-28 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] lg:gap-14">
-        <div>
-          <h3 className="text-[26px] font-semibold leading-[1.1] tracking-[-0.03em] text-white md:text-[34px]">{tr('Where AI works with me', 'أين يعمل الذكاء الاصطناعي معي')}</h3>
-          <p className="mt-4 max-w-[40ch] text-[16px] leading-relaxed text-white/70">{tr('It never makes the design decision. Nothing goes live without my review, and company data stays out of tools the company hasn’t approved.', 'لا يتخذ قرار التصميم أبدًا. لا شيء يُنشر دون مراجعتي، وبيانات الشركة لا تدخل أدوات لم تعتمدها.')}</p>
-        </div>
-        <ul>
-          {TODAY.map((x, i) => (
-            <motion.li key={x.t[0]} {...rise(i)} className="grid gap-x-8 gap-y-2 border-t border-white/15 py-5 sm:grid-cols-[minmax(0,3fr)_minmax(0,6fr)_auto] sm:items-start">
-              <p className="text-[20px] font-semibold leading-snug text-white">{tr(...x.t)}</p>
-              <p className="text-[16px] leading-relaxed text-white/75">{tr(...x.d)}</p>
-              <span className="flex -space-x-1.5 sm:w-[68px] sm:justify-end rtl:space-x-reverse">
+    <div className="mx-auto grid max-w-[1400px] gap-8 px-5 pb-28 pt-16 md:px-10 md:pb-36 md:pt-24 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] lg:gap-14">
+      <h3 className="text-[30px] font-semibold leading-[1.06] tracking-[-0.035em] text-white md:text-[clamp(34px,3.4vw,50px)]">{tr('What it runs on', 'على ماذا يعمل')}</h3>
+      <ul>
+        {SETUP.map((x, i) => (
+          <motion.li key={x.t[0]} {...rise(i)} className="grid gap-x-8 gap-y-2 border-t border-white/15 py-6 sm:grid-cols-[minmax(0,3fr)_minmax(0,6fr)_72px] sm:items-start">
+            <p className="text-[20px] font-semibold leading-snug text-white">{tr(...x.t)}</p>
+            <p className="text-[16px] leading-relaxed text-white/75">{tr(...x.d)}</p>
+            {x.tools.length > 0 && (
+              <span className="flex -space-x-1.5 sm:justify-end rtl:space-x-reverse">
                 {x.tools.map((t) => (
                   <BrandMark key={t} tool={t} size={28} ring="#000" />
                 ))}
               </span>
-            </motion.li>
-          ))}
-        </ul>
-      </div>
+            )}
+          </motion.li>
+        ))}
+      </ul>
     </div>
   );
 }
 
-const STILL_BOARDS = [<LeftOffBoard key="a" />, <SuccessBoard key="b" />, <PromptBoard key="c" />, <TestingBoard key="d" />];
-
 /* less motion, or a screen too short to pin: everything in a normal page */
-const STILL = { on: false, paused: true, stacked: true };
-function StillStory({ onOpen }: { onOpen?: (id: string) => void }) {
+function StillStory() {
   const { tr } = useLang();
+  const roomy = useMedia('(min-width: 640px)');
   return (
     <div className="mx-auto max-w-[1180px] px-5 md:px-10">
       <Header />
@@ -356,47 +299,48 @@ function StillStory({ onOpen }: { onOpen?: (id: string) => void }) {
           </li>
         ))}
       </ul>
-      <p className="mt-14 text-balance text-[32px] font-semibold leading-tight tracking-[-0.03em] md:text-[44px]" style={{ color: GOLD }}>{tr(...MEET[0])}</p>
+      <p className="mt-14 text-balance text-[32px] font-semibold leading-tight tracking-[-0.03em] md:text-[44px]" style={{ color: GOLD }}>
+        {tr(...MEET[0])}
+      </p>
       <p className="mt-3 max-w-[46ch] text-[18px] leading-snug text-white/80">{tr(...MEET[1])}</p>
       <div className="mt-20">
         <StoryHead />
-        <LiveContext.Provider value={STILL}>
-          <ol className="mt-8 grid gap-12">
-            {STEPS.map((s, i) => (
-              <li key={s.lens[0]} className="grid items-center gap-6 border-t border-white/15 pt-6 md:grid-cols-2 md:gap-10">
-                <div>
-                  <Lens s={s} />
-                  <p className="mt-1 text-[24px] font-semibold leading-tight text-white">{tr(...s.title)}</p>
-                  <p className="mt-2 text-[16px] leading-relaxed text-white/75">{tr(...s.text)}</p>
-                </div>
-                <div dir="ltr" className="overflow-hidden rounded-[24px] bg-[#F6F5FB]">{STILL_BOARDS[i]}</div>
-              </li>
-            ))}
-          </ol>
-        </LiveContext.Provider>
-        <div className="mt-8">
-          <CaseLink onOpen={onOpen} />
-        </div>
+        <ol className="mt-8 grid gap-12">
+          {STEPS.map((s, i) => (
+            <li key={s.name[0]} className="grid items-center gap-6 border-t border-white/15 pt-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-10">
+              <div>
+                <Name s={s} />
+                <p className="mt-1 text-[24px] font-semibold leading-tight text-white">{tr(...s.title)}</p>
+                <p className="mt-2 text-[16px] leading-relaxed text-white/75">
+                  <Words s={s} />
+                </p>
+              </div>
+              <div dir="ltr" className="relative h-[290px] overflow-hidden rounded-[24px] sm:h-[460px]" style={PANEL}>
+                <WorkflowBoard i={i} still small={!roomy} />
+              </div>
+            </li>
+          ))}
+        </ol>
       </div>
     </div>
   );
 }
 
-export function AIThinking({ onOpen }: { onOpen?: (id: string) => void }) {
+export function AIThinking() {
   // a small phone has no room for the words and the board on one screen
   const small = useMedia('(max-width: 1023px) and (max-height: 600px)');
   const still = useStill() || small;
   return (
     <div className="relative w-full" data-track-area="ai-thinking" style={{ fontFamily: 'Inter, system-ui, sans-serif' }}>
       {still ? (
-        <StillStory onOpen={onOpen} />
+        <StillStory />
       ) : (
         <>
           <Worlds />
-          <Story onOpen={onOpen} />
+          <Story />
         </>
       )}
-      <Proof />
+      <Setup />
     </div>
   );
 }

@@ -202,7 +202,7 @@ export function Projects({ onProjectClick }: ProjectsProps) {
       <CaseReel projects={projects} onOpen={onProjectClick} />
 
       {/* how design thinking, product thinking and AI work together */}
-      <AIThinking onOpen={onProjectClick} />
+      <AIThinking />
     </section>
   );
 }
