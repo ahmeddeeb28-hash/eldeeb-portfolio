@@ -8,7 +8,7 @@ import { MotionToggle } from '../case-studies/_shared/Live';
 import { useMedia } from '../case-studies/_shared/ScrollStory';
 import { AlignCanvas } from './AlignCanvas';
 import { HeroSpace } from './HeroSpace';
-import { WorkflowBoard } from './WorkflowBoards';
+import { MOMENTS, WorkflowBoard } from './WorkflowBoards';
 import { clamp01, useStill, useTrack } from './scenes';
 
 /* ── How I work with AI ──────────────────────────────
@@ -16,7 +16,7 @@ import { clamp01, useStill, useTrack } from './scenes';
    1. Design thinking, product thinking and AI, one world each, lining up
       into an eclipse as you scroll.
    2. The workflow in five light cards that slide past: the claim and three
-      points on one side, the same step as a live session on the other. Each
+      points on one side, a picture of the step happening on the other. Each
       is run by a Skill Ahmad wrote. No case studies here, at his request.
    3. What it runs on, in the same card. */
 
@@ -96,7 +96,7 @@ function Worlds() {
 }
 
 /* Three points a step, in the plain words Ahmad uses. The last is always
-   the part that stays with him, and it is the one a phone keeps. */
+   the part that stays with him. A phone leaves them to the picture. */
 type Step = { name: T2; title: T2; points: [T2, T2][] };
 const STEPS: Step[] = [
   {
@@ -150,7 +150,7 @@ const N = STEPS.length;
 const PAPER = '#F2F0EA';
 const INK = '#151412';
 const CARD = 'rounded-[28px] p-5 md:rounded-[36px] md:px-10 md:py-9 lg:px-14';
-const SPLIT = 'grid grid-rows-[auto_minmax(0,1fr)] gap-4 lg:grid-cols-2 lg:grid-rows-1 lg:gap-10';
+const SPLIT = 'grid grid-rows-[auto_minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:grid-rows-1 lg:gap-10';
 
 function StoryHead() {
   const { tr } = useLang();
@@ -162,18 +162,32 @@ function StoryHead() {
   );
 }
 
-/* the claim and its three points, then the same thing happening live */
+/* the picture plays its four moments, rests on the last, then starts again.
+   Pausing holds it where it is; a card that isn't playing shows the end. */
+function useMoment(play: boolean) {
+  const [n, setN] = useState(MOMENTS - 1);
+  useEffect(() => {
+    if (!play) return;
+    setN(0);
+    const t = setInterval(() => setN((x) => (x + 1) % (MOMENTS + 1)), 2600);
+    return () => clearInterval(t);
+  }, [play]);
+  return Math.min(n, MOMENTS - 1);
+}
+
+/* the claim and its three points, then a picture of the same thing */
 function StepCard({ i, play, small }: { i: number; play: boolean; small: boolean }) {
   const { tr } = useLang();
   const s = STEPS[i];
+  const at = useMoment(play);
   return (
     <>
       <div className="flex min-w-0 flex-col justify-center">
         <p className="text-[15px] font-semibold text-black/60">{tr(...s.name)}</p>
-        <h4 className="mt-1.5 max-w-[19ch] text-balance text-[26px] font-semibold leading-[1.05] tracking-[-0.04em] md:mt-3 md:text-[38px] lg:text-[clamp(34px,min(3.5vw,6.2svh),52px)]">{tr(...s.title)}</h4>
-        <ul className="mt-3 grid md:mt-[clamp(16px,4svh,40px)] md:gap-[clamp(8px,1.8svh,18px)]">
-          {s.points.map(([a, b], k) => (
-            <li key={a[0]} className={`md:border-t md:border-black/15 md:pt-[clamp(8px,1.6svh,14px)] ${k < 2 ? 'hidden md:block' : ''}`}>
+        <h4 className="mt-1.5 max-w-[19ch] text-balance text-[26px] font-semibold leading-[1.05] tracking-[-0.04em] md:mt-3 md:text-[38px] lg:text-[clamp(30px,min(3vw,5.6svh),46px)]">{tr(...s.title)}</h4>
+        <ul className="grid max-md:sr-only md:mt-[clamp(16px,4svh,40px)] md:gap-[clamp(8px,1.8svh,18px)]">
+          {s.points.map(([a, b]) => (
+            <li key={a[0]} className="border-t border-black/15 pt-[clamp(8px,1.6svh,14px)]">
               <p className="text-[16px] font-semibold leading-snug md:text-[18px]">{tr(...a)}</p>
               <p className="text-[15px] leading-snug text-black/65 md:text-[16px]">{tr(...b)}</p>
             </li>
@@ -181,7 +195,7 @@ function StepCard({ i, play, small }: { i: number; play: boolean; small: boolean
         </ul>
       </div>
       <div className="relative min-h-0">
-        <WorkflowBoard i={i} play={play} small={small} />
+        <WorkflowBoard i={i} at={at} small={small} />
       </div>
     </>
   );
