@@ -9,6 +9,7 @@ import { useMedia } from '../case-studies/_shared/ScrollStory';
 import { AlignCanvas } from './AlignCanvas';
 import { HeroSpace } from './HeroSpace';
 import { MOMENTS, WorkflowBoard } from './WorkflowBoards';
+import { StepMark, WorkflowGlance } from './WorkflowGlance';
 import { clamp01, useStill, useTrack } from './scenes';
 
 /* ── How I work with AI ──────────────────────────────
@@ -183,7 +184,10 @@ function StepCard({ i, play, small }: { i: number; play: boolean; small: boolean
   return (
     <>
       <div className="flex min-w-0 flex-col justify-center">
-        <p className="text-[15px] font-semibold text-black/60">{tr(...s.name)}</p>
+        <p className="flex items-center gap-3 text-[16px] font-semibold text-black/70 md:text-[18px]">
+          <StepMark i={i} className="h-9 w-[54px] md:h-12 md:w-[72px]" />
+          {tr(...s.name)}
+        </p>
         <h4 className="mt-1.5 max-w-[19ch] text-balance text-[26px] font-semibold leading-[1.05] tracking-[-0.04em] md:mt-3 md:text-[38px] lg:text-[clamp(30px,min(3vw,5.6svh),46px)]">{tr(...s.title)}</h4>
         <ul className="grid max-md:sr-only md:mt-[clamp(16px,4svh,40px)] md:gap-[clamp(8px,1.8svh,18px)]">
           {s.points.map(([a, b]) => (
@@ -198,6 +202,15 @@ function StepCard({ i, play, small }: { i: number; play: boolean; small: boolean
         <WorkflowBoard i={i} at={at} small={small} />
       </div>
     </>
+  );
+}
+
+/* all five side by side, before going through them one by one */
+function Glance({ onPick }: { onPick?: (i: number) => void }) {
+  return (
+    <div className={`mx-auto mt-8 w-[90vw] max-w-[1240px] md:mt-12 md:w-[80vw] lg:!px-10 ${CARD}`} style={{ background: PAPER, color: INK }}>
+      <WorkflowGlance names={STEPS.map((s) => s.name)} onPick={onPick} />
+    </div>
   );
 }
 
@@ -252,6 +265,7 @@ function Story() {
   return (
     <>
       <StoryHead />
+      <Glance onPick={go} />
       <div ref={track} className="relative h-[460svh]">
         <div className="sticky top-0 flex h-[100svh] flex-col overflow-hidden pb-3 pt-[84px] md:pb-5 md:pt-[92px]">
           <motion.ul ref={row} dir="ltr" className="relative flex min-h-0 flex-1 gap-4 px-[5vw] md:gap-8 md:px-[max(10vw,calc(50vw-620px))]" style={{ x }}>
@@ -266,7 +280,10 @@ function Story() {
               {STEPS.map((s, i) => (
                 <button key={s.name[0]} type="button" onClick={() => go(i)} aria-current={i === at ? 'step' : undefined} aria-label={tr(...s.name)} className="min-h-11 text-start focus:outline-none focus-visible:ring-2 focus-visible:ring-white">
                   <Fill p={pos} i={i} />
-                  <span className={`mt-2 hidden text-[14px] font-medium transition-colors duration-300 md:block ${i === at ? 'text-white' : 'text-white/60'}`}>{tr(...s.name)}</span>
+                  <span className={`mt-2 hidden items-center gap-2 text-[14px] font-medium transition-colors duration-300 md:flex ${i === at ? 'text-white' : 'text-white/60'}`}>
+                    <StepMark i={i} light className={`hidden h-6 w-9 transition-opacity duration-300 min-[1400px]:block ${i === at ? '' : 'opacity-60'}`} />
+                    {tr(...s.name)}
+                  </span>
                 </button>
               ))}
             </nav>
@@ -345,6 +362,9 @@ function StillStory() {
       </p>
       <p className="mt-3 max-w-[46ch] text-[18px] leading-snug text-white/80">{tr(...MEET[1])}</p>
       <StoryHead />
+      <div className="-mx-5 md:mx-0">
+        <Glance />
+      </div>
       <ol className="mt-8 grid gap-6">
         {STEPS.map((s, i) => (
           <li key={s.name[0]} className={`${CARD} ${SPLIT} !grid-rows-[auto_420px] sm:!grid-rows-[auto_500px] lg:!grid-rows-[540px]`} style={{ background: PAPER, color: INK }}>

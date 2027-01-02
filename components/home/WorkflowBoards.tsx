@@ -131,7 +131,7 @@ function DesignScene({ at, s }: SceneProps) {
   const y = s ? 34 : 42;
   const mid = y + 118 * k;
   const head = (i: number, mark: ReactNode, t: string) => (
-    <At key={t} x={X[i]} y={s ? 2 : 4} on={at >= i} dim={0.25} className={`flex items-center gap-1.5 whitespace-nowrap font-semibold ${s ? 'text-[11.5px]' : 'text-[13.5px]'}`}>
+    <At key={t} x={X[i]} y={s ? 2 : 4} on={at >= i} dim={0.42} className={`flex items-center gap-1.5 whitespace-nowrap font-semibold ${s ? 'text-[11.5px]' : 'text-[13.5px]'}`}>
       {mark}
       {t}
     </At>
@@ -160,12 +160,12 @@ function DesignScene({ at, s }: SceneProps) {
           <path d="M13 196c42-3 84 0 125-1 2 9 0 20 1 29-42 2-84 0-126 1-2-9 1-20 0-29zM50 211c16-2 34 1 52-1" />
         </svg>
       </At>
-      <Screen x={X[1]} y={y} k={k} on={at >= 1} dim={0.16} fee={false} ring="#2563EB">
+      <Screen x={X[1]} y={y} k={k} on={at >= 1} dim={0.42} fee={false} ring="#2563EB">
         {[[-4, -4], [146, -4], [-4, 232], [146, 232]].map(([l, t]) => (
           <span key={`${l}${t}`} className="absolute h-2 w-2 bg-white" style={{ left: l, top: t, boxShadow: 'inset 0 0 0 1.5px #2563EB' }} />
         ))}
       </Screen>
-      <Screen x={X[2]} y={y} k={k} on={at >= 2} dim={0.16} fee={at >= 3} ring={INK}>
+      <Screen x={X[2]} y={y} k={k} on={at >= 2} dim={0.42} fee={at >= 3} ring={INK}>
         {at === 2 && (
           <>
             <motion.span initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.25, delay: 0.9 }} className="absolute left-[10px] top-[194px] grid h-[31px] w-[130px] place-items-center rounded-[11px] text-[11px] font-semibold text-white" style={{ background: GREEN_TEXT }}>
@@ -220,7 +220,7 @@ function SystemScene({ at, s }: SceneProps) {
           </span>
         </At>
       ))}
-      <Screen x={sx} y={sy} k={k} on={at >= 1} dim={0.3} off={!fixed} second={fixed ? 'quiet' : 'loud'}>
+      <Screen x={sx} y={sy} k={k} on={at >= 1} dim={0.42} off={!fixed} second={fixed ? 'quiet' : 'loud'}>
         {at === 1 && <motion.span className="absolute inset-x-0 h-10 border-b-2" style={{ borderColor: GREEN, background: 'linear-gradient(transparent, rgba(31,157,99,0.22))' }} initial={{ top: -30 }} animate={{ top: [-30, 190, -30] }} transition={{ duration: 2.2, ease: 'easeInOut' }} />}
         {[[76, fixed ? 80 : 80], [157, 34], [191, 37]].map(([t, h], i) => (
           <motion.span key={i} initial={false} animate={{ opacity: at === 2 ? 1 : 0 }} transition={{ duration: 0.3, delay: at === 2 ? i * 0.25 : 0 }} className="absolute inset-x-[5px] rounded-[10px]" style={{ top: t, height: h, boxShadow: `inset 0 0 0 2px ${FLAG}` }} />
@@ -401,7 +401,7 @@ function HandoffScene({ at, s }: SceneProps) {
         I read it
       </At>
       {T.map(([b, team, body], i) => (
-        <At key={team} x={dx} y={dy[i]} w={dw} h={dh} on={at >= 1} dim={0.2} className={`grid items-center rounded-[14px] bg-white ${s ? 'grid-cols-[62px_minmax(0,1fr)] gap-2 px-2.5' : 'grid-cols-[104px_minmax(0,1fr)] gap-3 px-4'}`} style={{ boxShadow: sent ? `inset 0 0 0 2px ${GREEN}` : edge, transition: 'box-shadow .4s' }}>
+        <At key={team} x={dx} y={dy[i]} w={dw} h={dh} on={at >= 1} dim={0.42} className={`grid items-center rounded-[14px] bg-white ${s ? 'grid-cols-[62px_minmax(0,1fr)] gap-2 px-2.5' : 'grid-cols-[104px_minmax(0,1fr)] gap-3 px-4'}`} style={{ boxShadow: sent ? `inset 0 0 0 2px ${GREEN}` : edge, transition: 'box-shadow .4s' }}>
           <span>
             <BrandMark tool={b} size={s ? 22 : 32} />
             <span className={`mt-1.5 block font-semibold leading-tight ${s ? 'text-[11px]' : 'text-[14px]'}`}>{team}</span>
@@ -469,7 +469,7 @@ function InsightScene({ at, s }: SceneProps) {
       <Lines s={s}>
         <Line on={at >= 1} d={s ? 'M97 84H117' : 'M176 130H214'} arrow={s ? [117, 84] : [214, 130]} />
       </Lines>
-      <At x={px} y={s ? 2 : 8} w={pw} h={s ? 246 : 334} on={at >= 1} dim={0.2} className="rounded-[16px]" style={{ background: SOFT, boxShadow: at >= 3 ? `inset 0 0 0 2px ${GREEN}` : edge, transition: 'box-shadow .4s' }}>
+      <At x={px} y={s ? 2 : 8} w={pw} h={s ? 246 : 334} on={at >= 1} dim={0.42} className="rounded-[16px]" style={{ background: SOFT, boxShadow: at >= 3 ? `inset 0 0 0 2px ${GREEN}` : edge, transition: 'box-shadow .4s' }}>
         <span className={`absolute flex items-center gap-2 font-semibold ${s ? 'left-3 top-2.5 text-[12px]' : 'left-5 top-4 text-[16px]'}`}>
           <BrandMark tool="Confluence" size={s ? 20 : 28} />
           This week in design
@@ -587,7 +587,7 @@ export function WorkflowBoard({ i, at, small }: { i: number; at: number; small: 
             </span>
             <span className="flex items-center gap-2.5">
               {b.skill && <span className="font-mono text-[12.5px] text-black/65">{b.skill}</span>}
-              <span className="flex -space-x-1.5">
+              <span className="flex gap-1">
                 {b.tools.map((t) => (
                   <BrandMark key={t} tool={t} size={26} ring="#fff" />
                 ))}
