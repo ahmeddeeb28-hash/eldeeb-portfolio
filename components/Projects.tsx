@@ -33,7 +33,7 @@ import { HIDDEN_PROJECTS } from './case-studies/registry';
 import { CaseReel } from './CaseReel';
 import { SectionHeader } from './SectionHeader';
 import { VisualHooks } from './VisualHooks';
-import { AIWorkflow } from './AIWorkflow';
+import { AIThinking } from './home/AIThinking';
 
 interface ProjectsProps {
   onProjectClick?: (id: string) => void;
@@ -201,8 +201,8 @@ export function Projects({ onProjectClick }: ProjectsProps) {
          playing its own story as it scrolls in. */}
       <CaseReel projects={projects} onOpen={onProjectClick} />
 
-      {/* how I work with AI, built like the Shots stage */}
-      <AIWorkflow onOpen={onProjectClick} />
+      {/* how design thinking, product thinking and AI work together */}
+      <AIThinking onOpen={onProjectClick} />
     </section>
   );
 }
