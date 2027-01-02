@@ -1,348 +1,317 @@
 import { motion } from 'motion/react';
-import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { BrandMark, type Brand } from '../BrandMarks';
 
 /* ── The five workflow boards ────────────────────────
-   One made-up transfer screen goes through every step: drafted, checked
-   against the system, reviewed, handed over and reported. The steps, labels
-   and Skill names are the ones Ahmad uses; the screen is an example and the
-   panel says so. Each board plays through and holds; `still` shows the end. */
+   Each step plays as a live session, all in one format: a bar with a live
+   dot and a clock, the work on the left, who says what on the right, and
+   where the work is along the bottom. One made-up transfer screen goes
+   through all five, and every board says it is an example. The steps, the
+   labels and the Skill names are the ones Ahmad uses. */
 
-const GOLD = '#F2BE6E';
+const INK = '#151412';
+const GREEN = '#1F9D63';
+const GREEN_TEXT = '#1A6B45';
 const EASE = [0.22, 1, 0.36, 1] as const;
-const line = 'rgba(255,255,255,0.14)';
 
-const Play = createContext({ still: false, small: false });
-const useSmall = () => useContext(Play).small;
+type Say = { who: Brand | 'me'; name?: string; text: string; tag?: string };
+type Board = { label: string; what: string; start: number; feed: Say[]; track: string[]; now: number; left: (k: number, moving: boolean) => ReactNode };
 
-/* counts 0..n, holds on n, then plays again */
-function useBeat(n: number, ms = 950, hold = 5) {
-  const { still } = useContext(Play);
-  const [k, setK] = useState(0);
-  useEffect(() => {
-    if (still) return;
-    setK(0);
-    const t = setInterval(() => setK((x) => (x >= n + hold ? 0 : x + 1)), ms);
-    return () => clearInterval(t);
-  }, [n, ms, hold, still]);
-  return still ? n : Math.min(k, n);
+/* the example screen: 1,000 SAR, minus 15 SAR, at a rate of 13 */
+/* a pin goes away once its comment is fixed */
+function Screen({ fee, button, pins = 0, children }: { fee: boolean; button: string; pins?: number; children?: ReactNode }) {
+  const row = (a: string, b: string) => (
+    <div className="flex justify-between">
+      <span className="text-black/60">{a}</span>
+      <span className="font-semibold">{b}</span>
+    </div>
+  );
+  const pin = (n: number, style: object) => (
+    <motion.span initial={false} animate={{ opacity: pins >= n && !(fee && n < 3) ? 1 : 0, scale: pins >= n && !(fee && n < 3) ? 1 : 0.6 }} transition={{ duration: 0.3, ease: EASE }} className="absolute right-1.5 grid h-5 w-5 place-items-center rounded-full rounded-br-none text-[10.5px] font-bold text-white" style={{ background: INK, ...style }}>
+      {n}
+    </motion.span>
+  );
+  return (
+    <div className="relative h-full overflow-hidden rounded-[16px] border border-black/10 bg-[#F7F6F2] p-3.5 text-[11px]">
+      <p className="text-[12.5px] font-semibold">Review transfer</p>
+      <p className="mt-4 text-black/60">They receive</p>
+      <p className="text-[20px] font-semibold leading-tight tracking-[-0.03em]">12,805 EGP</p>
+      <div className="mt-3.5 grid gap-2 border-t border-black/10 pt-3">
+        {row('You send', '1,000 SAR')}
+        {row('Rate', '13')}
+      </div>
+      <motion.div initial={false} animate={{ opacity: fee ? 1 : 0, height: fee ? 24 : 0, marginTop: fee ? 8 : 0 }} transition={{ duration: 0.4, ease: EASE }} className="-mx-1.5 flex items-center justify-between overflow-hidden rounded-md px-1.5 font-semibold" style={{ background: 'rgba(31,157,99,0.13)', color: GREEN_TEXT }}>
+        <span>Fee</span>
+        <span>15 SAR</span>
+      </motion.div>
+      <span className="absolute inset-x-3.5 bottom-3.5 grid h-9 place-items-center rounded-[10px] text-[12px] font-semibold text-white" style={{ background: INK }}>
+        {button}
+      </span>
+      {pin(1, { top: 166 })}
+      {pin(2, { bottom: 40 })}
+      {pin(3, { top: 42 })}
+      {children}
+    </div>
+  );
 }
 
-/* draws a board at its own width, then scales it to fill the panel */
-export function WorkflowBoard({ i, still, small }: { i: number; still: boolean; small: boolean }) {
+function Cursor({ moving, c, label, path, t }: { moving: boolean; c: string; label: string; path: { left: string[]; top: string[] }; t: number }) {
+  return (
+    <motion.span className="absolute flex items-start" style={{ left: path.left[1], top: path.top[1] }} {...(moving ? { animate: path, transition: { duration: t, repeat: Infinity, ease: 'easeInOut' as const } } : {})}>
+      <svg width="14" height="14" viewBox="0 0 14 14">
+        <path d="M1 1l11 5-5 1.5L5.5 13z" fill={c} stroke="white" strokeWidth="1.2" strokeLinejoin="round" />
+      </svg>
+      <span className="-ml-0.5 mt-2.5 rounded-full px-1.5 text-[9.5px] font-semibold leading-[15px] text-white" style={{ background: c }}>
+        {label}
+      </span>
+    </motion.span>
+  );
+}
+
+/* the system as a file: each rule lights up while it is being checked */
+function RuleFile({ k }: { k: number }) {
+  const R: [string, string, string][] = [
+    ['radius.card', '14', '16'],
+    ['color.action', 'ink.900', '#171513'],
+    ['layer.name', 'Screen · State', 'Frame 214'],
+  ];
+  return (
+    <div className="h-full overflow-hidden rounded-[16px] border border-black/10 bg-[#F7F6F2] p-3.5 font-mono text-[11px]">
+      <p className="text-black/60">SKILL.md</p>
+      <p className="mt-2 text-[12.5px] font-semibold"># Design system</p>
+      <div className="mt-3 grid gap-2">
+        {R.map(([name, rule, found], i) => {
+          const on = k >= i + 2;
+          return (
+            <div key={name} className="-mx-1.5 rounded-lg px-1.5 py-1.5 transition-colors duration-300" style={{ background: on ? 'rgba(31,157,99,0.13)' : 'transparent' }}>
+              <p className="text-black/60">{name}</p>
+              <p className="mt-0.5 whitespace-nowrap">
+                {on && <span className="me-1.5 text-black/60 line-through">{found}</span>}
+                {(!on || i < 2) && <span className="font-semibold" style={{ color: on ? GREEN_TEXT : INK }}>{rule}</span>}
+                {on && i === 2 && <span className="block font-semibold" style={{ color: GREEN_TEXT }}>Transfer · Review</span>}
+              </p>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/* the weekly page, filled in as the notes are sorted */
+function WeekPage({ k }: { k: number }) {
+  const R: [string, string, number][] = [
+    ['What changed', 'The fee shows before you confirm.', 2],
+    ['Why', 'The total looked wrong without it.', 2],
+    ['Measured by', 'Transfers finished after review.', 4],
+  ];
+  return (
+    <div className="h-full overflow-hidden rounded-[16px] border border-black/10 bg-[#F7F6F2] p-3.5 text-[11.5px]">
+      <p className="text-[13px] font-semibold">Weekly design update</p>
+      <div className="mt-3 grid gap-3">
+        {R.map(([a, b, at]) => (
+          <div key={a} className="border-t border-black/10 pt-2">
+            <p className="text-[11.5px] text-black/60">{a}</p>
+            <div className="relative mt-1 min-h-[34px]">
+              <motion.p initial={false} animate={{ opacity: k >= at ? 1 : 0 }} transition={{ duration: 0.4 }} className="text-[11.5px] font-medium leading-snug">{b}</motion.p>
+              <motion.span initial={false} animate={{ opacity: k >= at ? 0 : 1 }} className="absolute inset-x-0 top-1 grid gap-1.5">
+                <span className="h-2 w-full rounded bg-black/10" />
+                <span className="h-2 w-2/3 rounded bg-black/10" />
+              </motion.span>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+const BOARDS: Board[] = [
+  {
+    label: 'Design session',
+    what: 'Transfer prototype',
+    start: 222,
+    feed: [
+      { who: 'Claude Code', text: 'Prototype ready from the Figma flow' },
+      { who: 'Claude', name: 'deeb-tweaks', text: 'The fee isn’t shown. Add it above Send' },
+      { who: 'me', text: 'Accepted' },
+      { who: 'Claude', name: 'deeb-tweaks', text: 'Add a gradient header?' },
+      { who: 'me', text: 'Rejected. It doesn’t help anyone send money' },
+    ],
+    track: ['Idea', 'Prototype', 'Tweaks', 'User test'],
+    now: 2,
+    left: (k, moving) => (
+      <Screen fee={k >= 3} button="Send 1,000 SAR">
+        <Cursor moving={moving} c="#2563EB" label="Ahmad" path={{ left: ['20%', '46%', '58%', '30%', '20%'], top: ['40%', '66%', '76%', '60%', '40%'] }} t={8} />
+      </Screen>
+    ),
+  },
+  {
+    label: 'System check',
+    what: 'Transfer screen',
+    start: 48,
+    feed: [
+      { who: 'Claude', text: 'Read the rules first' },
+      { who: 'Claude', text: 'Card corner is 16. The rule is 14' },
+      { who: 'Claude', text: 'Raw colour on the button' },
+      { who: 'Figma', text: 'Layer renamed to match the rule' },
+      { who: 'me', text: 'Approved. The rules stay' },
+    ],
+    track: ['Read rules', 'Compare', 'Fix', 'My check'],
+    now: 3,
+    left: (k) => <RuleFile k={k} />,
+  },
+  {
+    label: 'First pass',
+    what: 'better-design-reviews',
+    start: 96,
+    feed: [
+      { who: 'Jira', name: '1', tag: 'Requirement', text: 'Show the 15 SAR fee before they confirm' },
+      { who: 'Confluence', name: '2', tag: 'Guideline', text: '“Proceed” doesn’t say what happens' },
+      { who: 'Claude', name: '3', tag: 'Suggestion', text: 'Show when the money arrives' },
+      { who: 'me', text: '1 and 2 are fixed. We’ll discuss 3' },
+    ],
+    track: ['Task', 'First pass', 'Fixes', 'Meeting'],
+    now: 2,
+    left: (k) => <Screen fee={k >= 4} button={k >= 4 ? 'Send 1,000 SAR' : 'Proceed'} pins={Math.min(k, 3)} />,
+  },
+  {
+    label: 'Handoff',
+    what: 'Transfer screen',
+    start: 131,
+    feed: [
+      { who: 'Jira', name: 'Engineering', text: 'Jira task drafted' },
+      { who: 'Confluence', name: 'Product', text: 'Spec drafted in Confluence' },
+      { who: 'Figma', name: 'Art and motion', text: 'Board named and noted' },
+      { who: 'Claude', text: 'Nothing sent yet. Ready to read' },
+      { who: 'me', text: 'Read it. Send all three' },
+    ],
+    track: ['Design', 'Drafts', 'My check', 'Sent'],
+    now: 2,
+    left: () => <Screen fee button="Send 1,000 SAR" />,
+  },
+  {
+    label: 'Weekly update',
+    what: 'weekly-design-tracker',
+    start: 64,
+    feed: [
+      { who: 'me', text: 'fee was hidden, ppl confused by the total. now shown before confirm' },
+      { who: 'Claude', text: 'Page drafted. How will we measure it?' },
+      { who: 'me', text: 'if they finish after the review step' },
+      { who: 'Claude', text: 'Added. Ready for Confluence' },
+      { who: 'me', text: 'Approved' },
+    ],
+    track: ['My notes', 'Draft', 'My check', 'Published'],
+    now: 2,
+    left: (k) => <WeekPage k={k} />,
+  },
+];
+
+/* counts 1..n, holds on n, then plays again; off or paused shows the end */
+function useBeat(n: number, play: boolean) {
+  const [k, setK] = useState(n);
+  useEffect(() => {
+    if (!play) return setK(n);
+    setK(1);
+    const t = setInterval(() => setK((x) => (x >= n + 4 ? 1 : x + 1)), 1500);
+    return () => clearInterval(t);
+  }, [n, play]);
+  return Math.min(k, n);
+}
+
+function Clock({ start, play }: { start: number; play: boolean }) {
+  const [s, setS] = useState(start);
+  useEffect(() => {
+    if (!play) return;
+    const t = setInterval(() => setS((x) => x + 1), 1000);
+    return () => clearInterval(t);
+  }, [play]);
+  return <span className="text-[12px] tabular-nums text-black/60">{`${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`}</span>;
+}
+
+function Session({ b, play, small }: { b: Board; play: boolean; small: boolean }) {
+  const k = useBeat(b.feed.length, play);
+  return (
+    <div className="overflow-hidden rounded-[22px] bg-white shadow-[0_30px_60px_-30px_rgba(0,0,0,0.35)]" style={{ color: INK }}>
+      <div className={`flex items-center justify-between border-b border-black/[0.08] ${small ? 'px-4 py-2.5' : 'px-5 py-3.5'}`}>
+        <span className="flex items-center gap-2 text-[13px] font-semibold">
+          <span className="h-2 w-2 rounded-full" style={{ background: GREEN }} />
+          {b.label}
+          <span className="font-normal text-black/60">· {b.what}</span>
+        </span>
+        <Clock start={b.start} play={play} />
+      </div>
+      <div className={`grid ${small ? 'h-[276px] grid-cols-[146px_minmax(0,1fr)] gap-3 p-3' : 'h-[372px] grid-cols-[196px_minmax(0,1fr)] gap-5 p-5'}`}>
+        {/* on a phone the picture keeps its desktop layout, drawn smaller */}
+        <div className="relative min-h-0">{small ? <div className="absolute left-0 top-0 h-[325px] w-[188px] origin-top-left" style={{ transform: 'scale(0.776)' }}>{b.left(k, play)}</div> : b.left(k, play)}</div>
+        <ol className={`flex min-h-0 flex-col justify-end overflow-hidden ${small ? 'gap-2' : 'gap-3'}`}>
+            {b.feed.slice(0, k).map((f, i) => (
+              <motion.li key={i} layout="position" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, ease: EASE }} className="flex items-start gap-2">
+                {f.who === 'me' ? (
+                  <span className="grid h-[22px] w-[22px] shrink-0 place-items-center rounded-full text-[10px] font-bold text-white" style={{ background: INK }}>
+                    A
+                  </span>
+                ) : (
+                  <span className="rounded-full shadow-[0_0_0_1px_rgba(0,0,0,0.1)]">
+                    <BrandMark tool={f.who} size={22} />
+                  </span>
+                )}
+                <span className={`min-w-0 pt-px leading-snug ${small ? 'text-[12px]' : 'text-[13.5px]'}`}>
+                  {f.tag ? (
+                    <span className="mb-0.5 block font-semibold">
+                      {f.name} · {f.tag}
+                    </span>
+                  ) : (
+                    <span className="font-semibold">{f.who === 'me' ? 'Ahmad' : (f.name ?? f.who)} </span>
+                  )}
+                  <span className="text-black/70">{f.text}</span>
+                </span>
+              </motion.li>
+            ))}
+          {/* keeps its room, so the list doesn't jump when the typing stops */}
+          <li className="flex h-2 items-center gap-1 ps-[30px]">
+            {play &&
+              k < b.feed.length &&
+              [0, 1, 2].map((d) => <motion.span key={d} className="h-1 w-1 rounded-full bg-black/40" animate={{ opacity: [0.2, 1, 0.2] }} transition={{ duration: 1, repeat: Infinity, delay: d * 0.2 }} />)}
+          </li>
+        </ol>
+      </div>
+      <ol className={`grid grid-cols-4 gap-2 border-t border-black/[0.08] ${small ? 'px-4 py-3' : 'px-5 py-4'}`}>
+        {b.track.map((t, i) => (
+          <li key={t} className={small ? 'text-[11.5px]' : 'text-[12.5px]'}>
+            <span className="mb-1.5 block h-[3px] rounded-full" style={{ background: i < b.now ? INK : i === b.now ? GREEN : 'rgba(0,0,0,0.12)' }} />
+            <span className={i === b.now ? 'font-semibold' : i < b.now ? 'text-black/75' : 'text-black/60'} style={i === b.now ? { color: GREEN_TEXT } : undefined}>
+              {t}
+            </span>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+/* drawn at its own width, then scaled to fill the room it has */
+export function WorkflowBoard({ i, play, small }: { i: number; play: boolean; small: boolean }) {
   const box = useRef<HTMLDivElement>(null);
   const inner = useRef<HTMLDivElement>(null);
   const [s, setS] = useState(1);
-  const w = small ? 340 : 600;
+  const w = small ? 340 : 510;
   useLayoutEffect(() => {
     const b = box.current;
     const c = inner.current;
     if (!b || !c) return;
-    const fit = () => setS(Math.min(small ? 1.1 : 1.3, (b.clientWidth - (small ? 20 : 56)) / w, (b.clientHeight - (small ? 20 : 56)) / Math.max(1, c.offsetHeight)));
+    const fit = () => setS(Math.min(1.3, b.clientWidth / w, b.clientHeight / Math.max(1, c.offsetHeight)));
     fit();
     const ro = new ResizeObserver(fit);
     ro.observe(b);
     ro.observe(c);
     return () => ro.disconnect();
-  }, [w, small]);
-  const B = [DesignBoard, SystemBoard, ReviewBoard, HandoffBoard, InsightBoard][i];
+  }, [w]);
   return (
-    <Play.Provider value={{ still, small }}>
-      <div ref={box} className="absolute inset-0 overflow-hidden" aria-hidden>
-        <div ref={inner} className="absolute left-1/2 top-1/2 text-white" style={{ width: w, transform: `translate(-50%, -50%) scale(${s})` }}>
-          <B />
-        </div>
+    <div ref={box} dir="ltr" className="absolute inset-0" aria-hidden>
+      <div ref={inner} className="absolute left-1/2 top-1/2" style={{ width: w, transform: `translate(-50%, -50%) scale(${s})` }}>
+        <Session b={BOARDS[i]} play={play} small={small} />
       </div>
-    </Play.Provider>
-  );
-}
-
-/* tools in, the Skill, and what comes out */
-function Pipe({ from, skill, out }: { from: Brand[]; skill: string; out: string }) {
-  const small = useSmall();
-  return (
-    <div className={`flex items-center ${small ? 'mb-3 gap-2 text-[11.5px]' : 'mb-6 gap-3 text-[13px]'}`}>
-      <span className="flex -space-x-1.5">
-        {from.map((t) => (
-          <BrandMark key={t} tool={t} size={small ? 22 : 28} ring="#12100E" />
-        ))}
-      </span>
-      <Flow />
-      <span className={`whitespace-nowrap rounded-full font-mono ${small ? 'px-2.5 py-1' : 'px-3 py-1.5'}`} style={{ color: GOLD, boxShadow: `inset 0 0 0 1px ${GOLD}66`, background: 'rgba(242,190,110,0.08)' }}>
-        {skill}
-      </span>
-      <Flow />
-      <span className="whitespace-nowrap font-medium text-white/85">{out}</span>
     </div>
-  );
-}
-function Flow() {
-  const { still } = useContext(Play);
-  return (
-    <span className="relative h-px min-w-3 flex-1 overflow-hidden" style={{ background: 'rgba(255,255,255,0.22)' }}>
-      {!still && <motion.span className="absolute inset-y-0 w-1/2" style={{ background: `linear-gradient(90deg, transparent, ${GOLD})` }} animate={{ x: ['-100%', '220%'] }} transition={{ duration: 1.8, repeat: Infinity, ease: 'linear' }} />}
-    </span>
-  );
-}
-
-function Show({ on, children, className = '', dim = 0 }: { on: boolean; children: ReactNode; className?: string; dim?: number }) {
-  return (
-    <motion.div initial={false} animate={{ opacity: on ? 1 : dim, y: on ? 0 : 8 }} transition={{ duration: 0.45, ease: EASE }} className={className}>
-      {children}
-    </motion.div>
-  );
-}
-const Card = ({ children, className = '' }: { children: ReactNode; className?: string }) => (
-  <div className={`rounded-[14px] bg-white/[0.06] ${className}`} style={{ boxShadow: `inset 0 0 0 1px ${line}` }}>
-    {children}
-  </div>
-);
-
-type Kind = 'solid' | 'gold' | 'plain';
-function Tag({ kind, children }: { kind: Kind; children: ReactNode }) {
-  const st = { solid: { background: GOLD, color: '#1B1206' }, gold: { color: GOLD, boxShadow: `inset 0 0 0 1px ${GOLD}` }, plain: { color: 'rgba(255,255,255,0.85)', boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.4)' } }[kind];
-  return (
-    <span className="inline-block whitespace-nowrap rounded-full px-2.5 py-[3px] text-[11.5px] font-semibold" style={st}>
-      {children}
-    </span>
-  );
-}
-
-/* the example screen: 1,000 SAR, minus 15 SAR, at a rate of 13 */
-function Transfer({ fee, button }: { fee: boolean; button: string }) {
-  const row = (a: string, b: string) => (
-    <div className="flex justify-between text-[11.5px]">
-      <span className="text-black/60">{a}</span>
-      <span className="font-semibold">{b}</span>
-    </div>
-  );
-  return (
-    <div className="rounded-[24px] bg-[#F7F5F1] p-4 text-[#171512]">
-      <p className="text-[14px] font-semibold">Review transfer</p>
-      <p className="mt-4 text-[11.5px] text-black/60">They receive</p>
-      <p className="text-[25px] font-semibold leading-tight tracking-[-0.03em]">12,805 EGP</p>
-      <div className="mt-4 grid gap-2.5 border-t border-black/10 pt-3">
-        {row('You send', '1,000 SAR')}
-        {row('Rate', '13')}
-        <motion.div initial={false} animate={{ height: fee ? 24 : 0, opacity: fee ? 1 : 0 }} transition={{ duration: 0.45, ease: EASE }} className="-mx-2 -my-1 overflow-hidden rounded-md px-2 pt-[3px]" style={{ background: 'rgba(242,190,110,0.4)' }}>
-          {row('Fee', '15 SAR')}
-        </motion.div>
-      </div>
-      <p className="mt-6 rounded-[12px] bg-[#171512] py-3 text-center text-[13px] font-semibold text-white">{button}</p>
-    </div>
-  );
-}
-
-/* 01 · Claude lists the changes, I answer each one, the screen follows */
-function DesignBoard() {
-  const small = useSmall();
-  const k = useBeat(6);
-  const F: [string, string, string, Kind][] = [
-    ['The fee isn’t shown', 'The total looks wrong without it.', 'Accepted', 'solid'],
-    ['“Proceed” is unclear', 'Say what happens after the tap.', 'My version', 'gold'],
-    ['Add a gradient header', 'It would look richer.', 'Rejected', 'plain'],
-  ];
-  return (
-    <>
-      <Pipe from={['Figma', 'Claude Code']} skill="deeb-tweaks" out="Prototype" />
-      <div className={`grid items-center ${small ? 'grid-cols-1' : 'grid-cols-[210px_minmax(0,1fr)] gap-7'}`}>
-        {!small && <Transfer fee={k >= 2} button={k >= 4 ? 'Send 1,000 SAR' : 'Proceed'} />}
-        <div className={`grid ${small ? 'gap-2' : 'gap-3'}`}>
-          {F.map(([t, d, a, kind], i) => (
-            <Show key={t} on={k >= i * 2 + 1} dim={0.25}>
-              <Card className={small ? 'px-3 py-2' : 'p-4'}>
-                <div className="flex items-start justify-between gap-3">
-                  <p className={`font-semibold leading-snug ${small ? 'text-[13.5px]' : 'text-[15px]'}`}>{t}</p>
-                  <motion.span initial={false} animate={{ opacity: k >= i * 2 + 2 ? 1 : 0, scale: k >= i * 2 + 2 ? 1 : 0.8 }} transition={{ duration: 0.3, ease: EASE }}>
-                    <Tag kind={kind}>{a}</Tag>
-                  </motion.span>
-                </div>
-                <p className={`text-white/70 ${small ? 'text-[12.5px]' : 'mt-1 text-[13.5px]'}`}>{d}</p>
-              </Card>
-            </Show>
-          ))}
-        </div>
-      </div>
-    </>
-  );
-}
-
-/* 02 · the system as a file Claude reads first, and what it catches */
-function SystemBoard() {
-  const small = useSmall();
-  const k = useBeat(6);
-  const RULES: [string, string][] = [
-    ['radius.card', '14'],
-    ['color.action', 'ink.900'],
-    ['names', 'Screen · State'],
-  ];
-  const FIX: [string, string, string][] = [
-    ['Card corner', '16', '14'],
-    ['Button colour', '#171513', 'ink.900'],
-    ['Layer name', 'Frame 214', 'Transfer · Review'],
-  ];
-  return (
-    <>
-      <Pipe from={['Figma', 'Claude']} skill="SKILL.md" out="Clean file" />
-      <div className={`grid ${small ? 'gap-2' : 'grid-cols-[minmax(0,4fr)_minmax(0,5fr)] gap-5'}`}>
-        <Card className={`font-mono ${small ? 'hidden' : 'p-5 text-[13px] leading-[2.1]'}`}>
-          <p className="text-white/60">SKILL.md</p>
-          <p className="font-semibold" style={{ color: GOLD }}># Design system</p>
-          {RULES.map(([a, b], i) => {
-            const on = k === i * 2 + 1 || k === i * 2 + 2;
-            return (
-              <p key={a} className="-mx-2 flex justify-between gap-3 whitespace-nowrap rounded-md px-2 transition-colors duration-300" style={{ background: on ? 'rgba(242,190,110,0.16)' : 'transparent' }}>
-                <span className="text-white/75">{a}</span>
-                <span>{b}</span>
-              </p>
-            );
-          })}
-          <p className="mt-3 border-t pt-3 font-sans text-[13px] leading-snug text-white/70" style={{ borderColor: line }}>
-            One primary button per screen. Read this before changing anything.
-          </p>
-        </Card>
-        <div className={`grid content-between ${small ? 'gap-2' : 'gap-3'}`}>
-          {FIX.map(([t, a, b], i) => {
-            const fixed = k >= i * 2 + 2;
-            return (
-              <Show key={t} on={k >= i * 2 + 1} dim={0.25}>
-                <Card className={small ? 'px-3 py-2' : 'p-4'}>
-                  <div className="flex items-center justify-between">
-                    <p className={`text-white/70 ${small ? 'text-[12.5px]' : 'text-[13.5px]'}`}>{t}</p>
-                    <Tag kind={fixed ? 'solid' : 'plain'}>{fixed ? 'Matches' : 'Off system'}</Tag>
-                  </div>
-                  <p className={`flex items-center gap-2 font-mono ${small ? 'text-[13px]' : 'mt-1.5 text-[14.5px]'}`}>
-                    <span className={fixed ? 'text-white/60 line-through' : ''}>{a}</span>
-                    <motion.span initial={false} animate={{ opacity: fixed ? 1 : 0, x: fixed ? 0 : -6 }} transition={{ duration: 0.3, ease: EASE }} style={{ color: GOLD }}>
-                      → {b}
-                    </motion.span>
-                  </p>
-                </Card>
-              </Show>
-            );
-          })}
-        </div>
-      </div>
-    </>
-  );
-}
-
-/* 03 · every comment arrives with its source and its reason */
-function ReviewBoard() {
-  const small = useSmall();
-  const k = useBeat(4, 1200);
-  const C: [Kind, string, string, string, string][] = [
-    ['solid', 'Requirement', 'from the Jira task', 'Show the 15 SAR fee before they confirm.', 'People expect 13,000 and can’t tell where the rest went.'],
-    ['gold', 'Guideline', 'from our writing style', 'Name the action on the button.', '“Proceed” doesn’t say what happens next.'],
-    ['plain', 'Suggestion', 'open to challenge', 'Show when the money arrives.', 'It’s the next thing people ask.'],
-  ];
-  return (
-    <>
-      <Pipe from={['Jira', 'Confluence', 'Figma']} skill="better-design-reviews" out="First pass" />
-      <div className={`grid ${small ? 'gap-2' : 'gap-3'}`}>
-        {C.map(([kind, label, src, t, why], i) => (
-          <Show key={label} on={k >= i + 1} dim={0.2}>
-            <Card className={small ? 'px-3 py-2' : 'px-5 py-4'}>
-              <div className="flex items-center gap-2.5">
-                <Tag kind={kind}>{label}</Tag>
-                <span className="text-[12px] text-white/65">{src}</span>
-              </div>
-              <p className={`font-semibold leading-snug ${small ? 'mt-1 text-[13.5px]' : 'mt-2 text-[16px]'}`}>{t}</p>
-              {!small && <p className="mt-0.5 text-[13.5px] text-white/70">{why}</p>}
-            </Card>
-          </Show>
-        ))}
-        {!small && (
-          <Show on={k >= 4}>
-            <p className="pt-1 text-[14px] font-medium" style={{ color: GOLD }}>
-              Left for the meeting: one real choice, not thirty comments.
-            </p>
-          </Show>
-        )}
-      </div>
-    </>
-  );
-}
-
-/* 04 · one approved screen, written up for each team in its own tool */
-function HandoffBoard() {
-  const small = useSmall();
-  const k = useBeat(5, 1050);
-  const T: [Brand, string, string, string[]][] = [
-    ['Jira', 'Engineering', 'A task ready to build', ['States and rules', 'Acceptance criteria', 'Open questions']],
-    ['Confluence', 'Product', 'A short spec', ['Why it exists', 'Who sees it', 'How it’s measured']],
-    ['Figma', 'Art and motion', 'An organised board', ['Named screens', 'A note on each one', 'Linked prototype']],
-  ];
-  return (
-    <>
-      <Pipe from={['Figma', 'Claude']} skill="feature-writeups" out={small ? '3 teams' : 'Three teams'} />
-      <div className={`grid ${small ? 'gap-2' : 'grid-cols-3 gap-3'}`}>
-        {T.map(([b, team, what, items], i) => (
-          <Show key={team} on={k >= i + 1} dim={0.2}>
-            <Card className={small ? 'flex items-center gap-3 px-3 py-2' : 'p-4'}>
-              <BrandMark tool={b} size={small ? 26 : 32} />
-              <div className={small ? 'min-w-0' : 'mt-3'}>
-                <p className={`font-semibold leading-snug ${small ? 'text-[13.5px]' : 'text-[16px]'}`}>{team}</p>
-                <p className={`text-white/70 ${small ? 'text-[12.5px]' : 'text-[13px]'}`}>{what}</p>
-              </div>
-              {!small && (
-                <ul className="mt-4 grid gap-2 border-t pt-3 text-[13px]" style={{ borderColor: line }}>
-                  {items.map((x) => (
-                    <li key={x} className="flex gap-2 leading-snug">
-                      <span style={{ color: GOLD }}>✓</span>
-                      {x}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </Card>
-          </Show>
-        ))}
-      </div>
-      <Show on={k >= 4} className={small ? 'mt-2' : 'mt-3'}>
-        <Card className={`flex items-center justify-between ${small ? 'px-3 py-2 text-[12.5px]' : 'px-4 py-3 text-[14px]'}`}>
-          <span className="text-white/80">{k >= 5 ? 'I read it, then it goes out' : 'Drafted, nothing sent yet'}</span>
-          <Tag kind={k >= 5 ? 'solid' : 'plain'}>{k >= 5 ? 'Approved' : 'Waiting for me'}</Tag>
-        </Card>
-      </Show>
-    </>
-  );
-}
-
-/* 05 · rough notes in, a page anyone can read out */
-function InsightBoard() {
-  const small = useSmall();
-  const k = useBeat(5, 1050);
-  const R: [string, string][] = [
-    ['What changed', 'The fee now shows before people confirm.'],
-    ['Why', 'People couldn’t tell where the money went.'],
-    ['Measured by', 'Transfers finished after the review step.'],
-  ];
-  return (
-    <>
-      <Pipe from={['Claude', 'Confluence']} skill="weekly-design-tracker" out={small ? 'Update' : 'Weekly update'} />
-      <div className={`grid ${small ? 'gap-2' : 'grid-cols-[minmax(0,3fr)_minmax(0,5fr)] items-center gap-5'}`}>
-        {!small && (
-          <Show on={k >= 1} dim={0.2}>
-            <p className="mb-2 text-[13px] text-white/65">My rough note</p>
-            <p className="rounded-[16px] rounded-bl-[4px] bg-white/[0.1] p-4 text-[14.5px] leading-relaxed">fee was hidden, ppl confused by the total. now shown before confirm. watch if they finish</p>
-          </Show>
-        )}
-        <div className={`rounded-[16px] bg-[#F7F5F1] text-[#171512] ${small ? 'p-3.5' : 'p-5'}`}>
-          <div className="flex items-center justify-between gap-2">
-            <p className={`font-semibold tracking-[-0.02em] ${small ? 'text-[15px]' : 'text-[18px]'}`}>Weekly design update</p>
-            <span className="rounded-full bg-[#171512] px-2.5 py-[3px] text-[11.5px] font-semibold text-white">Approved</span>
-          </div>
-          <dl className={`grid ${small ? 'mt-2 gap-1.5' : 'mt-4 gap-3.5'}`}>
-            {R.map(([a, b], i) => (
-              <Show key={a} on={k >= i + 2}>
-                <dt className={`text-black/60 ${small ? 'text-[11.5px]' : 'text-[12.5px]'}`}>{a}</dt>
-                <dd className={`font-medium leading-snug ${small ? 'text-[13px]' : 'text-[15px]'}`}>{b}</dd>
-              </Show>
-            ))}
-          </dl>
-        </div>
-      </div>
-    </>
   );
 }
